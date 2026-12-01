@@ -20,22 +20,40 @@ function sendUpdate(patch) {
   if (win && !win.isDestroyed()) win.webContents.send('update:status', updateState);
   if (typeof updateTrayMenu === 'function') try { updateTrayMenu(); } catch { /* bandeja ainda não existe */ }
 }
+// o que mudou, em texto: a parte "Novidades"/"Correções" das notas do release (que vêm em HTML)
+function releaseNotesText(notes) {
+  let t = Array.isArray(notes) ? notes.map(n => n.note || '').join('\n') : String(notes || '');
+  t = t.replace(/<h\d[^>]*>/gi, '\n\n### ').replace(/<\/h\d>/gi, '\n\n')
+    .replace(/<li[^>]*>/gi, '- ').replace(/<\/li>/gi, '\n').replace(/<\/(ul|ol|p)>/gi, '\n\n').replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<(strong|b)>/gi, '**').replace(/<\/(strong|b)>/gi, '**').replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  const k = t.search(/### (Novidades|Correções)/);
+  if (k >= 0) t = t.slice(k);
+  t = t.replace(/(\*\*)?Full Changelog[\s\S]*$/i, '').replace(/\n{3,}/g, '\n\n').trim();
+  return t.slice(0, 1200);
+}
 function setupUpdater() {
   const testFeed = process.env.MORROW_UPDATE_URL;
   if (!app.isPackaged && !testFeed) return;
   try { ({ autoUpdater: updater } = require('electron-updater')); } catch (e) { console.error('updater', e); return; }
-  updater.autoDownload = true;
-  updater.autoInstallOnAppQuit = true;
+  updater.autoDownload = false; // só baixa quando a pessoa clica em "Baixar e instalar"
+  updater.autoInstallOnAppQuit = false;
   updater.allowPrerelease = false;
   updater.logger = null;
   if (testFeed) { updater.forceDevUpdateConfig = true; updater.setFeedURL({ provider: 'generic', url: testFeed }); }
   updater.on('checking-for-update', () => sendUpdate({ state: 'checking', error: null }));
   updater.on('update-not-available', () => sendUpdate({ state: 'idle', checkedAt: new Date().toISOString() }));
-  updater.on('update-available', info => sendUpdate({ state: 'downloading', version: info.version, percent: 0 }));
+  updater.on('update-available', info => sendUpdate({ state: 'available', version: info.version, notes: releaseNotesText(info.releaseNotes), size: (info.files && info.files[0] && info.files[0].size) || null, error: null }));
   updater.on('download-progress', p => sendUpdate({ state: 'downloading', percent: Math.round(p.percent || 0) }));
-  updater.on('update-downloaded', info => sendUpdate({ state: 'ready', version: info.version, notes: typeof info.releaseNotes === 'string' ? info.releaseNotes.replace(/<[^>]+>/g, '').slice(0, 600) : '' }));
-  updater.on('error', err => sendUpdate({ state: updateState.state === 'ready' ? 'ready' : 'error', error: String((err && err.message) || err).split('\n')[0].slice(0, 200) }));
-  const check = () => { if (config.autoUpdate === false || updateState.state === 'ready' || updateState.state === 'downloading') return; updater.checkForUpdates().catch(() => {}); };
+  updater.on('update-downloaded', info => {
+    sendUpdate({ state: 'ready', version: info.version });
+    // a pessoa já pediu para instalar: reinicia na versão nova
+    if (process.env.MORROW_UPDATE_URL) { console.log('[update] baixado e conferido; no teste não instala'); return; }
+    quitting = true;
+    setTimeout(() => updater.quitAndInstall(true, true), 1200);
+  });
+  updater.on('error', err => sendUpdate({ state: updateState.state === 'downloading' ? 'available' : updateState.state === 'available' ? 'available' : 'error', error: String((err && err.message) || err).split('\n')[0].slice(0, 200) }));
+  const check = () => { if (config.autoUpdate === false || ['available', 'downloading', 'ready'].includes(updateState.state)) return; updater.checkForUpdates().catch(() => {}); };
   setTimeout(check, 15000);
   setInterval(check, 4 * 3600e3);
 }
@@ -44,11 +62,11 @@ ipcMain.handle('update:check', async () => {
   if (!updater) return { ok: false, error: 'A atualização automática só funciona no app instalado.' };
   try { const r = await updater.checkForUpdates(); return { ok: true, version: r && r.updateInfo && r.updateInfo.version }; } catch (e) { return { ok: false, error: String(e.message || e) }; }
 });
-ipcMain.handle('update:install', () => {
-  if (!updater || updateState.state !== 'ready') return false;
-  quitting = true;
-  setImmediate(() => updater.quitAndInstall(true, true));
-  return true;
+// baixa a versão nova (só quando a pessoa pede) e reinicia nela ao terminar
+ipcMain.handle('update:install', async () => {
+  if (!updater || !['available', 'error'].includes(updateState.state)) return false;
+  sendUpdate({ state: 'downloading', percent: 0, error: null });
+  try { await updater.downloadUpdate(); return true; } catch (e) { sendUpdate({ state: 'available', error: String(e.message || e).split('\n')[0].slice(0, 200) }); return false; }
 });
 ipcMain.handle('update:setAuto', (e, on) => { config.autoUpdate = !!on; saveConfig(); return true; });
 
@@ -923,7 +941,7 @@ function updateTrayMenu() {
     { label: 'Abrir junto com o Windows', type: 'checkbox', checked: loginEnabled(), enabled: app.isPackaged, click: mi => { setLogin(mi.checked); updateTrayMenu(); } },
     { label: 'Fechar a janela deixa na bandeja', type: 'checkbox', checked: config.closeToTray !== false, click: mi => { config.closeToTray = mi.checked; saveConfig(); } },
     { type: 'separator' },
-    ...(updateState.state === 'ready' ? [{ label: `Reiniciar e atualizar para a ${updateState.version}`, click: () => { quitting = true; updater.quitAndInstall(true, true); } }] : [{ label: 'Procurar atualizações', enabled: !!updater, click: () => { if (updater) updater.checkForUpdates().catch(() => {}); } }]),
+    ...(updateState.state === 'available' ? [{ label: `Nova versão ${updateState.version} disponível…`, click: () => { showWindow(); command('update'); } }] : [{ label: 'Procurar atualizações', enabled: !!updater && updateState.state !== 'downloading', click: () => { if (updater) updater.checkForUpdates().catch(() => {}); } }]),
     { label: 'Sair', click: () => { quitting = true; app.quit(); } },
   ]));
 }

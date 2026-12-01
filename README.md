@@ -173,7 +173,7 @@ Markdown com cor enquanto você escreve, e a leitura formatada ao lado, com a ro
 
 ### E mais
 
-- **Atualiza sozinho**: quando sai uma versão nova, o Morrow baixa em segundo plano e mostra "Atualizar para a x.y" no rodapé. Um clique reinicia já na versão nova.
+- **Avisa quando há versão nova**: aparece "Nova versão x.y" no rodapé com o que mudou. Só baixa se você clicar em "Baixar e instalar", e reinicia já na versão nova.
 - **Temas**: além do claro e do escuro, 16 paletas conhecidas de editores de código: One Dark Pro, Dracula, GitHub (claro e escuro), Tokyo Night, Catppuccin (Mocha e Latte), Nord, Gruvbox, Solarized, Monokai, Rosé Pine e Night Owl. Clique no ícone de tema no rodapé da barra lateral e passe o mouse para ver cada um no app.
 - **Salva sozinho** enquanto você escreve. Nada de Ctrl+S.
 - **Ctrl+P** abre qualquer nota pelo nome. **Ctrl+Shift+F** busca um texto em todas as notas e abre direto na linha.

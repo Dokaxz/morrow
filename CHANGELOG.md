@@ -3,6 +3,15 @@
 Cada versão tem duas partes: **Novidades** (o que entrou) e **Correções** (bugs consertados).
 As notas de cada release no GitHub saem daqui.
 
+## 0.13.0 · 1 de dezembro de 2026
+
+### Novidades
+- **Atualização só com a sua permissão.** O Morrow apenas confere se há versão nova e mostra "Nova versão x.y" no rodapé. Ao clicar, você vê o que mudou e escolhe "Baixar e instalar" ou "Agora não"; nada é baixado antes disso.
+- O menu da bandeja abre o aviso da versão nova.
+
+### Correções
+- O Morrow baixava a versão nova sozinho e mostrava "Baixando…" sem você ter pedido.
+
 ## 0.12.1 · 1 de dezembro de 2026
 
 ### Novidades

@@ -1835,6 +1835,7 @@ api.onCommand((name, payload) => {
   else if (name === 'calendar') setView('calendar');
   else if (name === 'today') setView('today');
   else if (name === 'reminder-alert' && payload) reminderAlert(payload);
+  else if (name === 'update') updateDialog();
 });
 
 // ---------------------------------------------------------------- áreas (uma por empresa + pessoal)
@@ -3157,26 +3158,43 @@ S.update = { state: 'idle' };
 function renderUpdate() {
   const b = $('#update-pill');
   const u = S.update || {};
-  if (u.state === 'ready') {
+  if (u.state === 'available') {
     b.hidden = false; b.className = 'update-pill ready';
-    b.innerHTML = `${svg('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', 14)}<span>Atualizar para ${esc(u.version || '')}</span>`;
-    b.title = 'A versão nova já foi baixada. Clique para reiniciar e atualizar.';
-  } else if (u.state === 'downloading') {
+    b.innerHTML = `${svg('<path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z"/>', 13)}<span>Nova versão ${esc(u.version || '')}</span>`;
+    b.title = 'Há uma versão nova do Morrow. Clique para ver o que mudou.';
+  } else if (u.state === 'downloading' || u.state === 'ready') {
     b.hidden = false; b.className = 'update-pill';
-    b.innerHTML = `<i class="cs-spin"></i><span>Baixando ${esc(u.version || '')}${u.percent ? ' · ' + u.percent + '%' : ''}</span>`;
-    b.title = 'Baixando a versão nova em segundo plano';
+    b.innerHTML = `<i class="cs-spin"></i><span>${u.state === 'ready' ? 'Reiniciando…' : `Atualizando${u.percent ? ' · ' + u.percent + '%' : '…'}`}</span>`;
+    b.title = 'Baixando a versão que você pediu';
   } else b.hidden = true;
 }
-$('#update-pill').onclick = async () => {
-  if ((S.update || {}).state !== 'ready') return;
-  const ok = await api.confirm(`Atualizar o Morrow para a ${S.update.version}?`, 'O Morrow fecha, instala a versão nova e abre de novo. Leva poucos segundos e as suas notas não mudam.', 'Reiniciar e atualizar');
-  if (ok) { await save(); api.updateInstall(); }
-};
+const fmtMB = n => (n ? `${Math.round(n / 1048576)} MB` : '');
+function updateDialog() {
+  const u = S.update || {};
+  if (u.state !== 'available') return;
+  const box = document.createElement('div');
+  box.className = 'dialog update-dialog';
+  box.innerHTML = `<h2>${svg('<path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z"/>', 18)} Morrow ${esc(u.version)}</h2>
+    <p class="g-lead">Você está na ${esc(u.current || '')}. O que mudou:</p>
+    <div class="update-notes">${u.notes ? DOMPurify.sanitize(md.render(u.notes)) : '<p class="ai-muted">Sem descrição.</p>'}</div>
+    ${u.error ? `<p class="g-error">${esc(u.error)}</p>` : ''}
+    <p class="update-fine">Ao clicar, o Morrow baixa a versão nova${u.size ? ` (${fmtMB(u.size)})` : ''} do GitHub do projeto, fecha e abre de novo já atualizado. As suas notas não mudam.</p>
+    <div class="actions"><span class="grow"></span><button class="btn" data-act="later">Agora não</button><button class="btn primary" data-act="install">Baixar e instalar</button></div>`;
+  const close = overlay(box);
+  box.addEventListener('click', async e => {
+    const a = e.target.closest('[data-act]');
+    if (!a) return;
+    if (a.dataset.act === 'later') close();
+    else if (a.dataset.act === 'install') { await save(); close(); api.updateInstall(); }
+  });
+}
+$('#update-pill').onclick = () => updateDialog();
 api.onUpdateStatus(u => {
   const was = (S.update || {}).state;
-  S.update = u;
+  S.update = { ...(S.update || {}), ...u };
   renderUpdate();
-  if (u.state === 'ready' && was !== 'ready') toast(`Morrow ${u.version} baixado. Clique em "Atualizar" no rodapé para instalar.`);
+  if (u.state === 'available' && was !== 'available') toast(`Nova versão do Morrow: ${u.version}. Veja o que mudou no rodapé.`);
+  if (u.state === 'available' && u.error && was === 'downloading') toast(`Não deu para baixar a atualização: ${u.error}`);
 });
 api.updateStatus().then(u => { S.update = u; renderUpdate(); }).catch(() => {});
 api.aiStatus().then(st => { S.ai = st; renderAiNav(); }).catch(() => {});
