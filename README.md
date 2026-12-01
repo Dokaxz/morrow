@@ -16,7 +16,7 @@ Inspirado no Obsidian e simplificado para o que importa no dia a dia de quem ate
 
 <a href="https://github.com/lucasfbb/morrow/releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20Baixar%20para%20Windows-gr%C3%A1tis-5b5bd6?style=for-the-badge" alt="Baixar para Windows" height="44"></a>
 
-[Recursos](#o-que-ele-faz) · [Para devs PJ](#para-devs-pj-com-vários-clientes) · [Perguntas frequentes](#perguntas-frequentes) · [Compilar](#compilar-a-partir-do-código)
+[Recursos](#o-que-ele-faz) · [ChatGPT e Codex](#-assistente-com-o-seu-chatgpt-e-o-codex) · [Para devs PJ](#para-devs-pj-com-vários-clientes) · [Perguntas frequentes](#perguntas-frequentes) · [Compilar](#compilar-a-partir-do-código)
 
 <br>
 
@@ -135,16 +135,33 @@ Cada empresa usa uma ferramenta de monitoramento? Clique em **Produção** na ba
 
 Só leitura: o Morrow nunca resolve, silencia nem muda nada. Usa os conectores oficiais (MCP) do Sentry e do Datadog, com login no site deles, e o acesso fica guardado criptografado pelo Windows. Morrow não tem vínculo com o Sentry nem com o Datadog.
 
-### ✨ Daily e perguntas por cliente, com o seu plano do ChatGPT
+### ✨ Assistente com o seu ChatGPT e o Codex
 
-No card de cada cliente na tela Hoje há dois botões novos:
+O Morrow conversa com a conta do ChatGPT que você já paga, sem chave de API, e mostra o limite do seu plano o tempo todo, direto do Codex.
 
-- **Daily**: monta "Ontem, Hoje e Bloqueios" daquele cliente com as reuniões, notas, lembretes, issues, PRs e alertas. Funciona sem IA, por regras. Com o ChatGPT conectado, o botão **Escrever com o ChatGPT** transforma isso num texto pronto para falar ou colar no Slack.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assistente-escuro.png">
+  <img src="docs/assistente.png" alt="Assistente do Morrow: conta do ChatGPT conectada, uso do plano Plus na janela de 5 horas e semanal, modelo e áreas liberadas" width="100%">
+</picture>
+
+#### Daily e perguntas por cliente
+
+No card de cada cliente na tela Hoje há dois botões:
+
+- **Daily**: monta "Ontem, Hoje e Bloqueios" daquele cliente com as reuniões, notas, lembretes, issues, PRs e alertas. Funciona sem IA, por regras. Com o ChatGPT conectado, **Escrever com o ChatGPT** transforma isso num texto pronto para falar na call ou colar no Slack.
 - **Perguntar**: "o que combinamos sobre o prazo da API?". O ChatGPT responde só com as notas, atas e pendências daquela área e diz de qual nota tirou a resposta.
 
-Para ligar, clique em **Assistente**, no rodapé da barra lateral, e em **Continuar com o ChatGPT**. Não tem chave de API: o Morrow usa o limite do seu plano do ChatGPT (Plus ou Pro), pelo login oficial da OpenAI para apps de código aberto, e você acompanha e limita o uso nas configurações do ChatGPT.
+#### Conectar o ChatGPT
 
-O **anel de uso** no Assistente mostra quanto do seu plano já foi usado na janela de 5 horas, e o Assistente mostra também a semanal e quando cada uma renova. Esses números vêm do Codex instalado no computador (o Morrow pergunta a ele pelo modo oficial `codex app-server`); sem o Codex, a bolinha não aparece.
+Clique em **Assistente**, no rodapé da barra lateral, e em **Continuar com o ChatGPT**. O navegador abre, você entra na sua conta e autoriza. O Morrow usa o **login oficial da OpenAI para apps de código aberto** ("Sign in with ChatGPT"): não tem chave de API, o consumo sai do seu plano (Plus ou Pro) e você acompanha e limita o uso do Morrow nas configurações do ChatGPT. Dá para escolher o modelo no próprio Assistente.
+
+#### O limite do plano, pelo Codex
+
+O bloco do Assistente no rodapé tem um **anel com o logo da OpenAI** que enche conforme o uso da **janela de 5 horas** do seu plano: verde, amarelo a partir de 70% e vermelho a partir de 90%, com o tempo até renovar ao lado. Dentro do Assistente aparecem também a janela **semanal** e o tipo do plano.
+
+Esses números vêm do **Codex** instalado no seu computador (o app do Codex ou a CLI). O Morrow pergunta a ele pelo modo oficial para outros apps, o `codex app-server` (`account/rateLimits/read`): quem lê o limite é o próprio Codex, com o login dele, e o Morrow nunca abre nem copia as credenciais do Codex. Sem o Codex instalado, o Assistente funciona do mesmo jeito, só sem o anel. No Plus, a janela de 5 horas é a mesma para o Codex, o ChatGPT e o Morrow.
+
+#### Privacidade
 
 Cada área precisa ser liberada uma a uma, e todas começam desligadas: só o que é daquela área vai para o ChatGPT, e só quando você pede. Confira o contrato de cada cliente (NDA) antes de ligar. Morrow não tem vínculo com a OpenAI.
 
@@ -156,6 +173,7 @@ Markdown com cor enquanto você escreve, e a leitura formatada ao lado, com a ro
 
 ### E mais
 
+- **Atualiza sozinho**: quando sai uma versão nova, o Morrow baixa em segundo plano e mostra "Atualizar para a x.y" no rodapé. Um clique reinicia já na versão nova.
 - **Temas**: além do claro e do escuro, 16 paletas conhecidas de editores de código: One Dark Pro, Dracula, GitHub (claro e escuro), Tokyo Night, Catppuccin (Mocha e Latte), Nord, Gruvbox, Solarized, Monokai, Rosé Pine e Night Owl. Clique no ícone de tema no rodapé da barra lateral e passe o mouse para ver cada um no app.
 - **Salva sozinho** enquanto você escreve. Nada de Ctrl+S.
 - **Ctrl+P** abre qualquer nota pelo nome. **Ctrl+Shift+F** busca um texto em todas as notas e abre direto na linha.

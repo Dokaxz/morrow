@@ -10,6 +10,48 @@ let granola = null;
 let issues = null;
 let ai = null;
 
+// ---------- atualização automática (releases do GitHub, via electron-updater) ----------
+// Baixa a versão nova em segundo plano e avisa a janela; instala ao clicar em "Reiniciar"
+// ou quando o app fecha. MORROW_UPDATE_URL aponta para um feed local nos testes.
+let updater = null;
+let updateState = { state: 'idle' };
+function sendUpdate(patch) {
+  updateState = { ...updateState, ...patch };
+  if (win && !win.isDestroyed()) win.webContents.send('update:status', updateState);
+  if (typeof updateTrayMenu === 'function') try { updateTrayMenu(); } catch { /* bandeja ainda não existe */ }
+}
+function setupUpdater() {
+  const testFeed = process.env.MORROW_UPDATE_URL;
+  if (!app.isPackaged && !testFeed) return;
+  try { ({ autoUpdater: updater } = require('electron-updater')); } catch (e) { console.error('updater', e); return; }
+  updater.autoDownload = true;
+  updater.autoInstallOnAppQuit = true;
+  updater.allowPrerelease = false;
+  updater.logger = null;
+  if (testFeed) { updater.forceDevUpdateConfig = true; updater.setFeedURL({ provider: 'generic', url: testFeed }); }
+  updater.on('checking-for-update', () => sendUpdate({ state: 'checking', error: null }));
+  updater.on('update-not-available', () => sendUpdate({ state: 'idle', checkedAt: new Date().toISOString() }));
+  updater.on('update-available', info => sendUpdate({ state: 'downloading', version: info.version, percent: 0 }));
+  updater.on('download-progress', p => sendUpdate({ state: 'downloading', percent: Math.round(p.percent || 0) }));
+  updater.on('update-downloaded', info => sendUpdate({ state: 'ready', version: info.version, notes: typeof info.releaseNotes === 'string' ? info.releaseNotes.replace(/<[^>]+>/g, '').slice(0, 600) : '' }));
+  updater.on('error', err => sendUpdate({ state: updateState.state === 'ready' ? 'ready' : 'error', error: String((err && err.message) || err).split('\n')[0].slice(0, 200) }));
+  const check = () => { if (config.autoUpdate === false || updateState.state === 'ready' || updateState.state === 'downloading') return; updater.checkForUpdates().catch(() => {}); };
+  setTimeout(check, 15000);
+  setInterval(check, 4 * 3600e3);
+}
+ipcMain.handle('update:status', () => ({ ...updateState, current: app.getVersion(), enabled: !!updater, auto: config.autoUpdate !== false }));
+ipcMain.handle('update:check', async () => {
+  if (!updater) return { ok: false, error: 'A atualização automática só funciona no app instalado.' };
+  try { const r = await updater.checkForUpdates(); return { ok: true, version: r && r.updateInfo && r.updateInfo.version }; } catch (e) { return { ok: false, error: String(e.message || e) }; }
+});
+ipcMain.handle('update:install', () => {
+  if (!updater || updateState.state !== 'ready') return false;
+  quitting = true;
+  setImmediate(() => updater.quitAndInstall(true, true));
+  return true;
+});
+ipcMain.handle('update:setAuto', (e, on) => { config.autoUpdate = !!on; saveConfig(); return true; });
+
 if (!app.isPackaged && process.env.NOTAS_USERDATA) app.setPath('userData', process.env.NOTAS_USERDATA);
 // Instalado, o atalho do menu Iniciar usa este id e as notificações aparecem com o nome do app.
 app.setAppUserModelId(app.isPackaged ? 'local.morrow.app' : process.execPath);
@@ -881,6 +923,7 @@ function updateTrayMenu() {
     { label: 'Abrir junto com o Windows', type: 'checkbox', checked: loginEnabled(), enabled: app.isPackaged, click: mi => { setLogin(mi.checked); updateTrayMenu(); } },
     { label: 'Fechar a janela deixa na bandeja', type: 'checkbox', checked: config.closeToTray !== false, click: mi => { config.closeToTray = mi.checked; saveConfig(); } },
     { type: 'separator' },
+    ...(updateState.state === 'ready' ? [{ label: `Reiniciar e atualizar para a ${updateState.version}`, click: () => { quitting = true; updater.quitAndInstall(true, true); } }] : [{ label: 'Procurar atualizações', enabled: !!updater, click: () => { if (updater) updater.checkForUpdates().catch(() => {}); } }]),
     { label: 'Sair', click: () => { quitting = true; app.quit(); } },
   ]));
 }
@@ -976,6 +1019,7 @@ if (!app.requestSingleInstanceLock()) {
       version: app.getVersion(),
     });
     setInterval(() => syncIssues(true), 20 * 60 * 1000);
+    setupUpdater();
     setInterval(syncAlerts, 5 * 60 * 1000);
     powerMonitor.on('resume', () => setTimeout(() => syncIssues(true), 20000));
     setInterval(syncGranola, 20 * 60 * 1000);

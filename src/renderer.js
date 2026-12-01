@@ -3151,6 +3151,34 @@ $('#nav-issues').onclick = () => issuesDialog();
 $('#nav-alerts .ico').innerHTML = svg(ICO_ALERT, 15);
 $('#nav-alerts').onclick = () => alertsDialog();
 $('#ai-dock').onclick = () => aiDialog();
+
+// ---------- atualização do app ----------
+S.update = { state: 'idle' };
+function renderUpdate() {
+  const b = $('#update-pill');
+  const u = S.update || {};
+  if (u.state === 'ready') {
+    b.hidden = false; b.className = 'update-pill ready';
+    b.innerHTML = `${svg('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', 14)}<span>Atualizar para ${esc(u.version || '')}</span>`;
+    b.title = 'A versão nova já foi baixada. Clique para reiniciar e atualizar.';
+  } else if (u.state === 'downloading') {
+    b.hidden = false; b.className = 'update-pill';
+    b.innerHTML = `<i class="cs-spin"></i><span>Baixando ${esc(u.version || '')}${u.percent ? ' · ' + u.percent + '%' : ''}</span>`;
+    b.title = 'Baixando a versão nova em segundo plano';
+  } else b.hidden = true;
+}
+$('#update-pill').onclick = async () => {
+  if ((S.update || {}).state !== 'ready') return;
+  const ok = await api.confirm(`Atualizar o Morrow para a ${S.update.version}?`, 'O Morrow fecha, instala a versão nova e abre de novo. Leva poucos segundos e as suas notas não mudam.', 'Reiniciar e atualizar');
+  if (ok) { await save(); api.updateInstall(); }
+};
+api.onUpdateStatus(u => {
+  const was = (S.update || {}).state;
+  S.update = u;
+  renderUpdate();
+  if (u.state === 'ready' && was !== 'ready') toast(`Morrow ${u.version} baixado. Clique em "Atualizar" no rodapé para instalar.`);
+});
+api.updateStatus().then(u => { S.update = u; renderUpdate(); }).catch(() => {});
 api.aiStatus().then(st => { S.ai = st; renderAiNav(); }).catch(() => {});
 api.issuesStatus().then(s => { S.issuesStatus = s; renderIssuesNav(); }).catch(() => {});
 $('#btn-sidebar').innerHTML = I.sidebar;

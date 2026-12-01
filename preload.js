@@ -80,5 +80,10 @@ contextBridge.exposeInMainWorld('notas', {
   aiAsk: (id, req) => invoke('ai:ask', id, req),
   onAiDelta: cb => on('ai:delta', cb),
   onAiStatus: cb => on('ai:status', cb),
+  updateStatus: () => invoke('update:status'),
+  updateCheck: () => invoke('update:check'),
+  updateInstall: () => invoke('update:install'),
+  updateSetAuto: on => invoke('update:setAuto', on),
+  onUpdateStatus: cb => on('update:status', cb),
   onIssuesChanged: cb => on('issues:changed', cb),
 });
