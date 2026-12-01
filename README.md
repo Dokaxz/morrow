@@ -42,7 +42,7 @@ O **Morrow** junta as duas coisas, com quatro ideias:
 | 🗂️ **Cada cliente no seu canto** | Uma área por empresa, com cor e atalho próprios. Trocou de cliente, trocou tudo: notas, busca, calendário e pendências. |
 | ⏰ **Ele te avisa** | Escreveu uma tarefa com data em qualquer nota? Vira lembrete, com notificação do Windows na hora marcada. |
 | 📄 **Seus arquivos são seus** | Tudo é `.md` puro numa pasta do seu computador. Abre no VS Code, no Obsidian, no Git. Nada vai para a nuvem. |
-| 🔌 **Puxa o resto para o mesmo lugar** | Reuniões do Granola, issues do Jira e do Linear, PRs do GitHub e alertas do Sentry e do Datadog aparecem no card de cada cliente. Conecta com um login, sem chave de API. |
+| 🔌 **Puxa o resto para o mesmo lugar** | Reuniões do Granola, issues do Jira e do Linear, PRs do GitHub e alertas do Sentry e do Datadog aparecem no card de cada cliente. Conecta com um login, sem chave de API. E, se quiser, o seu plano do ChatGPT escreve a daily de cada cliente. |
 
 <br>
 
@@ -134,6 +134,19 @@ Cada empresa usa uma ferramenta de monitoramento? Clique em **Produção** na ba
 <p align="center"><img src="docs/producao-conexoes.png" alt="Caixa Produção: uma conta do Sentry e uma do Datadog, cada uma numa área, com filtro" width="100%"></p>
 
 Só leitura: o Morrow nunca resolve, silencia nem muda nada. Usa os conectores oficiais (MCP) do Sentry e do Datadog, com login no site deles, e o acesso fica guardado criptografado pelo Windows. Morrow não tem vínculo com o Sentry nem com o Datadog.
+
+### ✨ Daily e perguntas por cliente, com o seu plano do ChatGPT
+
+No card de cada cliente na tela Hoje há dois botões novos:
+
+- **Daily**: monta "Ontem, Hoje e Bloqueios" daquele cliente com as reuniões, notas, lembretes, issues, PRs e alertas. Funciona sem IA, por regras. Com o ChatGPT conectado, o botão **Escrever com o ChatGPT** transforma isso num texto pronto para falar ou colar no Slack.
+- **Perguntar**: "o que combinamos sobre o prazo da API?". O ChatGPT responde só com as notas, atas e pendências daquela área e diz de qual nota tirou a resposta.
+
+Para ligar, clique em **Assistente**, no rodapé da barra lateral, e em **Continuar com o ChatGPT**. Não tem chave de API: o Morrow usa o limite do seu plano do ChatGPT (Plus ou Pro), pelo login oficial da OpenAI para apps de código aberto, e você acompanha e limita o uso nas configurações do ChatGPT.
+
+O **anel de uso** no Assistente mostra quanto do seu plano já foi usado na janela de 5 horas, e o Assistente mostra também a semanal e quando cada uma renova. Esses números vêm do Codex instalado no computador (o Morrow pergunta a ele pelo modo oficial `codex app-server`); sem o Codex, a bolinha não aparece.
+
+Cada área precisa ser liberada uma a uma, e todas começam desligadas: só o que é daquela área vai para o ChatGPT, e só quando você pede. Confira o contrato de cada cliente (NDA) antes de ligar. Morrow não tem vínculo com a OpenAI.
 
 ### ✍️ Um editor que não atrapalha
 
@@ -326,6 +339,8 @@ Sim. É código aberto sob a licença MIT: pode usar, modificar e distribuir. N�
 As suas notas, não. O app só lê e escreve arquivos na pasta que você escolheu, e não existe servidor do Morrow. Se quiser as notas em outro computador, sincronize a pasta com o serviço que preferir (OneDrive, Google Drive, Syncthing, Git).
 
 A única conversa com a internet é com as integrações que você mesmo conectar (Granola, Jira, Linear, GitHub, Sentry, Datadog): o Morrow busca nelas as suas reuniões, issues, PRs e alertas, direto do seu computador, e nunca envia as suas notas para elas.
+
+A exceção é o **Assistente**, se você conectar o ChatGPT: quando você pede uma daily ou faz uma pergunta numa área que você liberou, as notas e pendências daquela área vão para a OpenAI para gerar a resposta. Áreas não liberadas nunca são enviadas.
 </details>
 
 <details>

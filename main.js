@@ -5,9 +5,10 @@ const fs = require('fs');
 const fsp = fs.promises;
 const { Reminders } = require('./reminders');
 const { recurLabel } = require('./reminder-core');
-const { createGranola, createIssues } = require('./dist/integrations.js');
+const { createGranola, createIssues, createAI } = require('./dist/integrations.js');
 let granola = null;
 let issues = null;
+let ai = null;
 
 if (!app.isPackaged && process.env.NOTAS_USERDATA) app.setPath('userData', process.env.NOTAS_USERDATA);
 // Instalado, o atalho do menu Iniciar usa este id e as notificações aparecem com o nome do app.
@@ -365,6 +366,29 @@ ipcMain.handle('issues:sync', async () => {
 ipcMain.handle('issues:update', (e, id, patch) => issues.update(id, patch || {}));
 ipcMain.handle('issues:disconnect', (e, id) => { issues.disconnect(id); return true; });
 ipcMain.handle('issues:note', (e, id, key) => issues.note(id, key));
+
+// ---------- IA opcional com o plano do ChatGPT ("Continuar com o ChatGPT") ----------
+const aiErr = err => ({ ok: false, error: String(err.message || err), code: err.code || null, limit: !!err.limit, morrowLimit: err.morrowLimit || null, partial: err.partial || '' });
+ipcMain.handle('ai:status', () => (ai ? ai.status() : { connected: false }));
+ipcMain.handle('ai:connect', async () => { try { return { ok: true, ...(await ai.connect()) }; } catch (err) { return aiErr(err); } });
+ipcMain.handle('ai:disconnect', async () => { try { return { ok: true, ...(await ai.disconnect()) }; } catch (err) { return aiErr(err); } });
+ipcMain.handle('ai:models', async () => { try { return { ok: true, models: await ai.models() }; } catch (err) { return aiErr(err); } });
+ipcMain.handle('ai:setModel', (e, slug) => ai.setModel(slug));
+ipcMain.handle('ai:welcomed', () => ai.setWelcomed());
+ipcMain.handle('ai:setLimits', (e, limits) => ai.setLimits(limits || {}));
+ipcMain.handle('ai:refreshPlan', async (e, force) => { try { await ai.refreshPlan({ force: !!force }); } catch { /* informativo */ } return ai.status(); });
+ipcMain.handle('ai:usage', () => shell.openExternal(ai.usageUrl));
+// a resposta chega aos pedaços em 'ai:delta' { id, text }
+ipcMain.handle('ai:ask', async (e, id, req) => {
+  try {
+    const text = await ai.ask({
+      instructions: String(req.instructions || ''),
+      input: String(req.input || '').slice(0, 120000),
+      onDelta: d => { if (!e.sender.isDestroyed()) e.sender.send('ai:delta', { id, text: d }); },
+    });
+    return { ok: true, text };
+  } catch (err) { return aiErr(err); }
+});
 
 function startWatch() {
   if (watcher) { try { watcher.close(); } catch {} watcher = null; }
@@ -941,6 +965,14 @@ if (!app.requestSingleInstanceLock()) {
       onStatus: s => { if (win && !win.isDestroyed()) win.webContents.send('issues:status', s); },
       onChanged: issuesChanged,
       onAlerts: notifyAlerts,
+      version: app.getVersion(),
+    });
+    ai = createAI({
+      userData: app.getPath('userData'),
+      safeStorage,
+      // teste local: o "navegador" só segue o redirecionamento do servidor falso
+      openExternal: url => (!app.isPackaged && process.env.MORROW_OPENAI_AUTH ? fetch(url).catch(() => {}) : shell.openExternal(url)),
+      onStatus: s => { if (win && !win.isDestroyed()) win.webContents.send('ai:status', s); },
       version: app.getVersion(),
     });
     setInterval(() => syncIssues(true), 20 * 60 * 1000);

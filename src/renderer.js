@@ -2112,6 +2112,8 @@ function renderToday() {
     let html = `<section class="day-card" style="--c:${color}">
       <header>${g ? areaMark(g, 'mark card') : '<i class="dot"></i>'}<h3>${esc(name)}</h3>
         <span class="counts">${[today.length && `${today.length} hoje`, late.length && `${late.length} atrasado${late.length > 1 ? 's' : ''}`, tasks.length && `${tasks.length} tarefa${tasks.length > 1 ? 's' : ''}`, iss.length && `${iss.length} issue${iss.length > 1 ? 's' : ''}`, prs.length && `${prs.length} PR${prs.length > 1 ? 's' : ''}`, alerts.length && `${alerts.length} alerta${alerts.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ') || 'tudo em dia'}</span>
+        <button class="icon-btn" data-ai="daily" data-ai-g="${g ? esc(g.folder) : ''}" title="Daily de ${esc(name)}">${svg(ICO_DAILY, 15)}</button>
+        <button class="icon-btn" data-ai="ask" data-ai-g="${g ? esc(g.folder) : ''}" title="Perguntar sobre ${esc(name)}">${svg(ICO_ASK, 15)}</button>
         ${g && !S.area ? `<button class="icon-btn" data-area="${S.areas.indexOf(g)}" title="Ver só ${esc(g.name)}">${svg('<path d="m9 6 6 6-6 6"/>', 15)}</button>` : ''}
       </header>`;
     if (alerts.length) {
@@ -2173,6 +2175,12 @@ function renderToday() {
 }
 
 $('#today').addEventListener('click', async e => {
+  const aiBtn = e.target.closest('[data-ai]');
+  if (aiBtn) {
+    const g = S.areas.find(a => a.folder === aiBtn.dataset.aiG) || (S.area && !aiBtn.dataset.aiG ? null : null);
+    if (aiBtn.dataset.ai === 'daily') dailyDialog(g); else askDialog(g);
+    return;
+  }
   if (await issueClick(e)) return;
   if (await rowAction(e)) return;
   const op = e.target.closest('[data-open]');
@@ -2217,15 +2225,19 @@ function hideFrontmatter(src) {
 S.granola = { connected: false };
 let granolaBox = null;
 
+function navConn(el, { busy = false, error = false, logos = [], count = 0, hot = false } = {}) {
+  if (!el) return;
+  el.className = 'cnt conn-state';
+  if (busy) { el.innerHTML = '<i class="cs-spin"></i>'; return; }
+  if (error) { el.innerHTML = '<i class="cs-warn" title="Uma conexão precisa de atenção">!</i>'; return; }
+  if (!logos.length) { el.innerHTML = '<i class="cs-add" title="Conectar">+</i>'; return; }
+  const uniq = [...new Set(logos)].slice(0, 3);
+  el.innerHTML = `<span class="cs-logos">${uniq.map(l => `<img src="${l}" alt="">`).join('')}</span>${count ? `<i class="cs-count${hot ? ' hot' : ''}">${count}</i>` : ''}`;
+}
+
 function renderGranolaNav() {
   const g = S.granola;
-  const c = $('#cnt-meetings');
-  c.classList.remove('hot', 'soft', 'warn');
-  if (g.busy) { c.textContent = '…'; c.classList.add('soft'); }
-  else if (g.error) { c.textContent = '!'; c.classList.add('warn'); }
-  else if (!g.connected) { c.textContent = 'conectar'; c.classList.add('soft'); }
-  else if (g.inbox) { c.textContent = String(g.inbox); c.classList.add('hot'); }
-  else c.textContent = '';
+  navConn($('#cnt-meetings'), { busy: g.busy, error: !!g.error, logos: g.connected ? ['assets/integrations/granola.png'] : [], count: g.inbox || 0, hot: !!g.inbox });
 }
 
 // Fontes de reunião. Hoje só o Granola; outro app (outro anotador de reuniões) entra nesta lista
@@ -2433,35 +2445,29 @@ async function issueClick(e) {
 }
 
 function renderIssuesNav() {
-  const c = $('#cnt-issues');
-  if (!c) return;
-  c.classList.remove('hot', 'soft', 'warn');
+  renderAlertsNav();
   const cs = (S.issuesStatus.connections || []).filter(x => !x.alerts);
   const t = core.ymd(new Date());
-  renderAlertsNav();
-  if (cs.some(x => x.busy)) { c.textContent = '…'; c.classList.add('soft'); }
-  else if (cs.some(x => x.error || x.needsSite || !x.connected)) { c.textContent = '!'; c.classList.add('warn'); }
-  else if (!cs.length) { c.textContent = 'conectar'; c.classList.add('soft'); }
-  else {
-    const mine = S.issues.filter(i => issueInArea(i) && !isAlertItem(i) && (!isPR(i) || i.kind === 'review' || PR_TONE[i.status] === 'bad'));
-    c.textContent = mine.length ? String(mine.length) : '';
-    if (mine.some(i => (i.due && i.due <= t) || (isPR(i) && i.kind === 'review'))) c.classList.add('hot');
-  }
+  const mine = S.issues.filter(i => issueInArea(i) && !isAlertItem(i) && (!isPR(i) || i.kind === 'review' || PR_TONE[i.status] === 'bad'));
+  navConn($('#cnt-issues'), {
+    busy: cs.some(x => x.busy),
+    error: cs.some(x => x.error || x.needsSite || !x.connected),
+    logos: cs.map(x => issueLogo(x.service)),
+    count: mine.length,
+    hot: mine.some(i => (i.due && i.due <= t) || (isPR(i) && i.kind === 'review')),
+  });
 }
 
 function renderAlertsNav() {
-  const c = $('#cnt-alerts');
-  if (!c) return;
-  c.classList.remove('hot', 'soft', 'warn');
   const cs = (S.issuesStatus.connections || []).filter(x => x.alerts);
-  if (cs.some(x => x.busy)) { c.textContent = '…'; c.classList.add('soft'); }
-  else if (cs.some(x => x.error || x.needsSite || !x.connected)) { c.textContent = '!'; c.classList.add('warn'); }
-  else if (!cs.length) { c.textContent = 'conectar'; c.classList.add('soft'); }
-  else {
-    const mine = S.issues.filter(i => isAlertItem(i) && issueInArea(i));
-    c.textContent = mine.length ? String(mine.length) : '';
-    if (mine.some(i => i.level === 'alert' || i.mine)) c.classList.add('hot');
-  }
+  const mine = S.issues.filter(i => isAlertItem(i) && issueInArea(i));
+  navConn($('#cnt-alerts'), {
+    busy: cs.some(x => x.busy),
+    error: cs.some(x => x.error || x.needsSite || !x.connected),
+    logos: cs.map(x => issueLogo(x.service)),
+    count: mine.length,
+    hot: mine.some(i => i.level === 'alert' || i.mine),
+  });
 }
 
 let issuesBox = null;
@@ -2633,6 +2639,363 @@ api.onIssuesStatus(s => {
 });
 api.onIssuesChanged(() => loadReminders());
 
+// ---------------------------------------------------------------- IA com o plano do ChatGPT (opcional)
+S.ai = { connected: false };
+const ICO_AI = '<path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8zM6 16l.6 1.4L8 18l-1.4.6L6 20l-.6-1.4L4 18l1.4-.6z"/>';
+const ICO_DAILY = '<path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="17" r="3"/>';
+const ICO_ASK = '<path d="M4 5h16v11H9l-5 4z"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.4M12 14.5v.5"/>';
+const GERAL = '__geral__';
+const aiKey = g => (g ? g.folder : GERAL);
+const aiAllowedList = () => ((S.config.aiAreas || {})[(S.root || '').toLowerCase()] || []);
+const aiAllowed = g => aiAllowedList().includes(aiKey(g));
+function setAiAllowed(g, on) {
+  const cur = new Set(aiAllowedList());
+  if (on) cur.add(aiKey(g)); else cur.delete(aiKey(g));
+  S.config.aiAreas = { ...(S.config.aiAreas || {}), [(S.root || '').toLowerCase()]: [...cur] };
+  api.setConfig('aiAreas', S.config.aiAreas);
+}
+const aiReady = () => S.ai.connected && S.ai.plan;
+const areaName = g => (g ? g.name : (S.areas.length ? 'Geral' : 'Tudo'));
+
+// ---------- bolinha de uso ----------
+const fmtTok = n => (n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',')} mi` : n >= 1000 ? `${Math.round(n / 1000)} mil` : String(n || 0));
+const pctOf = (v, lim) => (lim ? Math.min(100, Math.round((v / lim) * 100)) : null);
+const ringTone = p => (p == null ? 'none' : p >= 90 ? 'bad' : p >= 70 ? 'warn' : 'ok');
+function usageRing(p, size = 16, label = '') {
+  const v = p == null ? 0 : p;
+  return `<span class="u-ring ${ringTone(p)}" style="--p:${v};--s:${size}px"${label ? ` title="${esc(label)}"` : ''}><i></i></span>`;
+}
+function resetText(iso) {
+  if (!iso) return '';
+  const ms = new Date(iso).getTime() - Date.now();
+  if (ms <= 0) return 'renova agora';
+  const total = Math.max(1, Math.round(ms / 60000));
+  const h = Math.floor(total / 60), m = total % 60;
+  return h >= 24 ? `renova em ${Math.round(h / 24)} dia${Math.round(h / 24) > 1 ? 's' : ''}` : h ? `renova em ${h} h ${m} min` : `renova em ${m} min`;
+}
+// o número principal da bolinha: o do plano, se a OpenAI mandou; senão, o limite diário do Morrow
+function usageMain() {
+  const plan = S.ai.usage && S.ai.usage.plan && S.ai.usage.plan.primary;
+  if (!plan) return { pct: null, text: '' };
+  const h = plan.windowMinutes ? Math.round(plan.windowMinutes / 60) : 5;
+  return { pct: Math.round(plan.used), text: `${Math.round(plan.used)}% da janela de ${h} h${plan.resetsAt ? ' · ' + resetText(plan.resetsAt) : ''}` };
+}
+
+const OPENAI_MARK = '<path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/>';
+// anel de uso com o logo da OpenAI no meio
+function aiRing(p, size = 34) {
+  const r = 15, c = 2 * Math.PI * r;
+  const v = p == null ? 0 : Math.max(0, Math.min(100, p));
+  return `<svg class="ring ${ringTone(p)}" viewBox="0 0 36 36" width="${size}" height="${size}" aria-hidden="true">
+    <circle class="ring-track" cx="18" cy="18" r="${r}"/>
+    <circle class="ring-bar" cx="18" cy="18" r="${r}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${(c * (1 - v / 100)).toFixed(2)}" transform="rotate(-90 18 18)"/>
+    <g transform="translate(10.5 10.5) scale(0.625)"><path class="ring-logo" d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></g>
+  </svg>`;
+}
+
+function renderAiNav() {
+  const dock = $('#ai-dock');
+  if (!dock) return;
+  const a = S.ai || {};
+  const m = usageMain();
+  const plan = a.usage && a.usage.plan && a.usage.plan.primary;
+  $('#ai-ring').innerHTML = aiRing(a.connected ? m.pct : null, 34);
+  dock.classList.toggle('off', !a.connected);
+  dock.classList.toggle('busy', !!a.busy);
+  const title = $('#ai-dock-title'), sub = $('#ai-dock-sub');
+  if (a.busy === 'login') { title.textContent = 'Assistente'; sub.textContent = 'Esperando o login…'; }
+  else if (!a.connected) { title.textContent = 'Assistente'; sub.textContent = 'Conectar o ChatGPT'; }
+  else if (!a.plan) { title.textContent = 'Assistente'; sub.textContent = 'Autorizar o uso do plano'; }
+  else if (plan) { title.textContent = `${Math.round(plan.used)}% da janela de ${plan.windowMinutes ? Math.round(plan.windowMinutes / 60) : 5} h`; sub.textContent = plan.resetsAt ? cap(resetText(plan.resetsAt)) : 'Plano do ChatGPT'; }
+  else { title.textContent = 'Assistente'; sub.textContent = 'ChatGPT conectado'; }
+  dock.title = m.text ? `Plano do ChatGPT: ${m.text}` : 'Assistente com o seu plano do ChatGPT';
+}
+
+// respostas em pedaços
+const aiStreams = new Map();
+api.onAiDelta(({ id, text }) => { const f = aiStreams.get(id); if (f) f(text); });
+async function aiRun({ instructions, input, onText }) {
+  const id = Math.random().toString(36).slice(2);
+  let acc = '';
+  aiStreams.set(id, d => { acc += d; onText(acc); });
+  try { return await api.aiAsk(id, { instructions, input }); } finally { aiStreams.delete(id); }
+}
+
+const aiUsageLine = () => { const m = usageMain(); return `<div class="ai-usage"><span class="ai-badge">Usando o plano do ChatGPT</span>${m.pct == null ? '' : `${usageRing(m.pct, 14)}<span class="u-mini">${esc(m.text)}</span>`}<button class="linkish" data-ai-act="usage">Gerenciar uso</button></div>`; };
+function aiErrorHtml(r) {
+  if (r.limit) return `<div class="ai-limit"><b>Limite de uso atingido</b><p>Confira o limite do seu plano ou deste app nas configurações do ChatGPT.</p><button class="btn primary small" data-ai-act="usage">Gerenciar uso</button></div>`;
+  const reconnect = ['not_connected', 'session_ended', 'subscription_sharing_invalid_user', 'unauthorized', 'plan_disabled'].includes(r.code);
+  return `<p class="g-error">${esc(r.error || 'Algo deu errado.')}</p>${reconnect ? '<button class="btn small" data-ai-act="open">Conectar o ChatGPT</button>' : ''}`;
+}
+
+// ---------- contexto que o Morrow monta para a IA (só da área pedida) ----------
+const inAreaG = (p, g) => (g ? areaOf(p) === g : !areaOf(p));
+function areaFacts(g) {
+  const now = new Date();
+  const t0 = dayStart(now).getTime(), t1 = t0 + DAY;
+  const t = core.ymd(now);
+  const iss = S.issues.filter(i => (g ? i.area === g.folder : !areaByFolder(i.area)));
+  return {
+    issues: sortedIssues(iss.filter(i => !isPR(i) && !isAlertItem(i))),
+    prs: iss.filter(isPR),
+    alerts: iss.filter(isAlertItem),
+    tasks: S.tasks.filter(x => inAreaG(x.file, g)),
+    today: S.reminders.filter(r => !r.done && r.at >= t0 && r.at < t1 && inAreaG(r.file, g)),
+    late: S.reminders.filter(r => !r.done && !r.recur && r.at < t0 && inAreaG(r.file, g)),
+    recent: S.recent.filter(r => inAreaG(r.file, g) && r.mtime >= Date.now() - 1.5 * DAY),
+    meetings: flatFiles().filter(f => inAreaG(f, g) && /[\\/]Reuni[õo]es[\\/]/i.test(f) && isNote(f)).sort((a, b) => basename(b).localeCompare(basename(a))),
+    todayYmd: t,
+  };
+}
+const issueLine = i => `${i.key} ${i.title} (${i.status || '—'}${i.due ? `, prazo ${i.due}` : ''})`;
+const prLine = p => `${p.key} ${p.title} (${p.kind === 'review' ? 'pedem o seu review' : p.status})`;
+const alertLine = a => `${a.serviceName}: ${a.title} (${a.status}${a.count ? `, ${a.count} eventos` : ''})`;
+const remLine = r => `${r.title} (${whenText(r.at, r.time)})`;
+
+async function readCut(p, max) {
+  try { const s = hideFrontmatter(await api.read(p)).replace(/\n{3,}/g, '\n\n').trim(); return s.length > max ? s.slice(0, max) + '\n[…]' : s; } catch { return ''; }
+}
+async function factsText(g, f, { notes = [] } = {}) {
+  const parts = [`Cliente/área: ${areaName(g)}`, `Hoje é ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}.`];
+  const list = (title, arr, fn, n = 25) => { if (arr.length) parts.push(`\n## ${title}\n` + arr.slice(0, n).map(x => `- ${fn(x)}`).join('\n')); };
+  list('Alertas de produção abertos', f.alerts, alertLine);
+  list('Lembretes atrasados', f.late, remLine);
+  list('Lembretes de hoje', f.today, remLine);
+  list('Issues atribuídas a mim', f.issues, issueLine);
+  list('Pull requests', f.prs, prLine);
+  list('Tarefas abertas nas notas', f.tasks, x => `${x.title} (nota: ${noteName(x.file)})`, 30);
+  list('Notas mexidas nas últimas 36 h', f.recent, r => `${noteName(r.file)} (${ago(r.mtime)})`);
+  let budget = 36000;
+  const seen = new Set();
+  for (const p of notes) {
+    if (seen.has(p) || budget < 1500) continue;
+    seen.add(p);
+    const body = await readCut(p, Math.min(6000, budget));
+    if (!body) continue;
+    budget -= body.length;
+    parts.push(`\n## Nota: ${noteName(p)}\n${body}`);
+  }
+  return parts.join('\n');
+}
+
+// ---------- daily ----------
+// versão sem IA, por regras, com o estado de agora
+function dailyRules(g, f) {
+  const ontem = [];
+  for (const m of f.meetings.slice(0, 6)) { const d = (basename(m).match(/^(\d{4}-\d{2}-\d{2})/) || [])[1]; if (d && d >= core.ymd(new Date(Date.now() - DAY))) ontem.push(`Reunião: ${noteName(m).replace(/^\d{4}-\d{2}-\d{2}\s*/, '')}`); }
+  for (const r of f.recent.slice(0, 5)) ontem.push(`Mexi na nota: ${noteName(r.file)}`);
+  const hoje = [];
+  for (const r of f.today) hoje.push(`Lembrete ${r.time || ''}: ${r.title}`.replace('  ', ' '));
+  for (const i of f.issues.filter(i => i.stage === 'doing' || (i.due && i.due <= f.todayYmd)).slice(0, 6)) hoje.push(`${i.key} ${i.title} · ${i.status}${i.due ? (i.due < f.todayYmd ? ' · venceu' : i.due === f.todayYmd ? ' · vence hoje' : '') : ''}`);
+  for (const p of f.prs.filter(p => p.kind === 'review' || PR_TONE[p.status] === 'good')) hoje.push(p.kind === 'review' ? `Review pedido: ${p.key}` : `PR ${p.key} · ${p.status}`);
+  const bloq = [];
+  for (const a of f.alerts.slice(0, 4)) bloq.push(`${a.serviceName}: ${a.title} · ${a.status}`);
+  for (const p of f.prs.filter(p => p.kind === 'mine' && PR_TONE[p.status] === 'bad')) bloq.push(`PR ${p.key} · ${p.status}`);
+  for (const r of f.late.slice(0, 3)) bloq.push(`Atrasado: ${r.title}`);
+  const sec = (t, arr) => `**${t}**\n${arr.length ? arr.map(x => `- ${x}`).join('\n') : '- (nada registrado)'}`;
+  return [sec('Ontem', ontem), sec('Hoje', hoje), sec('Bloqueios', bloq)].join('\n\n');
+}
+
+const AI_RULES = 'Responda em português do Brasil, direto e curto. Use só os fatos do contexto que o app Morrow mandou; se algo não estiver lá, diga que não encontrou. Nunca invente prazos, nomes ou números.';
+
+function aiAreaGate(g) {
+  if (!S.ai.connected) return `<div class="ai-gate"><p>Conecte o ChatGPT para escrever com IA, usando o seu plano.</p><button class="btn small" data-ai-act="open">Continuar com o ChatGPT</button></div>`;
+  if (!S.ai.plan) return `<div class="ai-gate"><p>O Morrow ainda não tem permissão para usar o seu plano do ChatGPT.</p><button class="btn small" data-ai-act="open">Autorizar o uso do plano</button></div>`;
+  if (!aiAllowed(g)) return `<div class="ai-gate"><p>A IA está desligada para <b>${esc(areaName(g))}</b>. Ao ligar, as notas e pendências desta área passam a ser enviadas ao ChatGPT quando você pedir. Confira o contrato do cliente (NDA) antes.</p><button class="btn small" data-ai-act="allow">Ligar a IA para ${esc(areaName(g))}</button></div>`;
+  return '';
+}
+
+async function dailyDialog(g) {
+  const f = areaFacts(g);
+  let text = dailyRules(g, f);
+  let usedAi = false;
+  const box = document.createElement('div');
+  box.className = 'dialog ai-dialog';
+  const paint = (extra = '') => {
+    box.innerHTML = `<h2>${svg(ICO_DAILY, 18)} Daily · ${esc(areaName(g))}</h2>
+      <p class="g-lead">${usedAi ? 'Escrita pelo ChatGPT com as pendências e notas desta área. Revise antes de mandar.' : 'Montada por regras, sem IA, com o estado de agora desta área.'}</p>
+      <div class="ai-out md">${DOMPurify.sanitize(md.render(text))}</div>
+      ${extra}
+      ${usedAi ? aiUsageLine() : aiAreaGate(g)}
+      <div class="actions"><span class="grow"></span>${aiReady() && aiAllowed(g) ? '<button class="btn" data-ai-act="write">Escrever com o ChatGPT</button>' : ''}<button class="btn" data-ai-act="copy">Copiar</button><button class="btn primary" data-ai-act="close">Fechar</button></div>`;
+  };
+  paint();
+  const close = overlay(box);
+  box.addEventListener('click', async e => {
+    const b = e.target.closest('[data-ai-act]');
+    if (!b) return;
+    const act = b.dataset.aiAct;
+    if (act === 'close') close();
+    else if (act === 'copy') { navigator.clipboard.writeText(text.replace(/\*\*/g, '')).then(() => toast('Daily copiada'), () => {}); }
+    else if (act === 'usage') api.aiUsage();
+    else if (act === 'open') { close(); aiDialog(); }
+    else if (act === 'allow') { setAiAllowed(g, true); paint(); }
+    else if (act === 'write') {
+      b.disabled = true; b.textContent = 'Escrevendo…';
+      const input = await factsText(g, f, { notes: [...f.meetings.slice(0, 2), ...f.recent.slice(0, 4).map(r => r.file)] });
+      const out = box.querySelector('.ai-out');
+      const r = await aiRun({
+        instructions: `${AI_RULES} Você escreve a daily (reunião diária) de um dev para o cliente "${areaName(g)}". Use exatamente três seções em Markdown: **Ontem**, **Hoje** e **Bloqueios**, cada uma com no máximo 5 tópicos curtos na primeira pessoa. Ontem: o que foi feito ou discutido nas últimas 24-36 h (reuniões, notas mexidas, PRs). Hoje: o que está em andamento, vence ou pede ação. Bloqueios: alertas de produção, CI quebrado, mudanças pedidas, atrasos; se não houver, escreva "Nenhum".`,
+        input: `Contexto da área:\n\n${input}`,
+        onText: s => { out.innerHTML = DOMPurify.sanitize(md.render(s)); },
+      });
+      if (r.ok) { text = r.text; usedAi = true; paint(); }
+      else { paint(aiErrorHtml(r)); }
+    }
+  });
+}
+
+// ---------- perguntar ao cliente ----------
+const STOP_PT = new Set('para pelo pela pelos pelas como qual quais quando onde porque quem sobre entre depois antes isso essa esse esta este aquele aquela ainda muito mais menos tudo todo toda todos todas cliente combinamos fizemos ficou fica sendo foram será seria tinha temos tem nosso nossa vocês voce você'.split(' '));
+async function notesFor(question, g) {
+  const words = [...new Set(question.toLowerCase().normalize('NFC').split(/[^\p{L}\p{N}-]+/u).filter(w => w.length >= 4 && !STOP_PT.has(w)))].slice(0, 6);
+  const score = new Map();
+  for (const w of words) {
+    let res = [];
+    try { res = await api.search(w); } catch { /* sem resultado */ }
+    for (const r of res) {
+      if (!inAreaG(r.path, g) || !isNote(r.path)) continue;
+      score.set(r.path, (score.get(r.path) || 0) + 1 + Math.min(r.hits.length, 4) * 0.25);
+    }
+  }
+  return [...score.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([p]) => p);
+}
+
+function askDialog(g) {
+  const box = document.createElement('div');
+  box.className = 'dialog ai-dialog';
+  let lastSources = [];
+  box.innerHTML = `<h2>${svg(ICO_ASK, 18)} Perguntar sobre ${esc(areaName(g))}</h2>
+    <p class="g-lead">O ChatGPT responde só com as notas, atas e pendências desta área, e diz de qual nota tirou a resposta.</p>
+    ${aiAreaGate(g)}
+    <div class="ai-ask"><textarea id="ai-q" rows="2" placeholder="Ex.: o que combinamos sobre o prazo da API de split?"></textarea><button class="btn primary" data-ai-act="ask"${aiReady() && aiAllowed(g) ? '' : ' disabled'}>Perguntar</button></div>
+    <div class="ai-out md" hidden></div>
+    <div class="ai-src" hidden></div>
+    <div class="ai-err"></div>
+    <div class="ai-foot">${aiReady() ? aiUsageLine() : ''}</div>
+    <div class="actions"><span class="grow"></span><button class="btn" data-ai-act="close">Fechar</button></div>`;
+  const close = overlay(box);
+  const q = box.querySelector('#ai-q');
+  setTimeout(() => q.focus(), 30);
+  const run = async () => {
+    const question = q.value.trim();
+    if (!question || !aiReady() || !aiAllowed(g)) return;
+    const btn = box.querySelector('[data-ai-act=ask]');
+    btn.disabled = true; btn.textContent = 'Procurando…';
+    const out = box.querySelector('.ai-out'), src = box.querySelector('.ai-src'), err = box.querySelector('.ai-err');
+    err.innerHTML = ''; src.hidden = true;
+    const f = areaFacts(g);
+    lastSources = await notesFor(question, g);
+    const input = await factsText(g, f, { notes: [...lastSources, ...f.meetings.slice(0, 2)] });
+    btn.textContent = 'Respondendo…';
+    out.hidden = false; out.innerHTML = '<p class="muted">…</p>';
+    const r = await aiRun({
+      instructions: `${AI_RULES} Você responde perguntas sobre o trabalho de um dev para o cliente "${areaName(g)}". Ao usar uma nota, cite o nome dela entre colchetes, por exemplo [2026-11-28 Planning da sprint].`,
+      input: `Pergunta: ${question}\n\nContexto da área:\n\n${input}`,
+      onText: s => { out.innerHTML = DOMPurify.sanitize(md.render(s)); },
+    });
+    btn.disabled = false; btn.textContent = 'Perguntar';
+    if (!r.ok) { err.innerHTML = aiErrorHtml(r); if (!r.partial) out.hidden = true; return; }
+    out.innerHTML = DOMPurify.sanitize(md.render(r.text));
+    const used = [...lastSources, ...f.meetings.slice(0, 2)].filter((p, i, a) => a.indexOf(p) === i);
+    if (used.length) { src.hidden = false; src.innerHTML = `<span>Notas enviadas:</span>${used.map(p => `<a data-open-note="${esc(p)}">${esc(noteName(p))}</a>`).join('')}`; }
+  };
+  q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); run(); } });
+  box.addEventListener('click', async e => {
+    const n = e.target.closest('[data-open-note]');
+    if (n) { close(); await openFile(n.dataset.openNote); setView('notes'); return; }
+    const b = e.target.closest('[data-ai-act]');
+    if (!b) return;
+    const act = b.dataset.aiAct;
+    if (act === 'close') close();
+    else if (act === 'ask') run();
+    else if (act === 'usage') api.aiUsage();
+    else if (act === 'open') { close(); aiDialog(); }
+    else if (act === 'allow') { setAiAllowed(g, true); close(); askDialog(g); }
+  });
+}
+
+// ---------- conectar e configurar ----------
+let aiBox = null;
+function aiWelcome() {
+  const box = document.createElement('div');
+  box.className = 'dialog ai-dialog ai-welcome';
+  box.innerHTML = `<h2>${svg(ICO_AI, 18)} Você está usando o seu plano do ChatGPT</h2>
+    <p class="g-lead">O que você pedir à IA no Morrow usa o seu plano do ChatGPT. Você acompanha e limita o uso nas configurações do ChatGPT.</p>
+    <div class="actions"><button class="linkish" data-ai-act="usage">Gerenciar uso</button><span class="grow"></span><button class="btn primary" data-ai-act="ok">Entendi</button></div>`;
+  const close = overlay(box);
+  box.addEventListener('click', async e => {
+    const b = e.target.closest('[data-ai-act]');
+    if (!b) return;
+    if (b.dataset.aiAct === 'usage') api.aiUsage();
+    else { S.ai = await api.aiWelcomed(); close(); aiDialog(); }
+  });
+}
+
+function planMeters() {
+  const plan = S.ai.usage && S.ai.usage.plan;
+  const meter = (label, w) => `<div class="meter">${usageRing(Math.round(w.used), 44)}<div><b>${Math.round(w.used)}%</b><span>${label}</span><em>${esc(resetText(w.resetsAt) || '')}</em></div></div>`;
+  if (!plan || (!plan.primary && !plan.secondary)) return '<p class="ai-muted">O limite do plano aparece aqui quando o Codex está instalado neste computador.</p>';
+  return `<div class="meters">${plan.primary ? meter(`Janela de ${plan.primary.windowMinutes ? Math.round(plan.primary.windowMinutes / 60) : 5} horas`, plan.primary) : ''}${plan.secondary ? meter('Semanal', plan.secondary) : ''}</div>`;
+}
+
+function aiDialog() {
+  const box = document.createElement('div');
+  box.className = 'dialog meetings-dialog ai-dialog';
+  let models = [];
+  const groups = [...S.areas, null];
+  const paint = () => {
+    if (box.contains(document.activeElement) && /^(SELECT|INPUT)$/.test(document.activeElement.tagName)) return;
+    const a = S.ai;
+    const plan = a.usage && a.usage.plan;
+    const head = `<div class="ai-head"><div class="ai-logo">${svg(ICO_AI, 22)}</div><div class="ai-who"><b>ChatGPT</b><span class="${a.connected ? 'ok' : ''}">${a.connected ? esc(a.email || 'Conectado') : 'Não conectado'}</span></div>${a.connected ? '<button class="linkish" data-ai-act="disconnect">Desconectar</button>' : ''}</div>`;
+    let secs;
+    if (a.busy === 'login') secs = `<div class="ai-sec"><div class="g-wait"><div class="spin"></div><div>Abrimos o ChatGPT no navegador. Entre na sua conta e autorize o Morrow a usar o seu plano; depois é só voltar para cá.</div></div></div>`;
+    else if (!a.connected) secs = `<div class="ai-sec"><p class="ai-muted">Sem chave de API: o Morrow usa o seu plano do ChatGPT (Plus ou Pro), pelo login oficial da OpenAI para apps de código aberto. Nada é enviado sem você pedir, e cada área precisa ser liberada uma a uma.</p><div><button class="btn primary" data-ai-act="connect">Continuar com o ChatGPT</button></div></div>`;
+    else if (!a.plan) secs = `<div class="ai-sec"><p class="ai-muted">O Morrow precisa da sua permissão para usar o plano do ChatGPT.</p><div><button class="btn primary" data-ai-act="connect">Autorizar o uso do plano</button></div></div>`;
+    else secs = `
+      <div class="ai-sec"><div class="ai-sec-t">Uso do plano${plan && plan.planType ? `<span class="ai-plan">${esc(String(plan.planType).toUpperCase())}</span>` : ''}<span class="grow"></span><button class="linkish" data-ai-act="usage">Gerenciar uso</button></div>${planMeters()}</div>
+      <div class="ai-sec"><div class="ai-sec-t">Modelo</div><select id="ai-model">${models.length ? models.map(m => `<option value="${esc(m.slug)}"${m.slug === a.model ? ' selected' : ''}>${esc(m.name)}</option>`).join('') : `<option>${esc(a.model || 'carregando…')}</option>`}</select></div>
+      <div class="ai-sec"><div class="ai-sec-t">Áreas que a IA pode ler</div><div class="ai-chips">${groups.map(g => `<label class="own"><input type="checkbox" data-ai-area="${esc(aiKey(g))}"${aiAllowed(g) ? ' checked' : ''}>${g ? areaMark(g, 'mark conn-mark') : ''}${esc(areaName(g))}</label>`).join('')}</div><p class="ai-muted">Todas começam desligadas. Só o que é de uma área liberada vai para o ChatGPT, e só quando você pede. Confira o contrato de cada cliente (NDA) antes.</p></div>`;
+    box.innerHTML = `<h2>${svg(ICO_AI, 18)} Assistente</h2>
+      <p class="g-lead">Escreva a daily de cada cliente e pergunte sobre as notas, atas e pendências de uma área. Sem conectar, o Morrow continua montando a daily por regras.</p>
+      <div class="ai-panel">${head}${secs}</div>
+      <div class="actions"><span class="src-legal">Usa o login oficial da OpenAI. O Morrow não tem vínculo com a OpenAI.</span><button class="btn" data-ai-act="close">Fechar</button></div>`;
+  };
+  paint();
+  aiBox = { paint };
+  const close = overlay(box, () => { aiBox = null; });
+  const loadModels = async () => { const r = await api.aiModels(); if (r.ok) { models = r.models; S.ai = await api.aiStatus(); paint(); } };
+  if (S.ai.connected && S.ai.plan) { loadModels(); api.aiRefreshPlan(false).then(st => { S.ai = st; renderAiNav(); paint(); }).catch(() => {}); }
+  box.addEventListener('change', async e => {
+    if (e.target.id === 'ai-model') { S.ai = await api.aiSetModel(e.target.value); e.target.blur(); paint(); }
+    else if (e.target.dataset.aiArea != null) {
+      const g = S.areas.find(x => x.folder === e.target.dataset.aiArea) || null;
+      setAiAllowed(g, e.target.checked);
+    }
+  });
+  box.addEventListener('click', async e => {
+    const b = e.target.closest('[data-ai-act]');
+    if (!b) return;
+    const act = b.dataset.aiAct;
+    if (act === 'close') close();
+    else if (act === 'usage') api.aiUsage();
+    else if (act === 'connect') {
+      const r = await api.aiConnect();
+      if (!r.ok) { toast(r.error); return; }
+      S.ai = r;
+      if (r.plan && !r.welcomed) { close(); aiWelcome(); return; }
+      paint();
+      loadModels();
+    } else if (act === 'disconnect') {
+      const ok = await api.confirm('Desconectar o ChatGPT?', 'O Morrow para de usar o seu plano. A daily continua funcionando por regras.', 'Desconectar');
+      if (ok) { const r = await api.aiDisconnect(); if (r.ok) S.ai = r; paint(); }
+    }
+  });
+}
+
+api.onAiStatus(s => { S.ai = s; renderAiNav(); if (aiBox) aiBox.paint(); });
+
 // ---------------------------------------------------------------- tema, barra lateral, atalhos
 const THEMES = ['system', 'light', 'dark'];
 function applyTheme(th) {
@@ -2733,6 +3096,8 @@ $('#nav-issues .ico').innerHTML = svg(ICO_ISSUES, 15);
 $('#nav-issues').onclick = () => issuesDialog();
 $('#nav-alerts .ico').innerHTML = svg(ICO_ALERT, 15);
 $('#nav-alerts').onclick = () => alertsDialog();
+$('#ai-dock').onclick = () => aiDialog();
+api.aiStatus().then(st => { S.ai = st; renderAiNav(); }).catch(() => {});
 api.issuesStatus().then(s => { S.issuesStatus = s; renderIssuesNav(); }).catch(() => {});
 $('#btn-sidebar').innerHTML = I.sidebar;
 
