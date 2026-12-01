@@ -26,6 +26,25 @@ O instalador ainda não tem assinatura digital, então o Windows mostra "O Windo
 - Percebe quando outro programa muda a nota e recarrega.
 - Abre arquivos `.md` pelo "Abrir com" do Windows.
 
+## Áreas: uma por empresa, uma pessoal
+
+Para quem trabalha para mais de uma empresa (ou separa trabalho e vida pessoal):
+
+- Cada **área** é uma pasta principal com nome e cor, criada pelo **+** da barra à esquerda. Uma pasta que já existe também vira área, pelo botão direito → "Transformar em área".
+- Clicar numa área (ou **Alt+1**, **Alt+2**…; **Alt+0** mostra todas) filtra a árvore, a busca, o calendário e a tela Hoje. Cada área lembra a última nota aberta nela.
+- Notas, tarefas e lembretes novos vão para a área escolhida. O contador vermelho mostra o que vence hoje ou está atrasado em cada uma.
+- A lista de áreas fica em `.notas/areas.json`, dentro da própria pasta de notas, e vai junto se você sincronizar a pasta.
+
+## Hoje
+
+A tela **Hoje** (Ctrl+Shift+H) abre sozinha na primeira vez que você usa o app no dia. Ela mostra, separado por área:
+
+- lembretes atrasados e de hoje, com caixinha para concluir;
+- **tarefas abertas sem data** (`- [ ] ...`) espalhadas pelas notas, com um botão para dar uma data a cada uma;
+- os próximos dias e as notas que você mexeu recentemente.
+
+**Começar o dia** cria a nota do dia (`Diário/AAAA-MM-DD.md`) já com a lista do dia. Às 08:00, uma notificação de bom dia resume quantas coisas tem em cada área (dá para desligar na engrenagem do calendário).
+
 ## Lembretes e calendário
 
 Qualquer tarefa com data, em qualquer nota, vira lembrete, e o app avisa com uma notificação do Windows na hora marcada:
@@ -57,6 +76,8 @@ Qualquer tarefa com data, em qualquer nota, vira lembrete, e o app avisa com uma
 | Ctrl+E | Alternar entre editar e ler |
 | Ctrl+Shift+E | Lado a lado |
 | Ctrl+\ | Mostrar ou esconder a barra lateral |
+| Ctrl+Shift+H | Hoje |
+| Alt+1…9 / Alt+0 | Trocar de área / ver todas |
 | Ctrl+Shift+C | Calendário |
 | Ctrl+Shift+L | Novo lembrete |
 | Ctrl+Alt+L | Novo lembrete, de qualquer programa |

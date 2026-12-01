@@ -121,8 +121,107 @@ function setRoot(p) {
   config.root = root;
   config.recentRoots = [root, ...(config.recentRoots || []).filter(r => r.toLowerCase() !== root.toLowerCase())].slice(0, 8);
   saveConfig();
+  loadAreas();
   startWatch();
   rescanReminders();
+}
+
+// ---------- áreas (uma por empresa, mais a pessoal): pastas principais com nome e cor ----------
+// Ficam em <pasta de notas>/.notas/areas.json para irem junto com as notas.
+const AREA_COLORS = ['#5b5bd6', '#e5484d', '#30a46c', '#f76b15', '#0090ff', '#d6409f', '#12a594', '#e2a336'];
+let areas = [];
+const areasPath = () => path.join(root, '.notas', 'areas.json');
+
+function loadAreas() {
+  areas = [];
+  if (!root) return;
+  try {
+    const data = JSON.parse(fs.readFileSync(areasPath(), 'utf8'));
+    areas = (data.areas || []).filter(a => a && a.folder && fs.existsSync(path.join(root, a.folder)));
+  } catch { /* sem áreas ainda */ }
+}
+
+function areaOf(file) {
+  if (!root) return null;
+  const top = path.relative(root, file).split(/[\\/]/)[0].toLowerCase();
+  return areas.find(a => a.folder.toLowerCase() === top) || null;
+}
+
+ipcMain.handle('areas:get', () => areas);
+ipcMain.handle('areas:set', async (e, list) => {
+  if (!root) throw new Error('Nenhuma pasta aberta');
+  const out = [];
+  for (const a of list || []) {
+    const name = String(a.name || '').trim();
+    if (!name) continue;
+    const folder = cleanName(a.folder || name);
+    if (out.some(x => x.folder.toLowerCase() === folder.toLowerCase())) continue;
+    await fsp.mkdir(path.join(root, folder), { recursive: true });
+    out.push({ name, folder, color: AREA_COLORS.includes(a.color) ? a.color : AREA_COLORS[out.length % AREA_COLORS.length] });
+  }
+  await fsp.mkdir(path.dirname(areasPath()), { recursive: true });
+  await fsp.writeFile(areasPath(), JSON.stringify({ areas: out }, null, 2), 'utf8');
+  areas = out;
+  return areas;
+});
+
+ipcMain.handle('tasks:list', () => (reminders ? reminders.tasks() : []));
+ipcMain.handle('notes:recent', () => (reminders ? reminders.recent(Date.now() - 4 * 24 * 3600e3) : []));
+
+// ---------- resumo da manhã ----------
+function briefSummary() {
+  const now = new Date();
+  const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const t1 = t0 + 24 * 3600e3;
+  const groups = new Map();
+  const bump = (file, k) => {
+    const a = areaOf(file);
+    const name = a ? a.name : 'Geral';
+    if (!groups.has(name)) groups.set(name, { today: 0, late: 0 });
+    groups.get(name)[k]++;
+  };
+  for (const r of reminders.list()) {
+    if (r.done) continue;
+    if (r.at >= t0 && r.at < t1) bump(r.file, 'today');
+    else if (r.at < t0 && !r.recur) bump(r.file, 'late');
+  }
+  let today = 0, late = 0;
+  const lines = [];
+  for (const [name, g] of groups) {
+    today += g.today;
+    late += g.late;
+    const parts = [g.today && `${g.today} hoje`, g.late && `${g.late} atrasado${g.late > 1 ? 's' : ''}`].filter(Boolean);
+    if (parts.length) lines.push(`${name}: ${parts.join(', ')}`);
+  }
+  return { today, late, tasks: reminders.tasks().length, lines };
+}
+
+function briefTick() {
+  const b = config.brief || {};
+  if (b.enabled === false || !reminders || !root) return;
+  const [hh, mm] = String(b.time || '08:00').split(':').map(Number);
+  const now = new Date();
+  const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm);
+  const today = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+  if (config.briefDate === today || now < at || now - at > 4 * 3600e3) return;
+  config.briefDate = today;
+  saveConfig();
+  if (!Notification.isSupported()) return;
+  const s = briefSummary();
+  const head = s.today || s.late
+    ? `Bom dia! ${s.today} para hoje${s.late ? `, ${s.late} atrasado${s.late > 1 ? 's' : ''}` : ''}`
+    : 'Bom dia! Nada marcado para hoje';
+  const n = new Notification({
+    title: head,
+    body: [...s.lines, `${s.tasks} tarefa${s.tasks === 1 ? '' : 's'} aberta${s.tasks === 1 ? '' : 's'} nas notas`, 'Clique para ver o dia.'].join('\n'),
+    icon: ICON,
+    timeoutType: SMOKE ? 'default' : 'never',
+  });
+  liveNotes.add(n);
+  n.on('show', () => console.log('[resumo] exibido:', head));
+  n.on('click', () => { command('today'); liveNotes.delete(n); });
+  n.on('close', () => liveNotes.delete(n));
+  n.show();
 }
 
 async function rescanReminders() {
@@ -130,6 +229,7 @@ async function rescanReminders() {
   const current = root;
   const files = await collectFiles(root, [], true);
   if (current === root) await reminders.scanAll(files);
+  briefTick();
 }
 
 function startWatch() {
@@ -434,11 +534,14 @@ ipcMain.handle('settings:get', () => ({
   packaged: app.isPackaged,
   openAtLogin: loginEnabled(),
   closeToTray: config.closeToTray !== false,
+  brief: (config.brief || {}).enabled !== false,
+  briefTime: (config.brief || {}).time || '08:00',
   quickKey: QUICK_KEY.replace('CommandOrControl', 'Ctrl'),
 }));
 ipcMain.handle('settings:set', (e, key, value) => {
   if (key === 'openAtLogin') setLogin(!!value);
   if (key === 'closeToTray') { config.closeToTray = !!value; saveConfig(); }
+  if (key === 'brief') { config.brief = { ...(config.brief || {}), enabled: !!value }; saveConfig(); }
   updateTrayMenu();
 });
 
@@ -606,6 +709,7 @@ function updateTrayMenu() {
   if (!tray) return;
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Abrir o Notas', click: showWindow },
+    { label: 'Hoje', click: () => command('today') },
     { label: `Novo lembrete…  (${QUICK_KEY.replace('CommandOrControl', 'Ctrl')})`, click: () => command('new-reminder') },
     { label: 'Calendário', click: () => command('calendar') },
     { type: 'separator' },
@@ -673,6 +777,7 @@ if (!app.requestSingleInstanceLock()) {
       onChange: () => { if (win && !win.isDestroyed()) win.webContents.send('reminders:changed'); },
     });
     reminders.start();
+    setInterval(briefTick, 60000);
     if (config.root && fs.existsSync(config.root)) setRoot(config.root);
     createTray();
     if (!SMOKE) {

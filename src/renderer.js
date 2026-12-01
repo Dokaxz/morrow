@@ -466,7 +466,9 @@ function rememberView() {
 
 async function openFile(p, opts = {}) {
   if (!p) return;
-  if (S.view === 'calendar') setView('notes');
+  if (S.view !== 'notes') setView('notes');
+  // abrir uma nota de outra empresa troca a área junto
+  if (S.area && !inArea(p)) await setArea(areaOf(p), { open: false });
   if (samePath(p, S.file)) {
     if (opts.line != null) gotoLine(opts.line, opts.query);
     return;
@@ -546,10 +548,11 @@ function gotoLine(line0, query) {
 }
 
 function updateTitle() {
-  if (S.view === 'calendar') {
-    $('#crumb').textContent = '';
-    $('#title').textContent = 'Calendário';
-    document.title = 'Calendário — Notas';
+  if (S.view === 'calendar' || S.view === 'today') {
+    const t = S.view === 'today' ? 'Hoje' : 'Calendário';
+    $('#crumb').textContent = S.area ? S.area.name + ' / ' : '';
+    $('#title').textContent = t;
+    document.title = `${t} — Notas`;
     return;
   }
   if (!S.file) {
@@ -668,11 +671,16 @@ function findNoteByLink(target) {
   if (!name) return S.file;
   const files = flatFiles();
   const withExt = isNote(name) ? name : null;
-  return files.find(f => {
+  const matches = files.filter(f => {
     const r = relPath(f).replace(/\\/g, '/').toLowerCase();
     const cand = withExt ? r : stripExt(r);
     return cand === name || cand.endsWith('/' + name);
-  }) || null;
+  });
+  if (matches.length < 2 || !S.file) return matches[0] || null;
+  // várias notas com o mesmo nome (ex.: um Lembretes.md por empresa): a da mesma área e mais perto ganha
+  const here = areaOf(S.file);
+  const common = f => { const a = dirname(f).toLowerCase(); const b = dirname(S.file).toLowerCase(); let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; };
+  return matches.sort((x, y) => ((areaOf(y) === here) - (areaOf(x) === here)) || common(y) - common(x))[0];
 }
 
 async function openWikiLink(target) {
@@ -772,10 +780,12 @@ function renderTree() {
   const el = $('#tree');
   el.innerHTML = '';
   if (!S.root) return;
-  const total = flatFiles().length;
+  const total = flatFiles().filter(f => inArea(f)).length;
   $('#note-count').textContent = total === 1 ? '1 nota' : `${total} notas`;
-  if (!S.tree.length) {
-    el.innerHTML = '<div class="tree-empty">Pasta vazia.<br>Crie a primeira nota com Ctrl+N.</div>';
+  // com uma área escolhida, a árvore começa dentro da pasta dela
+  const nodes = S.area ? ((findNode(S.tree, areaPath(S.area)) || {}).children || []) : S.tree;
+  if (!nodes.length) {
+    el.innerHTML = `<div class="tree-empty">${S.area ? `Nada em ${esc(S.area.name)} ainda.` : 'Pasta vazia.'}<br>Crie a primeira nota com Ctrl+N.</div>`;
     return;
   }
   const frag = document.createDocumentFragment();
@@ -791,19 +801,21 @@ function renderTree() {
         const open = S.expanded.has(n.path.toLowerCase());
         if (open) row.classList.add('open');
         row.innerHTML = `<span class="chev">${I.chev}</span><span class="ico">${I.folder}</span><span class="name"></span>`;
-        row.querySelector('.name').textContent = n.name;
+        const area = depth === 0 && !S.area ? S.areas.find(a => samePath(areaPath(a), n.path)) : null;
+        if (area) { row.classList.add('area'); row.style.setProperty('--c', area.color); }
+        row.querySelector('.name').textContent = area ? area.name : n.name;
         frag.appendChild(row);
         if (open) walk(n.children, depth + 1);
       } else {
         const ext = /\.(md|markdown|mdx)$/i.test(n.name) ? '' : n.name.slice(n.name.lastIndexOf('.'));
         row.innerHTML = `<span class="chev"></span><span class="ico">${I.file}</span><span class="name"></span>${ext ? `<span class="ext">${esc(ext)}</span>` : ''}`;
         row.querySelector('.name').textContent = ext ? n.name.slice(0, -ext.length) : stripExt(n.name);
-        if (samePath(n.path, S.file)) row.classList.add('active');
+        if (samePath(n.path, S.file) && S.view === 'notes') row.classList.add('active');
         frag.appendChild(row);
       }
     }
   };
-  walk(S.tree, 0);
+  walk(nodes, 0);
   el.appendChild(frag);
   const active = el.querySelector('.row.active');
   if (active) active.scrollIntoView({ block: 'nearest' });
@@ -851,6 +863,8 @@ tree.addEventListener('contextmenu', async e => {
     ? [
       { id: 'note', label: 'Nova nota aqui' },
       { id: 'folder', label: 'Nova pasta aqui' },
+      ...(samePath(dirname(p), S.root) && !S.areas.some(a => samePath(areaPath(a), p))
+        ? ['-', { id: 'make-area', label: 'Transformar em área (empresa)…' }] : []),
       '-',
       { id: 'rename', label: 'Renomear' },
       { id: 'trash', label: 'Mover para a Lixeira' },
@@ -868,6 +882,7 @@ tree.addEventListener('contextmenu', async e => {
   const a = await api.contextMenu(items);
   if (a === 'note') newNote(p);
   if (a === 'folder') newFolder(p);
+  if (a === 'make-area') areaDialog({ folder: basename(p) });
   if (a === 'rename') renamePath(p, isDir);
   if (a === 'trash') trashPath(p, isDir);
   if (a === 'reveal') api.reveal(p);
@@ -950,7 +965,8 @@ function remapPath(oldP, newP) {
 
 // ---------------------------------------------------------------- criar / renomear / apagar
 function targetDir() {
-  return S.file ? dirname(S.file) : S.root;
+  if (S.file && inArea(S.file) && S.view === 'notes') return dirname(S.file);
+  return S.area ? areaPath(S.area) : S.root;
 }
 
 async function newNote(dir) {
@@ -1014,10 +1030,13 @@ function applyPayload(payload) {
   S.root = payload.root;
   S.tree = payload.tree || [];
   S.expanded = new Set((S.config.expanded || {})[S.root.toLowerCase()] || []);
-  $('#root-name span').textContent = basename(trimSep(S.root)) || S.root;
-  $('#root-name').title = S.root;
   closeFile();
-  if (payload.file) openFile(payload.file);
+  loadAreas().then(() => {
+    renderTree();
+    if (payload.file) openFile(payload.file);
+    else setView('today');
+    loadReminders();
+  });
 }
 
 async function switchRoot(fn) {
@@ -1221,7 +1240,7 @@ function quickOpen() {
     hint: '<span>↑↓ escolher</span><span>Enter abrir</span><span>Esc fechar</span>',
     items: q => {
       const query = q.trim();
-      const files = flatFiles();
+      const files = flatFiles().filter(f => inArea(f));
       let res;
       if (!query) {
         const recent = [...S.memory.keys()].reverse();
@@ -1279,7 +1298,7 @@ function searchAll() {
       if (query.length < 2) { resolve([]); return; }
       searchTimer = setTimeout(async () => {
         await save();
-        const results = await api.search(query);
+        const results = (await api.search(query)).filter(r => inArea(r.path));
         const out = [];
         for (const r of results) {
           const name = stripExt(r.rel).replace(/\\/g, ' / ');
@@ -1354,24 +1373,33 @@ function whenText(at, time) {
 }
 
 async function loadReminders() {
-  try { S.reminders = await api.reminders(); } catch { S.reminders = []; }
+  try {
+    [S.reminders, S.tasks, S.recent] = await Promise.all([api.reminders(), api.tasks(), api.recent()]);
+  } catch { S.reminders = []; S.tasks = []; S.recent = []; }
   updateCalBadge();
   if (S.view === 'calendar') renderCalendar();
+  if (S.view === 'today') renderToday();
+}
+
+// pendentes até o fim de hoje (inclui atrasados), por área
+function dueCount(area) {
+  const end = dayStart(new Date()).getTime() + DAY;
+  return S.reminders.filter(r => !r.done && r.at < end && (area === undefined ? inArea(r.file) : areaOf(r.file) === area)).length;
 }
 
 function updateCalBadge() {
-  const end = dayStart(new Date()).getTime() + DAY;
-  const n = S.reminders.filter(r => !r.done && r.at < end).length;
-  const b = $('#btn-calendar');
-  b.classList.toggle('badge', n > 0);
-  b.dataset.count = n > 9 ? '9+' : String(n);
-  b.title = n ? `Calendário (${n} para hoje ou atrasado) · Ctrl+Shift+C` : 'Calendário (Ctrl+Shift+C)';
+  const n = dueCount();
+  const c = $('#cnt-today');
+  c.textContent = n ? (n > 99 ? '99+' : String(n)) : '';
+  c.classList.toggle('hot', n > 0);
+  renderRail();
 }
 
-// lembretes do intervalo, incluindo as próximas repetições (que ainda não estão escritas no arquivo)
+// lembretes do intervalo (da área escolhida), incluindo as próximas repetições
 function occurrences(from, to) {
   const out = [];
   for (const r of S.reminders) {
+    if (!inArea(r.file)) continue;
     if (r.at >= from && r.at < to) out.push({ ...r, virtual: false });
     if (!r.recur || r.done) continue;
     let d = core.nextOccurrence(r.date, r.time, r.recur, Math.max(r.at, from - 1));
@@ -1386,9 +1414,14 @@ function occurrences(from, to) {
 function setView(v) {
   S.view = v;
   document.body.classList.toggle('view-calendar', v === 'calendar');
+  document.body.classList.toggle('view-today', v === 'today');
+  $('#nav-today').classList.toggle('on', v === 'today');
+  $('#nav-cal').classList.toggle('on', v === 'calendar');
   if (v === 'calendar') { save(); renderCalendar(); }
+  else if (v === 'today') { save(); renderToday(); }
   else if (S.file && S.mode !== 'read') requestAnimationFrame(() => view.focus());
   updateTitle();
+  renderTree();
 }
 
 const icoEdit = svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/>', 15);
@@ -1433,16 +1466,16 @@ function renderCalendar() {
     const list = by.get(k) || [];
     const cls = ['cell', d.getMonth() !== m.getMonth() && 'out', k === today && 'today', k === S.cal.selected && 'sel', (d.getDay() === 0 || d.getDay() === 6) && 'weekend'].filter(Boolean).join(' ');
     const chips = list.slice(0, 3).map(o =>
-      `<div class="chip${o.done ? ' done' : ''}${!o.done && o.at < now ? ' late' : ''}${o.virtual ? ' virtual' : ''}">${o.time ? `<b>${o.time}</b> ` : ''}${esc(o.title)}</div>`).join('');
+      `<div class="chip${o.done ? ' done' : ''}${!o.done && o.at < now ? ' late' : ''}${o.virtual ? ' virtual' : ''}"${areaStyle(o.file)}>${o.time ? `<b>${o.time}</b> ` : ''}${esc(o.title)}</div>`).join('');
     cells += `<div class="${cls}" data-day="${k}"><span class="num">${d.getDate()}</span>${chips}${list.length > 3 ? `<div class="more">+${list.length - 3}</div>` : ''}</div>`;
   }
 
   const sel = parseYmd(S.cal.selected);
   const dayList = occurrences(sel.getTime(), sel.getTime() + DAY);
   const overdue = S.cal.selected === today
-    ? S.reminders.filter(r => !r.done && !r.recur && r.at < dayStart(new Date()).getTime()).map(r => ({ ...r, virtual: false }))
+    ? S.reminders.filter(r => !r.done && !r.recur && r.at < dayStart(new Date()).getTime() && inArea(r.file)).map(r => ({ ...r, virtual: false }))
     : [];
-  S.cal.rows = [...overdue, ...dayList];
+  S.rows = [...overdue, ...dayList];
   const title = cap(sel.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }));
   const monthTitle = cap(m.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }));
 
@@ -1483,10 +1516,8 @@ cal.addEventListener('click', async e => {
     renderCalendar();
     return;
   }
+  if (await rowAction(e)) return;
   const act = e.target.closest('[data-act]');
-  const row = e.target.closest('.rem');
-  const item = row ? S.cal.rows[+row.dataset.idx] : null;
-  if (e.target.matches('.rem input[type=checkbox]') && item) { e.preventDefault(); toggleReminderDone(item); return; }
   if (act) {
     const a = act.dataset.act;
     if (a === 'today') {
@@ -1498,9 +1529,6 @@ cal.addEventListener('click', async e => {
     else if (a === 'new-day') reminderDialog({ date: S.cal.selected });
     else if (a === 'daily-note') openDailyNote(S.cal.selected);
     else if (a === 'settings') reminderSettings();
-    else if (a === 'open' && item) { await openFile(item.file, { line: item.line }); setView('notes'); }
-    else if (a === 'edit' && item) reminderDialog({ edit: item });
-    else if (a === 'del' && item) deleteReminder(item);
     return;
   }
   const cell = e.target.closest('.cell');
@@ -1515,6 +1543,33 @@ cal.addEventListener('dblclick', e => {
   const cell = e.target.closest('.cell');
   if (cell) reminderDialog({ date: cell.dataset.day });
 });
+
+// ações das linhas de lembrete/tarefa (usadas no calendário e na tela Hoje)
+async function rowAction(e) {
+  const row = e.target.closest('.rem');
+  if (!row) return false;
+  const item = S.rows[+row.dataset.idx];
+  if (!item) return false;
+  if (e.target.matches('input[type=checkbox]')) {
+    e.preventDefault();
+    if (item.kind === 'task') toggleTaskDone(item); else toggleReminderDone(item);
+    return true;
+  }
+  const act = e.target.closest('[data-act]');
+  if (!act) return false;
+  const a = act.dataset.act;
+  if (a === 'open') { await openFile(item.file, item.line != null ? { line: item.line } : {}); setView('notes'); }
+  else if (a === 'edit') reminderDialog({ edit: item });
+  else if (a === 'del') deleteReminder(item);
+  else if (a === 'remind') reminderDialog({ fromTask: item });
+  else return false;
+  return true;
+}
+
+async function toggleTaskDone(t) {
+  if (await editLine(t.file, t.line, t.raw, t.raw.replace('[ ]', '[x]'))) toast('Tarefa concluída');
+  loadReminders();
+}
 
 // ---- edição das linhas (pelo editor se a nota estiver aberta, para não brigar com o salvamento)
 async function editLine(file, line, expected, newText) {
@@ -1564,15 +1619,32 @@ async function deleteReminder(it) {
   loadReminders();
 }
 
-async function openDailyNote(day) {
+// resumo do dia em texto, sem caixinhas nem (@data) para não duplicar tarefas e lembretes
+function daySummary(day) {
+  const t0 = parseYmd(day).getTime();
+  const fmt = o => `- ${o.time ? o.time + ' ' : ''}${o.title} · [[${noteName(o.file)}]]`;
+  const today = occurrences(t0, t0 + DAY).filter(o => !o.done);
+  const late = core.ymd(new Date()) === day
+    ? S.reminders.filter(r => !r.done && !r.recur && r.at < t0 && inArea(r.file))
+    : [];
+  let out = '';
+  if (today.length) out += `## Para hoje\n\n${today.map(fmt).join('\n')}\n\n`;
+  if (late.length) out += `## Atrasado\n\n${late.map(fmt).join('\n')}\n\n`;
+  return out + '## Anotações\n\n';
+}
+
+async function openDailyNote(day, withSummary = false) {
   if (!S.root) return;
-  const existing = flatFiles().find(f => stripExt(basename(f)) === day);
+  const base = S.area ? areaPath(S.area) : trimSep(S.root);
+  const existing = flatFiles().find(f => stripExt(basename(f)) === day && samePath(dirname(dirname(f)), base));
   if (existing) { await openFile(existing); setView('notes'); return; }
   try {
-    let dir = (S.tree.find(n => n.type === 'dir' && n.name.toLowerCase() === 'diário') || {}).path;
-    if (!dir) dir = await api.createDir(S.root, 'Diário');
+    const node = findNode(S.tree, base);
+    const siblings = node ? node.children : S.tree;
+    let dir = (siblings.find(n => n.type === 'dir' && n.name.toLowerCase() === 'diário') || {}).path;
+    if (!dir) dir = await api.createDir(base, 'Diário');
     const long = cap(parseYmd(day).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
-    const p = await api.createFile(dir, day, `# ${long}\n\n`);
+    const p = await api.createFile(dir, day, `# ${long}\n\n${withSummary ? daySummary(day) : ''}`);
     await refreshTree();
     await openFile(p, { cursorEnd: true });
     setView('notes');
@@ -1584,12 +1656,14 @@ async function reminderSettings() {
   const a = await api.contextMenu([
     { id: 'login', label: `${s.openAtLogin ? '✓ ' : '    '}Abrir junto com o Windows (para não perder avisos)`, enabled: s.packaged },
     { id: 'tray', label: `${s.closeToTray ? '✓ ' : '    '}Fechar a janela deixa o app no ícone perto do relógio` },
+    { id: 'brief', label: `${s.brief ? '✓ ' : '    '}Resumo do dia às ${s.briefTime} (notificação de bom dia)` },
     '-',
     { id: 'x', label: `Atalho de qualquer programa: ${s.quickKey}`, enabled: false },
   ]);
   if (a === 'login') await api.setSetting('openAtLogin', !s.openAtLogin);
   if (a === 'tray') await api.setSetting('closeToTray', !s.closeToTray);
-  if (a === 'login' || a === 'tray') toast('Pronto');
+  if (a === 'brief') await api.setSetting('brief', !s.brief);
+  if (a === 'login' || a === 'tray' || a === 'brief') toast('Pronto');
 }
 
 // ---- caixa de novo lembrete
@@ -1608,8 +1682,10 @@ const QUICK = [
   { label: 'Segunda 09:00', at: () => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); d.setHours(9, 0, 0, 0); return d; } },
 ];
 
-function reminderDialog({ edit = null, date = null, text = '' } = {}) {
+function reminderDialog({ edit = null, date = null, text = '', fromTask = null } = {}) {
   if (!S.root) { showWelcome(true); toast('Escolha uma pasta de notas primeiro.'); return; }
+  // "fromTask": uma tarefa sem data que ganha data na mesma linha
+  const target = edit || fromTask;
   let when;
   if (edit) when = { date: edit.date, time: edit.time || '09:00' };
   else if (date && date !== core.ymd(new Date())) when = { date, time: '09:00' };
@@ -1617,24 +1693,30 @@ function reminderDialog({ edit = null, date = null, text = '' } = {}) {
 
   const box = document.createElement('div');
   box.className = 'dialog rem-dialog';
-  box.innerHTML = `<h2>${edit ? 'Editar lembrete' : 'Novo lembrete'}</h2>
+  const areaSel = S.areas.length && !target
+    ? `<label>Área<select class="rem-area"><option value="">Geral</option>${S.areas.map((a, i) => `<option value="${i}">${esc(a.name)}</option>`).join('')}</select></label>`
+    : '';
+  box.innerHTML = `<h2>${edit ? 'Editar lembrete' : fromTask ? 'Lembrar desta tarefa' : 'Novo lembrete'}</h2>
     <input class="rem-text" placeholder="O que lembrar? Ex.: Ligar pro dentista" spellcheck="true">
     <div class="quick">${QUICK.map((q, i) => `<button class="chip-btn" data-q="${i}">${q.label}</button>`).join('')}</div>
     <div class="fields">
       <label>Dia<input type="date" class="rem-date"></label>
       <label>Hora<input type="time" class="rem-time"></label>
       <label>Repetir<select class="rem-recur"><option value="">Não repete</option>${RECUR_ORDER.map(id => `<option value="${id}">${cap(core.recurLabel(id))}</option>`).join('')}</select></label>
+      ${areaSel}
     </div>
-    <p class="where">${edit ? `Na nota <b>${esc(noteName(edit.file))}</b>.` : `Fica salvo em <b>${REMINDERS_FILE}</b>, como uma tarefa com data.`}</p>
+    <p class="where">${target ? `Na nota <b>${esc(noteName(target.file))}</b>.` : `Fica salvo em <b>${REMINDERS_FILE}</b> da área, como uma tarefa com data.`}</p>
     <div class="actions"><button class="btn" data-a="no">Cancelar</button><button class="btn primary" data-a="ok">Salvar</button></div>`;
   const $t = box.querySelector('.rem-text');
   const $d = box.querySelector('.rem-date');
   const $h = box.querySelector('.rem-time');
   const $r = box.querySelector('.rem-recur');
-  $t.value = edit ? edit.title : text;
+  const $a = box.querySelector('.rem-area');
+  $t.value = target ? target.title : text;
   $d.value = when.date;
   $h.value = when.time;
   $r.value = edit && edit.recur ? edit.recur : '';
+  if ($a) $a.value = S.area ? String(S.areas.indexOf(S.area)) : '';
   const close = overlay(box);
 
   box.querySelector('.quick').addEventListener('click', e => {
@@ -1652,13 +1734,16 @@ function reminderDialog({ edit = null, date = null, text = '' } = {}) {
     if (!$d.value) { $d.focus(); return; }
     let line = core.buildLine({ text: txt, date: $d.value, time: $h.value || null, recur: $r.value || null, done: edit ? edit.done : false });
     try {
-      if (edit) {
-        const prefix = /^(\s*(?:[-*+]|\d+[.)])\s+)/.exec(edit.raw);
+      if (target) {
+        const prefix = /^(\s*(?:[-*+]|\d+[.)])\s+)/.exec(target.raw);
         if (prefix) line = prefix[1] + line.slice(2);
-        if (!(await editLine(edit.file, edit.line, edit.raw, line))) { toast('Não achei a linha desse lembrete. A nota mudou?'); return; }
+        if (!(await editLine(target.file, target.line, target.raw, line))) { toast('Não achei essa linha. A nota mudou?'); return; }
       } else {
-        await appendLine(S.root.replace(/[\\/]+$/, '') + '\\' + REMINDERS_FILE, line, '# Lembretes\n\n');
-        if (!S.tree.some(n => n.type === 'file' && n.name.toLowerCase() === REMINDERS_FILE.toLowerCase())) refreshTree();
+        const area = $a && $a.value !== '' ? S.areas[+$a.value] : null;
+        const file = (area ? areaPath(area) : trimSep(S.root)) + '\\' + REMINDERS_FILE;
+        const existed = flatFiles().some(f => samePath(f, file));
+        await appendLine(file, line, '# Lembretes\n\n');
+        if (!existed) refreshTree();
       }
       close();
       const [y, mo, d] = $d.value.split('-').map(Number);
@@ -1729,8 +1814,299 @@ api.onReminderAdvance((it, raw) => editLine(it.file, it.line, it.raw, raw).then(
 api.onCommand((name, payload) => {
   if (name === 'new-reminder') reminderDialog({});
   else if (name === 'calendar') setView('calendar');
+  else if (name === 'today') setView('today');
   else if (name === 'reminder-alert' && payload) reminderAlert(payload);
 });
+
+// ---------------------------------------------------------------- áreas (uma por empresa + pessoal)
+const AREA_COLORS = ['#5b5bd6', '#e5484d', '#30a46c', '#f76b15', '#0090ff', '#d6409f', '#12a594', '#e2a336'];
+S.areas = [];
+S.area = null; // null = todas
+S.tasks = [];
+S.recent = [];
+S.rows = [];
+S.areaLast = {};
+
+const areaPath = a => trimSep(S.root) + '\\' + a.folder;
+function areaOf(p) {
+  if (!p || !S.root) return null;
+  for (const a of S.areas) {
+    const ap = areaPath(a);
+    if (samePath(p, ap) || isInside(p, ap)) return a;
+  }
+  return null;
+}
+const inArea = (p, a = S.area) => !a || areaOf(p) === a;
+const areaStyle = p => { const a = areaOf(p); return a ? ` style="--c:${a.color}"` : ''; };
+function areaInitials(name) {
+  const w = name.trim().split(/\s+/).filter(Boolean);
+  return (w.length > 1 ? w[0][0] + w[1][0] : name.trim().slice(0, 2)).toUpperCase();
+}
+function findNode(nodes, p) {
+  for (const n of nodes) {
+    if (samePath(n.path, p)) return n;
+    if (n.type === 'dir' && isInside(p, n.path)) { const f = findNode(n.children, p); if (f) return f; }
+  }
+  return null;
+}
+
+async function loadAreas() {
+  try { S.areas = await api.getAreas(); } catch { S.areas = []; }
+  const saved = ((S.config.areaSel || {})[S.root.toLowerCase()]) || '';
+  S.area = S.areas.find(a => a.folder === saved) || null;
+  renderRail();
+  updateRootLabel();
+}
+
+function updateRootLabel() {
+  const el = $('#root-name span');
+  if (!S.root) return;
+  el.innerHTML = S.area
+    ? `<i class="dot" style="--c:${S.area.color}"></i>${esc(S.area.name)}`
+    : esc(basename(trimSep(S.root)) || S.root);
+  $('#root-name').title = S.area ? `${S.area.name} · ${areaPath(S.area)}` : S.root;
+}
+
+async function setArea(a, { open = true } = {}) {
+  if (a === S.area) return;
+  const key = x => (x ? x.folder : '');
+  if (S.file) S.areaLast[key(S.area)] = S.file;
+  S.area = a;
+  S.config.areaSel = { ...(S.config.areaSel || {}), [S.root.toLowerCase()]: key(a) };
+  api.setConfig('areaSel', S.config.areaSel);
+  renderRail();
+  updateRootLabel();
+  updateCalBadge();
+  if (open && S.file && !inArea(S.file)) {
+    await save();
+    const last = S.areaLast[key(a)];
+    if (last && flatFiles().some(f => samePath(f, last))) await openFile(last);
+    else { closeFile(); if (S.view === 'notes') setView('today'); }
+  }
+  renderTree();
+  if (S.view === 'calendar') renderCalendar();
+  if (S.view === 'today') renderToday();
+}
+
+const rail = $('#rail');
+function renderRail() {
+  if (!rail) return;
+  const items = S.areas.map((a, i) => {
+    const n = dueCount(a);
+    return `<button class="area-btn${S.area === a ? ' on' : ''}" data-i="${i}" style="--c:${a.color}" title="${esc(a.name)} (Alt+${i + 1})"><span>${esc(areaInitials(a.name))}</span>${n ? `<i class="cnt">${n > 9 ? '9+' : n}</i>` : ''}</button>`;
+  }).join('');
+  rail.innerHTML = `<button class="area-btn all${S.area ? '' : ' on'}" data-i="-1" title="Todas as áreas (Alt+0)">${svg('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>', 18)}</button>
+    <div class="rail-sep"></div>${items}
+    <button class="area-btn add" data-act="add" title="Nova área (uma por empresa, por exemplo)">${svg('<path d="M12 5v14M5 12h14"/>', 18)}</button>`;
+}
+rail.addEventListener('click', e => {
+  const b = e.target.closest('.area-btn');
+  if (!b || !S.root) return;
+  if (b.dataset.act === 'add') { areaDialog({}); return; }
+  const i = +b.dataset.i;
+  setArea(i < 0 ? null : S.areas[i]);
+});
+rail.addEventListener('contextmenu', async e => {
+  const b = e.target.closest('.area-btn[data-i]');
+  e.preventDefault();
+  if (!b || +b.dataset.i < 0) return;
+  const a = S.areas[+b.dataset.i];
+  const act = await api.contextMenu([
+    { id: 'edit', label: 'Editar nome e cor…' },
+    { id: 'reveal', label: 'Mostrar pasta no Explorer' },
+    '-',
+    { id: 'remove', label: 'Deixar de ser área (as notas ficam)' },
+  ]);
+  if (act === 'edit') areaDialog({ edit: a });
+  if (act === 'reveal') api.reveal(areaPath(a));
+  if (act === 'remove') {
+    const ok = await api.confirm(`Tirar “${a.name}” das áreas?`, 'A pasta e as notas continuam onde estão. Só deixa de aparecer como área separada.', 'Tirar');
+    if (ok) saveAreas(S.areas.filter(x => x !== a));
+  }
+});
+
+async function saveAreas(list, select) {
+  try {
+    const keep = S.area ? S.area.folder : null;
+    S.areas = await api.setAreas(list.map(a => ({ name: a.name, folder: a.folder, color: a.color })));
+    S.area = S.areas.find(a => a.folder === (select || keep)) || null;
+    S.config.areaSel = { ...(S.config.areaSel || {}), [S.root.toLowerCase()]: S.area ? S.area.folder : '' };
+    api.setConfig('areaSel', S.config.areaSel);
+    await refreshTree();
+    renderRail();
+    updateRootLabel();
+    updateCalBadge();
+    if (S.view === 'today') renderToday();
+    if (S.view === 'calendar') renderCalendar();
+  } catch (err) { toast(errMsg(err)); }
+}
+
+function areaDialog({ edit = null, folder = null } = {}) {
+  if (!S.root) return;
+  const used = new Set(S.areas.map(a => a.folder.toLowerCase()));
+  const dirs = S.tree.filter(n => n.type === 'dir' && !used.has(n.name.toLowerCase()) && n.name.toLowerCase() !== 'diário');
+  let color = edit ? edit.color : AREA_COLORS.find(c => !S.areas.some(a => a.color === c)) || AREA_COLORS[0];
+  const box = document.createElement('div');
+  box.className = 'dialog area-dialog';
+  box.innerHTML = `<h2>${edit ? 'Editar área' : 'Nova área'}</h2>
+    <p class="where">${edit ? '' : 'Uma área por empresa (e uma para a vida pessoal). Cada uma é uma pasta, com as notas, tarefas e lembretes dela.'}</p>
+    <input class="area-name" placeholder="Nome. Ex.: Empresa X, Pessoal" spellcheck="false">
+    <div class="swatches">${AREA_COLORS.map(c => `<button class="sw" data-c="${c}" style="--c:${c}" title="${c}"></button>`).join('')}</div>
+    ${edit ? '' : `<div class="fields one"><label>Pasta<select class="area-folder"><option value="">Criar uma pasta nova com esse nome</option>${dirs.map(d => `<option value="${esc(d.name)}">Usar a pasta “${esc(d.name)}”</option>`).join('')}</select></label></div>`}
+    <div class="actions"><button class="btn" data-a="no">Cancelar</button><button class="btn primary" data-a="ok">${edit ? 'Salvar' : 'Criar área'}</button></div>`;
+  const $n = box.querySelector('.area-name');
+  const $f = box.querySelector('.area-folder');
+  $n.value = edit ? edit.name : (folder || '');
+  if ($f && folder) $f.value = folder;
+  const paint = () => { for (const s of box.querySelectorAll('.sw')) s.classList.toggle('on', s.dataset.c === color); };
+  paint();
+  box.querySelector('.swatches').addEventListener('click', e => {
+    const s = e.target.closest('.sw');
+    if (s) { color = s.dataset.c; paint(); }
+  });
+  if ($f) $f.addEventListener('change', () => { if ($f.value && !$n.value.trim()) $n.value = $f.value; });
+  const close = overlay(box);
+  const ok = async () => {
+    const name = $n.value.trim();
+    if (!name) { $n.focus(); return; }
+    close();
+    if (edit) {
+      await saveAreas(S.areas.map(a => (a === edit ? { ...a, name, color } : a)));
+    } else {
+      const f = ($f && $f.value) || name.replace(/[<>:"/\\|?*]/g, '-');
+      await saveAreas([...S.areas, { name, folder: f, color }], f);
+      toast(`Área “${name}” criada`);
+      if (S.view === 'notes' && !S.file) setView('today');
+    }
+  };
+  box.querySelector('[data-a=ok]').onclick = ok;
+  box.querySelector('[data-a=no]').onclick = () => close();
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.tagName !== 'SELECT') { e.preventDefault(); ok(); }
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+  });
+  $n.focus();
+  $n.select();
+}
+
+// ---------------------------------------------------------------- tela Hoje
+function ago(ms) {
+  const m = Math.round((Date.now() - ms) / 60000);
+  if (m < 1) return 'agora';
+  if (m < 60) return `há ${m} min`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `há ${h} h`;
+  const d = Math.round(h / 24);
+  return d === 1 ? 'ontem' : `há ${d} dias`;
+}
+
+function taskRow(t, i) {
+  return `<div class="rem task" data-idx="${i}">
+    <input type="checkbox" title="Concluir">
+    <div class="rem-body">
+      <div class="rem-title">${esc(t.title)}</div>
+      <div class="rem-meta"><a data-act="open" title="Abrir a nota">${esc(noteName(t.file))}</a></div>
+    </div>
+    <button class="icon-btn" data-act="remind" title="Dar uma data (vira lembrete)">${svg('<circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2M5 4 2 7M19 4l3 3"/>', 15)}</button>
+  </div>`;
+}
+
+function renderToday() {
+  const el = $('#today');
+  if (!S.root) { el.innerHTML = ''; return; }
+  const now = new Date();
+  const t0 = dayStart(now).getTime();
+  const t1 = t0 + DAY;
+  const week = t0 + 8 * DAY;
+  const occ = occurrences(t0, week).filter(o => !o.done);
+  const groups = S.area ? [S.area] : [...S.areas, null];
+  const rows = [];
+  const add = (item, kind) => { rows.push({ ...item, kind }); return rows.length - 1; };
+  let total = { today: 0, late: 0, tasks: 0 };
+
+  const cards = groups.map(g => {
+    const inG = p => (S.area ? true : (g ? areaOf(p) === g : !areaOf(p)));
+    const late = S.reminders.filter(r => !r.done && !r.recur && r.at < t0 && inArea(r.file) && inG(r.file));
+    const today = occ.filter(o => o.at < t1 && inG(o.file));
+    const next = occ.filter(o => o.at >= t1 && inG(o.file)).slice(0, 5);
+    const tasks = S.tasks.filter(t => inArea(t.file) && inG(t.file));
+    const recent = S.recent.filter(r => inArea(r.file) && inG(r.file)).slice(0, 5);
+    total.today += today.length;
+    total.late += late.length;
+    total.tasks += tasks.length;
+    if (!g && !S.area && !late.length && !today.length && !next.length && !tasks.length && !recent.length) return '';
+    const name = g ? g.name : (S.areas.length ? 'Geral' : 'Tudo');
+    const color = g ? g.color : 'var(--faint)';
+    const empty = !late.length && !today.length && !tasks.length;
+    let html = `<section class="day-card" style="--c:${color}">
+      <header><i class="dot"></i><h3>${esc(name)}</h3>
+        <span class="counts">${[today.length && `${today.length} hoje`, late.length && `${late.length} atrasado${late.length > 1 ? 's' : ''}`, tasks.length && `${tasks.length} tarefa${tasks.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ') || 'tudo em dia'}</span>
+        ${g && !S.area ? `<button class="icon-btn" data-area="${S.areas.indexOf(g)}" title="Ver só ${esc(g.name)}">${svg('<path d="m9 6 6 6-6 6"/>', 15)}</button>` : ''}
+      </header>`;
+    if (late.length) html += `<div class="sec late">Atrasados</div>${late.map(r => reminderRow(r, add(r, 'rem'))).join('')}`;
+    if (today.length) html += `<div class="sec">Hoje</div>${today.map(o => reminderRow(o, add(o, 'rem'))).join('')}`;
+    if (tasks.length) {
+      const shown = tasks.slice(0, 8);
+      html += `<div class="sec">Tarefas abertas</div>${shown.map(t => taskRow(t, add(t, 'task'))).join('')}`;
+      if (tasks.length > shown.length) html += `<p class="more-line">e mais ${tasks.length - shown.length} nas notas</p>`;
+    }
+    if (empty) html += '<p class="none">Nada pendente aqui. 🎉</p>';
+    if (next.length) html += `<div class="sec">Próximos dias</div><div class="next">${next.map(o => `<div class="next-item"><span>${esc(whenText(o.at, o.time))}</span>${esc(o.title)}</div>`).join('')}</div>`;
+    if (recent.length) html += `<div class="sec">Mexeu recentemente</div><div class="recent">${recent.map(r => `<a data-open="${esc(r.file)}"><span>${esc(noteName(r.file))}</span><em>${ago(r.mtime)}</em></a>`).join('')}</div>`;
+    return html + '</section>';
+  }).join('');
+  S.rows = rows;
+
+  const hour = now.getHours();
+  const hello = hour < 5 ? 'Boa noite' : hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
+  const dateLong = now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const summary = [
+    total.today ? `${total.today} para hoje` : 'nada marcado para hoje',
+    total.late && `${total.late} atrasado${total.late > 1 ? 's' : ''}`,
+    total.tasks && `${total.tasks} tarefa${total.tasks > 1 ? 's' : ''} aberta${total.tasks > 1 ? 's' : ''}`,
+  ].filter(Boolean).join(' · ');
+  const setup = !S.areas.length
+    ? `<div class="setup-card"><div><b>Trabalha para mais de uma empresa?</b><br>Crie uma área para cada uma (e uma pessoal). Cada área tem as próprias notas, tarefas e lembretes, e você vê tudo separado aqui.</div><button class="btn primary small" data-act="area">Criar a primeira área</button></div>`
+    : '';
+  el.innerHTML = `<div class="today-inner">
+    <header class="today-head">
+      <div>
+        <h1>${hello}!</h1>
+        <p>${esc(cap(dateLong))}${S.area ? ` · <b style="color:${S.area.color}">${esc(S.area.name)}</b>` : ''} · ${esc(summary)}</p>
+      </div>
+      <span class="grow"></span>
+      <button class="btn small" data-act="new-rem">+ Lembrete</button>
+      <button class="btn primary small" data-act="start">Começar o dia</button>
+    </header>
+    ${setup}
+    <div class="day-cards${groups.length === 1 ? ' single' : ''}">${cards}</div>
+  </div>`;
+}
+
+$('#today').addEventListener('click', async e => {
+  if (await rowAction(e)) return;
+  const op = e.target.closest('[data-open]');
+  if (op) { await openFile(op.dataset.open); setView('notes'); return; }
+  const ar = e.target.closest('[data-area]');
+  if (ar) { setArea(S.areas[+ar.dataset.area]); return; }
+  const act = e.target.closest('[data-act]');
+  if (!act) return;
+  const a = act.dataset.act;
+  if (a === 'start') openDailyNote(core.ymd(new Date()), true);
+  else if (a === 'new-rem') reminderDialog({});
+  else if (a === 'area') areaDialog({});
+});
+
+// abre a tela Hoje na primeira vez do dia que o app aparece
+function maybeShowToday() {
+  if (!S.root || !$('#overlay').classList.contains('hidden')) return;
+  const d = core.ymd(new Date());
+  if (S.config.lastTodayDate === d) return;
+  S.config.lastTodayDate = d;
+  api.setConfig('lastTodayDate', d);
+  setView('today');
+}
+window.addEventListener('focus', maybeShowToday);
 
 // ---------------------------------------------------------------- tema, barra lateral, atalhos
 const THEMES = ['system', 'light', 'dark'];
@@ -1789,8 +2165,13 @@ document.addEventListener('keydown', e => {
   else if (mod && !e.shiftKey && k === 's') save();
   else if (mod && !e.shiftKey && k === 'w') { if (S.file) save().then(closeFile); }
   else if (mod && e.shiftKey && k === 'c') { if (S.root) setView(S.view === 'calendar' ? 'notes' : 'calendar'); }
+  else if (mod && e.shiftKey && k === 'h') { if (S.root) setView(S.view === 'today' && S.file ? 'notes' : 'today'); }
+  else if (e.altKey && !mod && /^Digit[0-9]$/.test(e.code) && S.root) {
+    const i = +e.code.slice(5);
+    if (i === 0) setArea(null); else if (S.areas[i - 1]) setArea(S.areas[i - 1]);
+  }
   else if (mod && e.shiftKey && k === 'l') reminderDialog({ date: S.view === 'calendar' ? S.cal.selected : null });
-  else if (e.key === 'Escape' && S.view === 'calendar' && S.file) setView('notes');
+  else if (e.key === 'Escape' && S.view !== 'notes' && S.file) setView('notes');
   else if (e.key === 'F2' && S.file) renamePath(S.file, false);
   else handled = false;
   if (handled) { e.preventDefault(); e.stopPropagation(); }
@@ -1816,8 +2197,10 @@ $('#btn-new-note').innerHTML = I.newNote;
 $('#btn-new-folder').innerHTML = I.newFolder;
 $('#btn-find .ico').innerHTML = I.search;
 $('#btn-search').innerHTML = I.textSearch;
-$('#btn-calendar').innerHTML = svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>');
-$('#btn-calendar').onclick = () => { if (S.root) setView(S.view === 'calendar' ? 'notes' : 'calendar'); };
+$('#nav-today .ico').innerHTML = svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', 15);
+$('#nav-cal .ico').innerHTML = svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', 15);
+$('#nav-today').onclick = () => { if (S.root) setView('today'); };
+$('#nav-cal').onclick = () => { if (S.root) setView('calendar'); };
 $('#btn-sidebar').innerHTML = I.sidebar;
 
 // arquivos soltos na janela
@@ -1852,12 +2235,17 @@ async function init() {
   if (S.config.sidebarHidden) document.body.classList.add('no-sidebar');
   setMode(S.config.mode || 'edit', false);
   applyPayload(data);
-  loadReminders();
+  setTimeout(() => { if (document.hasFocus() || document.visibilityState === 'visible') maybeShowToday(); }, 400);
   // vira o dia sem reabrir o app: atualiza "hoje" e os atrasados
-  setInterval(() => { updateCalBadge(); if (S.view === 'calendar' && $('#overlay').classList.contains('hidden')) renderCalendar(); }, 60000);
+  setInterval(() => {
+    updateCalBadge();
+    if (!$('#overlay').classList.contains('hidden')) return;
+    if (S.view === 'calendar') renderCalendar();
+    if (S.view === 'today') renderToday();
+  }, 60000);
 }
 
 init();
 
 // para os testes locais
-window.__notas = { S, view, openFile, setMode, setView, toggleTask, newNote, quickOpen, searchAll, refreshTree, getContent, reminderDialog, reminderAlert, loadReminders };
+window.__notas = { S, view, openFile, setMode, setView, setArea, areaDialog, saveAreas, renderToday, toggleTask, newNote, quickOpen, searchAll, refreshTree, getContent, reminderDialog, reminderAlert, loadReminders };

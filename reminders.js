@@ -2,7 +2,7 @@
 // Índice dos lembretes da pasta de notas e o relógio que dispara os avisos.
 const fs = require('fs');
 const fsp = fs.promises;
-const { parseText, nextOccurrence, withDate, ymd } = require('./reminder-core');
+const { parseText, parseTasks, nextOccurrence, withDate, ymd } = require('./reminder-core');
 
 const DAY = 24 * 3600 * 1000;
 
@@ -13,6 +13,8 @@ class Reminders {
     this.onAdvance = onAdvance;
     this.onChange = onChange;
     this.byFile = new Map();
+    this.tasksByFile = new Map();
+    this.mtimes = new Map();
     this.advancing = new Set();
     this.timer = null;
     this.state = { fired: {}, snooze: {} };
@@ -32,8 +34,25 @@ class Reminders {
     return out.sort((a, b) => a.at - b.at);
   }
 
+  tasks() {
+    const out = [];
+    for (const [k, items] of this.tasksByFile) {
+      const mtime = (this.mtimes.get(k) || {}).mtime || 0;
+      for (const t of items) out.push({ ...t, mtime });
+    }
+    return out.sort((a, b) => b.mtime - a.mtime || a.line - b.line);
+  }
+
+  recent(sinceMs) {
+    const out = [];
+    for (const v of this.mtimes.values()) if (v.mtime >= sinceMs) out.push(v);
+    return out.sort((a, b) => b.mtime - a.mtime).slice(0, 60);
+  }
+
   async scanAll(files) {
     this.byFile.clear();
+    this.tasksByFile.clear();
+    this.mtimes.clear();
     this.advancing.clear();
     for (const f of files) await this.scanFile(f, false);
     this.onChange();
@@ -48,11 +67,18 @@ class Reminders {
 
   async scanFile(file, notify = true) {
     const k = file.toLowerCase();
-    let text;
-    try { text = await fsp.readFile(file, 'utf8'); } catch { text = null; }
+    let text = null;
+    let mtime = 0;
+    try {
+      const st = await fsp.stat(file);
+      if (st.isFile()) { mtime = st.mtimeMs; text = await fsp.readFile(file, 'utf8'); }
+    } catch { text = null; }
     for (const key of [...this.advancing]) if (key.startsWith(k + '|')) this.advancing.delete(key);
     const items = text == null ? [] : parseText(text, file);
     if (items.length) this.byFile.set(k, items); else this.byFile.delete(k);
+    const tasks = text == null ? [] : parseTasks(text, file);
+    if (tasks.length) this.tasksByFile.set(k, tasks); else this.tasksByFile.delete(k);
+    if (text == null) this.mtimes.delete(k); else this.mtimes.set(k, { file, mtime });
     if (notify) { this.onChange(); this.tick(); }
   }
 

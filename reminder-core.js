@@ -69,6 +69,25 @@ function parseText(text, file) {
   return out;
 }
 
+// Tarefas abertas sem data: "- [ ] fazer tal coisa". Ignora as que estão dentro de blocos de código.
+const TASK_RE = /^\s*(?:[-*+]|\d+[.)])\s+\[ \]\s+(.*\S.*)$/;
+function parseTasks(text, file) {
+  const out = [];
+  if (text.indexOf('[ ]') < 0) return out;
+  const lines = text.split(/\r?\n/);
+  let fence = false;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^\s*(```|~~~)/.test(l)) { fence = !fence; continue; }
+    if (fence || l.indexOf('(@') >= 0) continue;
+    const m = TASK_RE.exec(l);
+    if (!m) continue;
+    const title = cleanTitle(m[1]);
+    if (title) out.push({ file, line: i, raw: l, title });
+  }
+  return out;
+}
+
 function addMonths(dt, n, day0) {
   const t = new Date(dt.getFullYear(), dt.getMonth() + n, 1, dt.getHours(), dt.getMinutes());
   const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
@@ -100,4 +119,4 @@ function buildLine({ text, date, time, recur, done }) {
   return `- [${done ? 'x' : ' '}] ${clean} (@${date}${time ? ' ' + time : ''})${recur ? ' 🔁 ' + recurLabel(recur) : ''}`;
 }
 
-module.exports = { parseLine, parseText, nextOccurrence, withDate, buildLine, recurLabel, RECURS, ymd, hm, pad };
+module.exports = { parseLine, parseText, parseTasks,nextOccurrence, withDate, buildLine, recurLabel, RECURS, ymd, hm, pad };
