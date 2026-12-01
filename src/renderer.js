@@ -31,7 +31,11 @@ const I = {
   sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
   moon: svg('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
   auto: svg('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'),
+  bell: svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>', 26),
 };
+// ícones pequenos que vão no meio do texto (lembrete, repetição)
+const icoClock = svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 12).replace('<svg ', '<svg class="ico-inline" ');
+const icoRepeat = svg('<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>', 12).replace('<svg ', '<svg class="ico-inline" ');
 
 // ---------------------------------------------------------------- caminhos (Windows)
 const lastSep = p => Math.max(p.lastIndexOf('\\'), p.lastIndexOf('/'));
@@ -151,7 +155,7 @@ md.core.ruler.after('task_lists', 'reminder_pills', state => {
         const time = m[4] ? `${core.pad(+m[4])}:${m[5]}` : null;
         const at = new Date(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 9, m[4] ? +m[5] : 0).getTime();
         const pill = new state.Token('html_inline', '', 0);
-        pill.content = `<span class="rem-pill${at < Date.now() ? ' past' : ''}">⏰ ${esc(whenText(at, time))}</span>`;
+        pill.content = `<span class="rem-pill${at < Date.now() ? ' past' : ''}">${icoClock} ${esc(whenText(at, time))}</span>`;
         kids.push(pill);
         last = m.index + m[0].length;
       }
@@ -178,10 +182,10 @@ md.core.ruler.push('source_lines', state => {
 const External = Annotation.define();
 
 const highlight = HighlightStyle.define([
-  { tag: t.heading1, fontSize: '1.6em', fontWeight: '700' },
-  { tag: t.heading2, fontSize: '1.35em', fontWeight: '700' },
-  { tag: t.heading3, fontSize: '1.15em', fontWeight: '700' },
-  { tag: [t.heading4, t.heading5, t.heading6], fontWeight: '700' },
+  { tag: t.heading1, fontSize: '1.6em', fontWeight: '700', color: 'var(--text-strong)', letterSpacing: '-.02em' },
+  { tag: t.heading2, fontSize: '1.35em', fontWeight: '700', color: 'var(--text-strong)', letterSpacing: '-.011em' },
+  { tag: t.heading3, fontSize: '1.15em', fontWeight: '700', color: 'var(--text-strong)' },
+  { tag: [t.heading4, t.heading5, t.heading6], fontWeight: '700', color: 'var(--text-strong)' },
   { tag: t.strong, fontWeight: '700' },
   { tag: t.emphasis, fontStyle: 'italic' },
   { tag: t.strikethrough, textDecoration: 'line-through', opacity: '.7' },
@@ -201,23 +205,27 @@ const highlight = HighlightStyle.define([
 const theme = EditorView.theme({
   '&': { height: '100%', fontSize: 'var(--editor-size)', color: 'var(--text)', backgroundColor: 'transparent' },
   '.cm-scroller': { fontFamily: 'var(--prose)', lineHeight: '1.7', overflow: 'auto' },
-  '.cm-content': { maxWidth: '760px', margin: '0 auto', padding: '32px 28px 40vh', caretColor: 'var(--accent)' },
+  '.cm-content': { maxWidth: 'var(--content-w)', margin: '0 auto', padding: '32px 28px 40vh', caretColor: 'var(--accent)' },
   '.cm-line': { padding: '0' },
   '&.cm-focused': { outline: 'none' },
   '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--accent)', borderLeftWidth: '2px' },
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': { backgroundColor: 'var(--selection) !important' },
   '.cm-selectionMatch': { backgroundColor: 'var(--hover)' },
-  '.cm-searchMatch': { backgroundColor: 'rgba(250, 204, 21, .3)', outline: '1px solid rgba(250, 204, 21, .6)' },
-  '.cm-searchMatch-selected': { backgroundColor: 'rgba(250, 204, 21, .6)' },
+  '.cm-searchMatch': { backgroundColor: 'var(--highlight)', borderRadius: '2px' },
+  '.cm-searchMatch-selected': { backgroundColor: 'var(--highlight)', outline: '2px solid var(--warning-solid)' },
   '.cm-panels': { backgroundColor: 'var(--side)', color: 'var(--text)' },
-  '.cm-panels.cm-panels-top': { borderBottom: '1px solid var(--border)' },
-  '.cm-panel.cm-search': { fontFamily: 'var(--ui)', padding: '6px 10px' },
-  '.cm-panel.cm-search input, .cm-panel.cm-search button': { fontFamily: 'var(--ui)', fontSize: '12.5px' },
-  '.cm-textfield': { border: '1px solid var(--border)', borderRadius: '5px', background: 'var(--panel)', color: 'var(--text)', padding: '3px 6px' },
-  '.cm-button': { backgroundImage: 'none', background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: '5px', color: 'var(--text)' },
+  '.cm-panels.cm-panels-top': { borderBottom: '1px solid var(--divider)' },
+  '.cm-panel.cm-search': { fontFamily: 'var(--ui)', padding: '8px 12px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' },
+  '.cm-panel.cm-search input, .cm-panel.cm-search button, .cm-panel.cm-search label': { fontFamily: 'var(--ui)', fontSize: 'var(--fs-sm)', margin: '0' },
+  '.cm-panel.cm-search label': { color: 'var(--muted)', display: 'inline-flex', alignItems: 'center', gap: '4px' },
+  '.cm-panel.cm-search [name=close]': { color: 'var(--muted)', fontSize: '16px', padding: '0 4px' },
+  '.cm-textfield': { border: '1px solid var(--control-border)', borderRadius: 'var(--r-sm)', background: 'var(--bg)', color: 'var(--text)', height: 'var(--ctrl-sm)', padding: '0 8px', outline: 'none' },
+  '.cm-textfield:focus': { borderColor: 'var(--focus)', boxShadow: '0 0 0 3px var(--active)' },
+  '.cm-button': { backgroundImage: 'none', background: 'var(--panel)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-sm)', color: 'var(--text)', height: 'var(--ctrl-sm)', padding: '0 10px', cursor: 'pointer' },
+  '.cm-button:hover': { borderColor: 'var(--control-border)' },
   '.cm-placeholder': { color: 'var(--faint)' },
-  '.cm-reminder': { color: 'var(--accent)', backgroundColor: 'var(--active)', borderRadius: '4px', padding: '1px 3px', fontSize: '.9em' },
-  '.cm-line.cm-codeline': { fontFamily: 'var(--mono)', fontSize: '.86em', lineHeight: '1.6', backgroundColor: 'var(--code-bg)', padding: '0 14px' },
+  '.cm-reminder': { color: 'var(--accent)', backgroundColor: 'var(--active)', borderRadius: 'var(--r-xs)', padding: '1px 3px', fontSize: '.9em' },
+  '.cm-line.cm-codeline': { fontFamily: 'var(--mono)', fontSize: '.84em', lineHeight: '1.65', backgroundColor: 'var(--code-bg)', padding: '0 14px' },
   '.cm-line.cm-codeline-first': { borderRadius: '8px 8px 0 0', paddingTop: '4px' },
   '.cm-line.cm-codeline-last': { borderRadius: '0 0 8px 8px', paddingBottom: '4px' },
 });
@@ -252,6 +260,31 @@ const codeBlocks = ViewPlugin.fromClass(class {
   update(u) {
     if (u.docChanged || u.viewportChanged || syntaxTree(u.startState) !== syntaxTree(u.state)) this.decorations = codeBlockDecos(u.view);
   }
+}, { decorations: p => p.decorations });
+
+// frontmatter (YAML entre --- no começo da nota) aparece como um bloco discreto, em fonte mono.
+// Sem isso, o Markdown lê "chave: valor" seguido de --- como título. Só muda a aparência.
+const fmLine = Decoration.line({ class: 'cm-frontmatter' });
+const fmFirst = Decoration.line({ class: 'cm-frontmatter cm-frontmatter-first' });
+const fmLast = Decoration.line({ class: 'cm-frontmatter cm-frontmatter-last' });
+function frontmatterEnd(doc) {
+  if (doc.lines < 2 || doc.line(1).text.trimEnd() !== '---') return 0;
+  const max = Math.min(doc.lines, 80);
+  for (let n = 2; n <= max; n++) {
+    const tx = doc.line(n).text.trimEnd();
+    if (tx === '---' || tx === '...') return n;
+  }
+  return 0;
+}
+function frontmatterDecos(state) {
+  const end = frontmatterEnd(state.doc);
+  const b = new RangeSetBuilder();
+  for (let n = 1; n <= end; n++) b.add(state.doc.line(n).from, state.doc.line(n).from, n === 1 ? fmFirst : n === end ? fmLast : fmLine);
+  return b.finish();
+}
+const frontmatter = ViewPlugin.fromClass(class {
+  constructor(v) { this.decorations = frontmatterDecos(v.state); }
+  update(u) { if (u.docChanged) this.decorations = frontmatterDecos(u.state); }
 }, { decorations: p => p.decorations });
 
 // (@data hora) 🔁 ... aparece como etiqueta no editor
@@ -343,6 +376,7 @@ const extensions = [
   markdown({ base: markdownLanguage, codeLanguages: languages }),
   syntaxHighlighting(highlight),
   codeBlocks,
+  frontmatter,
   reminderMarks,
   EditorView.lineWrapping,
   theme,
@@ -1121,10 +1155,13 @@ function overlay(el, onClose) {
     ov.innerHTML = '';
     closeOverlay = null;
     ov.onmousedown = null;
+    ov.onkeydown = null;
     if (onClose) onClose();
     if (prevFocus && prevFocus.focus && document.body.contains(prevFocus)) prevFocus.focus();
   };
   ov.onmousedown = e => { if (e.target === ov) close(); };
+  // Esc fecha qualquer diálogo (os que tratam o Esc por conta própria chamam preventDefault antes)
+  ov.onkeydown = e => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); close(); } };
   closeOverlay = close;
   return close;
 }
@@ -1437,15 +1474,15 @@ const icoTrash = svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v
 function reminderRow(o, i) {
   const late = !o.done && o.at < Date.now();
   const meta = [
-    whenText(o.at, o.time || (o.virtual ? null : '09:00')),
-    o.recur ? '🔁 ' + core.recurLabel(o.recur) : '',
-    o.snoozed ? 'adiado até ' + core.hm(new Date(o.snoozed)) : '',
+    esc(whenText(o.at, o.time || (o.virtual ? null : '09:00'))),
+    o.recur ? `${icoRepeat} ${esc(core.recurLabel(o.recur))}` : '',
+    o.snoozed ? esc('adiado até ' + core.hm(new Date(o.snoozed))) : '',
   ].filter(Boolean).join(' · ');
   return `<div class="rem${o.done ? ' done' : ''}${late ? ' late' : ''}" data-idx="${i}">
-    ${o.virtual ? '<span class="rep" title="Próxima repetição">🔁</span>' : `<input type="checkbox" title="${o.done ? 'Reabrir' : 'Concluir'}"${o.done ? ' checked' : ''}>`}
+    ${o.virtual ? `<span class="rep" title="Próxima repetição" aria-label="Próxima repetição">${icoRepeat}</span>` : `<input type="checkbox" title="${o.done ? 'Reabrir' : 'Concluir'}" aria-label="${o.done ? 'Reabrir' : 'Concluir'}: ${esc(o.title)}"${o.done ? ' checked' : ''}>`}
     <div class="rem-body">
       <div class="rem-title">${esc(o.title)}</div>
-      <div class="rem-meta">${esc(meta)} · <a data-act="open" title="Abrir a nota">${esc(noteName(o.file))}</a></div>
+      <div class="rem-meta">${meta} · <a data-act="open" title="Abrir a nota">${esc(noteName(o.file))}</a></div>
     </div>
     <button class="icon-btn" data-act="edit" title="Editar">${icoEdit}</button>
     <button class="icon-btn" data-act="del" title="Apagar">${icoTrash}</button>
@@ -1786,7 +1823,7 @@ function reminderDialog({ edit = null, date = null, text = '', fromTask = null }
 function reminderAlert(it) {
   const box = document.createElement('div');
   box.className = 'dialog rem-alert';
-  box.innerHTML = `<div class="alert-icon">⏰</div><h2></h2>
+  box.innerHTML = `<div class="alert-icon">${I.bell}</div><h2></h2>
     <p class="alert-meta"></p>
     <div class="actions">
       <button class="btn" data-a="open">Abrir nota</button>
@@ -1796,7 +1833,7 @@ function reminderAlert(it) {
       <button class="btn primary" data-a="done">${it.recur ? 'Ok' : 'Concluir'}</button>
     </div>`;
   box.querySelector('h2').textContent = it.title;
-  box.querySelector('.alert-meta').textContent = `${cap(whenText(it.at, it.time || '09:00'))}${it.recur ? ' · 🔁 ' + core.recurLabel(it.recur) : ''} · ${noteName(it.file)}`;
+  box.querySelector('.alert-meta').innerHTML = `${esc(cap(whenText(it.at, it.time || '09:00')))}${it.recur ? ` · ${icoRepeat} ${esc(core.recurLabel(it.recur))}` : ''} · ${esc(noteName(it.file))}`;
   const close = overlay(box);
   const snooze = async min => {
     close();
@@ -1836,7 +1873,28 @@ api.onCommand((name, payload) => {
   else if (name === 'today') setView('today');
   else if (name === 'reminder-alert' && payload) reminderAlert(payload);
   else if (name === 'update') updateDialog();
+  else if (name === 'about') aboutDialog();
 });
+
+// ---- Sobre o Morrow (logo, versão instalada e links do projeto)
+async function aboutDialog() {
+  const box = document.createElement('div');
+  box.className = 'dialog about-dialog';
+  let ver = '';
+  try { ver = (await api.updateStatus()).current || ''; } catch { /* sem versão */ }
+  box.innerHTML = `<img class="brand-logo brand-dark" src="assets/brand/logo-dark.png" alt="Morrow"><img class="brand-logo brand-light" src="assets/brand/logo-light.png" alt="Morrow">
+    <p class="about-tag">Organize hoje. Planeje amanhã.</p>
+    <p class="about-ver">Versão <b>${esc(ver || '—')}</b> · Windows · código aberto (MIT)</p>
+    <div class="about-links"><a data-link="https://github.com/lucasfbb/morrow">Projeto no GitHub</a><a data-link="https://github.com/lucasfbb/morrow/blob/main/CHANGELOG.md">Novidades</a><a data-link="https://github.com/lucasfbb/morrow/issues">Relatar um problema</a></div>
+    <div class="actions"><button class="btn primary" data-act="close">Fechar</button></div>`;
+  const close = overlay(box);
+  box.addEventListener('click', e => {
+    const a = e.target.closest('[data-link]');
+    if (a) { api.openLink(a.dataset.link); return; }
+    if (e.target.closest('[data-act=close]')) close();
+  });
+  box.querySelector('[data-act=close]').focus();
+}
 
 // ---------------------------------------------------------------- áreas (uma por empresa + pessoal)
 const AREA_COLORS = ['#5b5bd6', '#e5484d', '#30a46c', '#f76b15', '#0090ff', '#d6409f', '#12a594', '#e2a336'];
@@ -2140,7 +2198,7 @@ function renderToday() {
       html += `<div class="sec">Tarefas abertas</div>${shown.map(t => taskRow(t, add(t, 'task'))).join('')}`;
       if (tasks.length > shown.length) html += `<p class="more-line">e mais ${tasks.length - shown.length} nas notas</p>`;
     }
-    if (empty) html += '<p class="none">Nada pendente aqui. 🎉</p>';
+    if (empty) html += '<p class="none">Nada pendente aqui.</p>';
     if (next.length) html += `<div class="sec">Próximos dias</div><div class="next">${next.map(o => `<div class="next-item"><span>${esc(whenText(o.at, o.time))}</span>${esc(o.title)}</div>`).join('')}</div>`;
     if (recent.length) html += `<div class="sec">Mexeu recentemente</div><div class="recent">${recent.map(r => `<a data-open="${esc(r.file)}"><span>${esc(noteName(r.file))}</span><em>${ago(r.mtime)}</em></a>`).join('')}</div>`;
     return html + '</section>';
@@ -3021,8 +3079,8 @@ function applyTheme(id, { preview = false } = {}) {
 
 // cores da miniatura de cada tema
 const MORROW_PREVIEW = {
-  light: { bg: '#fbfaf8', side: '#f2f0ec', panel: '#ffffff', text: '#1f1d1a', muted: '#6b665e', accent: '#5b5bd6', kw: '#8a3ffc', str: '#1f7a4d', fn: '#1d64c8' },
-  dark: { bg: '#1b1b1f', side: '#151518', panel: '#24242a', text: '#e7e5e0', muted: '#a29e97', accent: '#8b8bff', kw: '#c5a8ff', str: '#84d6a5', fn: '#7fb5ff' },
+  light: { bg: '#FBF7F2', side: '#F3ECE3', panel: '#FFFFFF', text: '#1B1824', muted: '#5C5669', accent: '#6A3FD4', kw: '#7A3FD6', str: '#1F7A4D', fn: '#1D5FC0' },
+  dark: { bg: '#13111B', side: '#0D0C14', panel: '#1A1724', text: '#EEE6DD', muted: '#A8A3B5', accent: '#895EEE', kw: '#C4A5FF', str: '#8FD6A8', fn: '#8EC5FF' },
 };
 function themeThumb(t) {
   const one = c => `<div class="tp" style="--b:${c.bg};--s:${c.side};--p:${c.panel};--t:${c.text};--m:${c.muted};--a:${c.accent};--k:${c.kw};--g:${c.str};--f:${c.fn}">
@@ -3246,4 +3304,4 @@ async function init() {
 init();
 
 // para os testes locais
-window.__notas = { S, view, openFile, setMode, setView, setArea, areaDialog, saveAreas, renderToday, toggleTask, newNote, quickOpen, searchAll, refreshTree, getContent, reminderDialog, reminderAlert, loadReminders };
+window.__notas = { S, view, openFile, setMode, setView, setArea, areaDialog, saveAreas, renderToday, toggleTask, newNote, quickOpen, searchAll, refreshTree, getContent, reminderDialog, reminderAlert, loadReminders, aboutDialog, showWelcome };

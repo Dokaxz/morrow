@@ -3,6 +3,21 @@
 Cada versão tem duas partes: **Novidades** (o que entrou) e **Correções** (bugs consertados).
 As notas de cada release no GitHub saem daqui.
 
+## 0.14.0 · 1 de dezembro de 2026
+
+### Novidades
+- **Identidade visual nova**: logo, ícone e paleta oficiais do Morrow (Noite, Creme, Lilás e Roxo) no app, no instalador, na bandeja e nas notificações.
+- **Morrow escuro** refeito com a paleta da marca e **Morrow claro** com tons de creme próprios. As 16 paletas de editores continuam disponíveis.
+- **Fonte Inter** na interface e **JetBrains Mono** no código, instaladas junto com o app (nada é baixado da internet).
+- Logo nas telas de boas-vindas e "Nenhuma nota aberta", e a janela **Sobre o Morrow** (bandeja e menu Ajuda) com a versão instalada.
+- Botões, campos, diálogos, selos de status e calendário padronizados, com foco visível pelo teclado e contraste AA nos temas Morrow.
+- Animações curtas ao abrir diálogos e concluir tarefas, que somem quando o Windows pede menos movimento.
+- Esc fecha qualquer diálogo.
+
+### Correções
+- O frontmatter (o bloco entre `---` no topo da nota, como nas atas do Granola) aparecia no editor como títulos enormes. Agora é um bloco discreto em fonte mono, e o arquivo não muda.
+- Lembretes, repetições e o aviso de lembrete usavam emoji como ícone; agora usam ícones do app.
+
 ## 0.13.0 · 1 de dezembro de 2026
 
 ### Novidades

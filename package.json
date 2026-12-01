@@ -1,7 +1,7 @@
 {
   "name": "morrow",
   "productName": "Morrow",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "Organização do presente e planejamento do amanhã. Notas em Markdown, tarefas e lembretes separados por cliente, para devs PJ.",
   "author": "lucasfbb",
   "license": "MIT",
@@ -28,8 +28,9 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node build.mjs && electron .",
-    "icon": "electron scripts/make-icon.js",
-    "dist": "node build.mjs && electron-builder --win"
+    "icon": "electron scripts/brand-assets.js",
+    "dist": "node build.mjs && electron-builder --win",
+    "fonts": "node scripts/copy-fonts.mjs"
   },
   "build": {
     "appId": "local.morrow.app",
@@ -41,6 +42,7 @@
       "reminder-core.js",
       "index.html",
       "style.css",
+      "styles/**",
       "dist/**",
       "build/icon.png",
       "assets/**"
@@ -52,14 +54,17 @@
       "target": [
         "nsis"
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "shortcutName": "Morrow",
-      "artifactName": "${productName}-Setup-${version}.${ext}"
+      "artifactName": "${productName}-Setup-${version}.${ext}",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
     },
     "fileAssociations": [
       {
@@ -88,6 +93,8 @@
     "@codemirror/search": "^6.7.3",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@lezer/highlight": "^1.2.5",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "dompurify": "^3.5.0",

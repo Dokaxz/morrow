@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data: https: http:; media-src 'self' file: https:; font-src 'self' data:">
 <title>Morrow</title>
+<link rel="stylesheet" href="styles/tokens.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="mode-edit no-file">
@@ -59,6 +60,8 @@
       <section id="today"></section>
       <div id="empty">
         <div class="empty-card">
+          <img class="brand-mark brand-dark" src="assets/brand/symbol-dark.png" alt="">
+          <img class="brand-mark brand-light" src="assets/brand/symbol-light.png" alt="">
           <p class="empty-title">Nenhuma nota aberta</p>
           <div class="empty-actions">
             <button class="btn primary" id="empty-new">Nova nota <kbd>Ctrl N</kbd></button>
@@ -73,9 +76,9 @@
 
 <div id="welcome" class="hidden">
   <div class="welcome-card">
-    <div class="logo">M↓</div>
-    <h1>Morrow</h1>
-    <p class="tagline">Organização do presente e planejamento do amanhã.</p>
+    <img class="brand-logo brand-dark" src="assets/brand/logo-dark.png" alt="Morrow">
+    <img class="brand-logo brand-light" src="assets/brand/logo-light.png" alt="Morrow">
+    <h1>Organize hoje. Planeje amanhã.</h1>
     <p>Suas notas ficam numa pasta comum do computador, como arquivos <code>.md</code>. Escolha qual.</p>
     <div class="welcome-actions">
       <button class="btn primary" id="welcome-default">Criar pasta “Notas” em Documentos</button>

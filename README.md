@@ -1,20 +1,20 @@
 <div align="center">
 
-<img src="build/icon.png" width="88" alt="Ícone do Morrow">
+<img src="docs/brand/marketing/github_social_preview_1200x630.png" alt="Morrow — Seu dia, em foco. Notas em Markdown, tarefas e lembretes por cliente. Open source, Windows." width="100%">
 
 # Morrow
 
-### Organização do presente e planejamento do amanhã.
+### Organize hoje. Planeje amanhã.
 
 Inspirado no Obsidian e simplificado para o que importa no dia a dia de quem atende vários clientes: notas em Markdown, tarefas, lembretes que aparecem na hora certa e uma tela que mostra o seu dia separado por empresa. Se quiser, ela também traz as reuniões do Granola, as issues do Jira e do Linear, os PRs do GitHub e os alertas de produção do Sentry e do Datadog de cada cliente.<br>
 **Grátis, código aberto, sem conta e sem nuvem. Para Windows.**
 
-[![Última versão](https://img.shields.io/github/v/release/lucasfbb/morrow?label=vers%C3%A3o&color=5b5bd6)](https://github.com/lucasfbb/morrow/releases/latest)
+[![Última versão](https://img.shields.io/github/v/release/lucasfbb/morrow?label=vers%C3%A3o&color=895eee)](https://github.com/lucasfbb/morrow/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/lucasfbb/morrow/total?label=downloads&color=30a46c)](https://github.com/lucasfbb/morrow/releases)
 [![Licença MIT](https://img.shields.io/github/license/lucasfbb/morrow?label=licen%C3%A7a&color=f76b15)](LICENSE)
 ![Windows 10 e 11](https://img.shields.io/badge/Windows-10%20e%2011-0090ff)
 
-<a href="https://github.com/lucasfbb/morrow/releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20Baixar%20para%20Windows-gr%C3%A1tis-5b5bd6?style=for-the-badge" alt="Baixar para Windows" height="44"></a>
+<a href="https://github.com/lucasfbb/morrow/releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20Baixar%20para%20Windows-gr%C3%A1tis-895eee?style=for-the-badge" alt="Baixar para Windows" height="44"></a>
 
 [Recursos](#o-que-ele-faz) · [Novidades](CHANGELOG.md) · [ChatGPT e Codex](#-assistente-com-o-seu-chatgpt-e-o-codex) · [Para devs PJ](#para-devs-pj-com-vários-clientes) · [Perguntas frequentes](#perguntas-frequentes) · [Compilar](#compilar-a-partir-do-código)
 
@@ -410,8 +410,11 @@ npm run dist       # gera o instalador em release/
 | `reminders.js` | Índice de lembretes, tarefas e notas recentes, e o relógio que dispara os avisos. |
 | `reminder-core.js` | Lê `(@data hora)` e as tarefas, calcula repetições. Usado pelos dois lados. |
 | `src/renderer.js` | Interface: editor (CodeMirror 6), árvore, leitura (markdown-it + DOMPurify), Hoje, calendário e áreas. Compilado para `dist/` pelo `build.mjs` (esbuild). |
-| `index.html`, `style.css` | Estrutura e tema (cores em variáveis CSS, claro e escuro). |
-| `scripts/make-icon.js` | Gera `build/icon.png`. |
+| `index.html`, `style.css` | Estrutura e estilos dos componentes (só com tokens, sem cores soltas). |
+| `styles/tokens.css` | Design System: fontes locais, paleta da marca e tokens dos temas Morrow claro e escuro. Guia em [`DESIGN.md`](DESIGN.md). |
+| `src/themes.js` | Paletas de terceiros (Dracula, Nord, GitHub…) por cima dos tokens. |
+| `scripts/brand-assets.js` | Gera os logos do app e os ícones (`build/icon.png`, `build/icon.ico`) a partir do kit da marca em `docs/brand/` (`npm run icon`). |
+| `scripts/copy-fonts.mjs` | Copia Inter e JetBrains Mono para `assets/fonts/` (`npm run fonts`). |
 
 **Teste sem clicar:** `NOTAS_USERDATA=<pasta> NOTAS_SMOKE=<roteiro.json> npx electron .` abre a janela fora da tela, executa os passos `{ "js": "...", "wait": 500, "shot": "print.png" }` e tira prints. Só funciona fora do instalador. Os prints deste README foram feitos assim.
 </details>
@@ -421,6 +424,8 @@ npm run dist       # gera o instalador em release/
 ## Contribuir
 
 Issues e pull requests são bem-vindos. Encontrou um problema ou tem uma ideia? [Abra uma issue](https://github.com/lucasfbb/morrow/issues). Para mudanças grandes, converse numa issue antes de começar.
+
+Mexendo na interface? Siga o [`DESIGN.md`](DESIGN.md): tokens, componentes, acessibilidade e uso do logo. Usa um agente de IA (Claude Code, Codex)? O [`AGENTS.md`](AGENTS.md) já aponta para ele.
 
 ## Licença
 

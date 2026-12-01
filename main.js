@@ -796,7 +796,7 @@ function createWindow() {
     minHeight: 360,
     show: false,
     title: 'Morrow',
-    backgroundColor: config.themeBg || (dark ? '#1b1b1f' : '#fbfaf8'),
+    backgroundColor: config.themeBg || (dark ? '#13111B' : '#FBF7F2'),
     icon: path.join(__dirname, 'build', 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
@@ -942,6 +942,7 @@ function updateTrayMenu() {
     { label: 'Fechar a janela deixa na bandeja', type: 'checkbox', checked: config.closeToTray !== false, click: mi => { config.closeToTray = mi.checked; saveConfig(); } },
     { type: 'separator' },
     ...(updateState.state === 'available' ? [{ label: `Nova versão ${updateState.version} disponível…`, click: () => { showWindow(); command('update'); } }] : [{ label: 'Procurar atualizações', enabled: !!updater && updateState.state !== 'downloading', click: () => { if (updater) updater.checkForUpdates().catch(() => {}); } }]),
+    { label: 'Sobre o Morrow', click: () => { showWindow(); command('about'); } },
     { label: 'Sair', click: () => { quitting = true; app.quit(); } },
   ]));
 }
@@ -1059,6 +1060,9 @@ if (!app.requestSingleInstanceLock()) {
         { role: 'toggleDevTools', label: 'Ferramentas de desenvolvedor' },
         ...(app.isPackaged ? [] : [{ role: 'reload', label: 'Recarregar' }]),
       ],
+    }, {
+      label: 'Ajuda',
+      submenu: [{ label: 'Sobre o Morrow', click: () => { showWindow(); command('about'); } }],
     }]));
     createWindow();
   });

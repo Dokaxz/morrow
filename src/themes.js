@@ -7,8 +7,8 @@
 
 export const THEMES = [
   { id: 'system', name: 'Morrow', note: 'Segue o Windows', type: 'auto', group: 'Morrow' },
-  { id: 'light', name: 'Morrow claro', type: 'light', group: 'Morrow' },
-  { id: 'dark', name: 'Morrow escuro', type: 'dark', group: 'Morrow' },
+  { id: 'light', name: 'Morrow claro', note: 'Creme', type: 'light', group: 'Morrow' },
+  { id: 'dark', name: 'Morrow escuro', note: 'Noite', type: 'dark', group: 'Morrow' },
 
   // escuros
   { id: 'one-dark', name: 'One Dark Pro', type: 'dark', group: 'Escuros', by: 'Atom / binaryify',
@@ -55,21 +55,27 @@ const lum = h => { const [r, g, b] = hex(h).map(v => { const s = v / 255; return
 
 export const themeById = id => THEMES.find(t => t.id === id) || THEMES[0];
 
-// variáveis CSS do tema (os três do Morrow usam as do style.css)
+// variáveis CSS do tema (os três do Morrow usam as de styles/tokens.css)
 export function themeVars(t) {
   if (!t.c) return null;
   const c = t.c;
   const dark = t.type === 'dark';
+  // Só superfícies, texto, destaque e sintaxe. Status (perigo, sucesso, aviso), espaçamentos,
+  // tipografia e movimento continuam vindo de styles/tokens.css, pelo data-theme (claro/escuro).
   return {
-    '--bg': c.bg, '--side': c.side, '--panel': c.panel, '--text': c.text, '--muted': c.muted, '--faint': c.faint, '--border': c.border,
-    '--accent': c.accent,
+    '--bg': c.bg, '--side': c.side, '--panel': c.panel, '--raised': c.panel, '--sunken': c.side,
+    '--text': c.text, '--text-strong': c.text, '--muted': c.muted, '--faint': c.faint, '--disabled': c.faint,
+    '--border': c.border, '--border-strong': c.border, '--divider': c.border, '--control-border': c.faint,
+    '--accent': c.accent, '--accent-2': c.accent, '--accent-solid': c.accent, '--accent-solid-hover': c.accent, '--focus': c.accent,
     '--accent-text': lum(c.accent) > 0.45 ? '#15151a' : '#ffffff',
     '--hover': rgba(c.text, dark ? 0.06 : 0.05),
+    '--pressed': rgba(c.text, dark ? 0.1 : 0.09),
     '--active': rgba(c.accent, dark ? 0.2 : 0.14),
     '--selection': rgba(c.accent, dark ? 0.32 : 0.24),
+    '--scrollbar': rgba(c.text, dark ? 0.18 : 0.2),
+    '--scrollbar-hover': rgba(c.text, dark ? 0.3 : 0.34),
     '--code': c.code,
     '--code-bg': rgba(c.text, dark ? 0.08 : 0.06),
-    '--shadow': dark ? '0 18px 50px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .3)' : '0 18px 50px rgba(0, 0, 0, .16), 0 2px 8px rgba(0, 0, 0, .07)',
     '--syn-keyword': c.kw, '--syn-string': c.str, '--syn-number': c.num, '--syn-func': c.fn, '--syn-type': c.ty,
   };
 }
