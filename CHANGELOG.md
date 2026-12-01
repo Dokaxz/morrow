@@ -3,6 +3,12 @@
 Cada versão tem duas partes: **Novidades** (o que entrou) e **Correções** (bugs consertados).
 As notas de cada release no GitHub saem daqui.
 
+## 0.14.1 · 1 de dezembro de 2026
+
+### Correções
+- O seletor de modelo do Assistente podia mostrar só o modelo em uso (por exemplo, `gpt-6.2-sol`) quando a lista de modelos da OpenAI não carregava a tempo. Agora o Morrow guarda a última lista recebida e mostra todos os modelos da sua conta logo ao abrir.
+- Se a lista não puder ser atualizada, aparece o motivo e um botão "Tentar de novo", em vez de o erro ficar escondido.
+
 ## 0.14.0 · 1 de dezembro de 2026
 
 ### Novidades

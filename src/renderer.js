@@ -3002,7 +3002,8 @@ function planMeters() {
 function aiDialog() {
   const box = document.createElement('div');
   box.className = 'dialog meetings-dialog ai-dialog';
-  let models = [];
+  let models = (S.ai && S.ai.models) || [];
+  let modelsError = '';
   const groups = [...S.areas, null];
   const paint = () => {
     if (box.contains(document.activeElement) && /^(SELECT|INPUT)$/.test(document.activeElement.tagName)) return;
@@ -3015,7 +3016,7 @@ function aiDialog() {
     else if (!a.plan) secs = `<div class="ai-sec"><p class="ai-muted">O Morrow precisa da sua permissão para usar o plano do ChatGPT.</p><div><button class="btn primary" data-ai-act="connect">Autorizar o uso do plano</button></div></div>`;
     else secs = `
       <div class="ai-sec"><div class="ai-sec-t">Uso do plano${plan && plan.planType ? `<span class="ai-plan">${esc(String(plan.planType).toUpperCase())}</span>` : ''}<span class="grow"></span><button class="linkish" data-ai-act="usage">Gerenciar uso</button></div>${planMeters()}</div>
-      <div class="ai-sec"><div class="ai-sec-t">Modelo</div><select id="ai-model">${models.length ? models.map(m => `<option value="${esc(m.slug)}"${m.slug === a.model ? ' selected' : ''}>${esc(m.name)}</option>`).join('') : `<option>${esc(a.model || 'carregando…')}</option>`}</select></div>
+      <div class="ai-sec"><div class="ai-sec-t">Modelo</div><select id="ai-model">${models.length ? models.map(m => `<option value="${esc(m.slug)}"${m.slug === a.model ? ' selected' : ''}>${esc(m.name)}</option>`).join('') : `<option>${esc(a.model || 'carregando…')}</option>`}</select>${modelsError ? `<p class="ai-muted ai-models-err">Não consegui atualizar a lista de modelos: ${esc(modelsError)} <button class="linkish" data-ai-act="models">Tentar de novo</button></p>` : ''}</div>
       <div class="ai-sec"><div class="ai-sec-t">Áreas que a IA pode ler</div><div class="ai-chips">${groups.map(g => `<label class="own"><input type="checkbox" data-ai-area="${esc(aiKey(g))}"${aiAllowed(g) ? ' checked' : ''}>${g ? areaMark(g, 'mark conn-mark') : ''}${esc(areaName(g))}</label>`).join('')}</div><p class="ai-muted">Todas começam desligadas. Só o que é de uma área liberada vai para o ChatGPT, e só quando você pede. Confira o contrato de cada cliente (NDA) antes.</p></div>`;
     box.innerHTML = `<h2>${svg(ICO_AI, 18)} Assistente</h2>
       <p class="g-lead">Escreva a daily de cada cliente e pergunte sobre as notas, atas e pendências de uma área. Sem conectar, o Morrow continua montando a daily por regras.</p>
@@ -3025,7 +3026,12 @@ function aiDialog() {
   paint();
   aiBox = { paint };
   const close = overlay(box, () => { aiBox = null; });
-  const loadModels = async () => { const r = await api.aiModels(); if (r.ok) { models = r.models; S.ai = await api.aiStatus(); paint(); } };
+  const loadModels = async () => {
+    const r = await api.aiModels();
+    if (r.ok) { models = r.models; modelsError = ''; S.ai = await api.aiStatus(); }
+    else modelsError = /fetch failed|ENOTFOUND|ECONN|network/i.test(r.error || '') ? 'sem conexão com a OpenAI agora.' : r.error || 'erro desconhecido.';
+    paint();
+  };
   if (S.ai.connected && S.ai.plan) { loadModels(); api.aiRefreshPlan(false).then(st => { S.ai = st; renderAiNav(); paint(); }).catch(() => {}); }
   box.addEventListener('change', async e => {
     if (e.target.id === 'ai-model') { S.ai = await api.aiSetModel(e.target.value); e.target.blur(); paint(); }
@@ -3040,6 +3046,7 @@ function aiDialog() {
     const act = b.dataset.aiAct;
     if (act === 'close') close();
     else if (act === 'usage') api.aiUsage();
+    else if (act === 'models') { modelsError = ''; paint(); loadModels(); }
     else if (act === 'connect') {
       const r = await api.aiConnect();
       if (!r.ok) { toast(r.error); return; }

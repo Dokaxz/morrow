@@ -826,3 +826,5 @@ img.mark.card { width: 22px; height: 22px; border-radius: 6px; margin-right: 8px
 /* ícones no meio do texto (lembrete, repetição) */
 .ico-inline { display: inline-block; vertical-align: -2px; flex: none; }
 .rem-pill .ico-inline { margin-right: 1px; }
+.ai-models-err { font-size: var(--fs-sm); color: var(--danger); }
+.ai-models-err .linkish { margin: 0 0 0 6px; }

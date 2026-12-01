@@ -146,6 +146,7 @@ export function createAI({ userData, safeStorage, openExternal, onStatus = () =>
     email: auth.email || null,
     plan: planEnabled(),
     model: auth.model || null,
+    models: auth.models || [], // última lista recebida, para o seletor abrir completo mesmo sem rede
     welcomed: !!auth.welcomed,
     busy,
     usageUrl: USAGE_URL,
@@ -310,7 +311,7 @@ export function createAI({ userData, safeStorage, openExternal, onStatus = () =>
       try { await postForm(`${AUTH}/api/accounts/oauth/revoke`, { token: auth.refresh_token, token_type_hint: 'refresh_token', client_id: auth.client_id }); } catch { /* sem rede: limpa assim mesmo */ }
     }
     // mantém o registro do app (client_id) e a conta para o próximo login
-    auth = { client_id: auth.client_id, email: auth.email, sub: auth.sub, model: auth.model, welcomed: auth.welcomed };
+    auth = { client_id: auth.client_id, email: auth.email, sub: auth.sub, model: auth.model, models: auth.models, welcomed: auth.welcomed };
     save();
     emit({});
     return status();
@@ -323,7 +324,9 @@ export function createAI({ userData, safeStorage, openExternal, onStatus = () =>
     const json = await r.json().catch(() => ({}));
     if (!r.ok) throw apiError(r.status, json);
     const list = (json.models || json.data || []).filter(m => !m.visibility || m.visibility === 'list').map(m => ({ slug: m.slug || m.id, name: m.display_name || m.slug || m.id })).filter(m => m.slug);
-    if (!auth.model && list[0]) { auth.model = list[0].slug; save(); emit({}); }
+    if (list.length) auth.models = list;
+    if (!auth.model && list[0]) auth.model = list[0].slug;
+    if (list.length) { save(); emit({}); }
     return list;
   }
   function setModel(slug) { auth.model = String(slug || '') || null; save(); emit({}); return status(); }
