@@ -1,7 +1,7 @@
 {
   "name": "morrow",
   "productName": "Morrow",
-  "version": "0.5.0",
+  "version": "0.7.0",
   "description": "Organização do presente e planejamento do amanhã. Notas em Markdown, tarefas e lembretes separados por cliente, para devs PJ.",
   "author": "lucasfbb",
   "license": "MIT",
@@ -42,7 +42,8 @@
       "index.html",
       "style.css",
       "dist/**",
-      "build/icon.png"
+      "build/icon.png",
+      "assets/**"
     ],
     "directories": {
       "output": "release"
@@ -81,6 +82,7 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@lezer/highlight": "^1.2.5",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "dompurify": "^3.5.0",
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0",

@@ -1,0 +1,261 @@
+// Issues do Jira e do Linear no Morrow. Cada conexão tem o próprio login e fica ligada a uma área
+// (uma empresa), então dá para ter dois Jiras de empresas diferentes. Só leitura: o Morrow mostra
+// as issues atribuídas a você e nunca muda nada no Jira ou no Linear.
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import core from './issues-core.js';
+import { createMcpConnection, secretStore, friendly } from './mcp-connection.js';
+
+// MORROW_JIRA_MCP e MORROW_LINEAR_MCP só são usados nos testes locais (servidor falso)
+export const SERVICES = {
+  jira: {
+    name: 'Jira',
+    servers: process.env.MORROW_JIRA_MCP ? [process.env.MORROW_JIRA_MCP] : ['https://mcp.atlassian.com/v1/mcp', 'https://mcp.atlassian.com/v2/mcp'],
+    // se o servidor anunciar permissões, pede só as de leitura do Jira
+    scopes: ['read:me', 'read:account', 'offline_access', 'read:jira-work', 'read:jira-user', 'read:jira:agent-interface', 'search:jira:agent-interface'],
+    askScope: false,
+  },
+  linear: {
+    name: 'Linear',
+    servers: process.env.MORROW_LINEAR_MCP ? [process.env.MORROW_LINEAR_MCP] : ['https://mcp.linear.app/mcp/readonly', 'https://mcp.linear.app/mcp'],
+    scopes: ['read'],
+    askScope: true,
+  },
+};
+const MAX_PAGES = 3;
+
+export function createIssues({ userData, getRoot, getAreas, safeStorage, openExternal, onStatus, onChanged, version = '0' }) {
+  const conns = new Map(); // id -> conexão MCP (com o login)
+  const live = {}; // id -> { busy, error, step }
+  let syncing = null;
+
+  // ---------- lista de conexões (na pasta de notas) e cache das issues ----------
+  const vaultFile = name => path.join(getRoot(), '.morrow', name);
+  function readJson(file, fallback) { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; } }
+  function writeJson(file, data) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(data, null, 2)); }
+  const loadList = () => (getRoot() ? readJson(vaultFile('connections.json'), []) : []);
+  const saveList = list => writeJson(vaultFile('connections.json'), list);
+  const loadCache = () => (getRoot() ? { byConn: {}, notes: {}, ...readJson(vaultFile('issues.json'), {}) } : { byConn: {}, notes: {} });
+  const saveCache = c => writeJson(vaultFile('issues.json'), c);
+
+  function connFor(rec) {
+    if (!conns.has(rec.id)) {
+      const svc = SERVICES[rec.service];
+      conns.set(rec.id, createMcpConnection({
+        service: svc.name, servers: svc.servers, scopes: svc.scopes, askScope: svc.askScope, openExternal, version,
+        store: secretStore(path.join(userData, 'connections', `${rec.id}.bin`), safeStorage),
+      }));
+    }
+    return conns.get(rec.id);
+  }
+
+  function status() {
+    const cache = loadCache();
+    const areas = getAreas();
+    return {
+      connections: loadList().map(rec => {
+        const c = cache.byConn[rec.id] || {};
+        const area = areas.find(a => a.folder === rec.area);
+        return {
+          id: rec.id, service: rec.service, name: SERVICES[rec.service].name, label: rec.label || '', area: rec.area || null, areaName: area ? area.name : null,
+          site: rec.site || null, sites: rec.service === 'jira' ? rec.sites || [] : [], needsSite: rec.service === 'jira' && !rec.site && (rec.sites || []).length > 1,
+          connected: connFor(rec).hasTokens(), lastSync: c.lastSync || null, count: (c.items || []).length, ...(live[rec.id] || {}),
+        };
+      }),
+    };
+  }
+  const emit = () => { try { onStatus(status()); } catch { /* janela fechada */ } };
+  const setLive = (id, patch) => { live[id] = { ...(live[id] || {}), ...patch }; emit(); };
+
+  // todas as issues abertas, com a área e o serviço de cada uma
+  function list() {
+    const cache = loadCache();
+    const out = [];
+    for (const rec of loadList()) {
+      for (const it of (cache.byConn[rec.id] || {}).items || []) {
+        const note = cache.notes[`${rec.id}:${it.key}`];
+        out.push({ ...it, conn: rec.id, service: rec.service, serviceName: SERVICES[rec.service].name, area: rec.area || null, note: note && fs.existsSync(path.join(getRoot(), note)) ? path.join(getRoot(), note) : null });
+      }
+    }
+    return out;
+  }
+
+  // ---------- leitura em cada serviço ----------
+  async function whoAndSites(rec, conn, client) {
+    const tools = (await client.listTools()).tools.map(t => t.name);
+    const has = n => tools.includes(n);
+    if (rec.service === 'jira') {
+      if (!has('searchJiraIssuesUsingJql')) throw new Error('O Jira mudou a forma de buscar issues. Atualize o Morrow para a versão mais nova.');
+      const who = has('atlassianUserInfo') ? core.parseWho(await conn.call(client, 'atlassianUserInfo')) : {};
+      const sites = has('getAccessibleAtlassianResources') ? core.parseSites(await conn.call(client, 'getAccessibleAtlassianResources')) : [];
+      rec.sites = sites;
+      if (sites.length === 1) rec.site = sites[0];
+      else if (rec.site && !sites.some(s => s.id === rec.site.id)) rec.site = null;
+      rec.label = who.email || who.person || rec.label || '';
+    } else {
+      if (!has('list_issues')) throw new Error('O Linear mudou a forma de listar issues. Atualize o Morrow para a versão mais nova.');
+      const who = has('whoami') ? core.parseWho(await conn.call(client, 'whoami')) : {};
+      rec.label = [who.workspace, who.email].filter(Boolean).join(' · ') || rec.label || '';
+    }
+  }
+
+  async function fetchJira(rec, conn, client) {
+    if (!rec.site) return [];
+    const items = [];
+    let token = null;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const args = {
+        cloudId: rec.site.id,
+        jql: 'assignee = currentUser() AND statusCategory != Done ORDER BY updated DESC',
+        maxResults: 50,
+        fields: ['summary', 'status', 'duedate', 'priority', 'updated', 'project'],
+      };
+      if (token) args.nextPageToken = token;
+      const r = core.parseJira(await conn.call(client, 'searchJiraIssuesUsingJql', args), rec.site);
+      items.push(...r.items);
+      if (!r.next || !r.items.length) break;
+      token = r.next;
+    }
+    return items;
+  }
+
+  async function fetchLinear(rec, conn, client) {
+    const items = [];
+    for (const state of ['started', 'unstarted']) {
+      let cursor = null;
+      for (let page = 0; page < MAX_PAGES; page++) {
+        const args = { assignee: 'me', state, limit: 100 };
+        if (cursor) args.cursor = cursor;
+        const r = core.parseLinear(await conn.call(client, 'list_issues', args));
+        items.push(...r.items);
+        if (!r.next) break;
+        cursor = r.next;
+      }
+    }
+    const seen = new Set();
+    return items.filter(i => i.stage !== 'done' && !seen.has(i.key) && seen.add(i.key));
+  }
+
+  async function syncOne(rec) {
+    const conn = connFor(rec);
+    if (!conn.hasTokens()) return 0;
+    setLive(rec.id, { busy: true, error: null, step: 'sync' });
+    let client;
+    try {
+      client = await conn.client();
+      if (rec.service === 'jira' && !rec.sites) { await whoAndSites(rec, conn, client); updateRec(rec); }
+      const items = rec.service === 'jira' ? await fetchJira(rec, conn, client) : await fetchLinear(rec, conn, client);
+      const cache = loadCache();
+      const before = new Set(((cache.byConn[rec.id] || {}).items || []).map(i => i.key));
+      cache.byConn[rec.id] = { items, lastSync: new Date().toISOString() };
+      saveCache(cache);
+      setLive(rec.id, { busy: false, step: null, error: null });
+      return items.filter(i => !before.has(i.key)).length;
+    } catch (e) {
+      setLive(rec.id, { busy: false, step: null, error: friendly(e, SERVICES[rec.service].name) });
+      throw e;
+    } finally {
+      if (client) await client.close().catch(() => {});
+    }
+  }
+
+  function updateRec(rec) {
+    const listNow = loadList();
+    const i = listNow.findIndex(x => x.id === rec.id);
+    if (i >= 0) { listNow[i] = rec; saveList(listNow); }
+  }
+
+  async function sync() {
+    if (!getRoot()) return { added: 0 };
+    if (syncing) return syncing;
+    syncing = (async () => {
+      let added = 0;
+      for (const rec of loadList()) {
+        try { added += await syncOne(rec); } catch { /* o erro fica no cartão daquela conexão */ }
+      }
+      onChanged && onChanged();
+      return { added };
+    })().finally(() => { syncing = null; });
+    return syncing;
+  }
+
+  // ---------- conectar, trocar área/site, desconectar ----------
+  async function connect(service, area) {
+    if (!SERVICES[service]) throw new Error('Serviço desconhecido');
+    if (!getRoot()) throw new Error('Escolha a pasta de notas primeiro');
+    const rec = { id: crypto.randomBytes(6).toString('hex'), service, area: area || null, label: '' };
+    const conn = connFor(rec);
+    live[rec.id] = { busy: true, step: 'login' };
+    // aparece na lista já durante o login, para o cartão mostrar "esperando o navegador"
+    saveList([...loadList(), rec]);
+    emit();
+    try {
+      const client = await conn.login();
+      try { await whoAndSites(rec, conn, client); } finally { await client.close().catch(() => {}); }
+      updateRec(rec);
+      setLive(rec.id, { busy: false, step: null, error: null });
+      if (!(rec.service === 'jira' && !rec.site)) { await syncOne(rec).catch(() => {}); onChanged && onChanged(); }
+      return { ok: true, id: rec.id, needsSite: rec.service === 'jira' && !rec.site, sites: rec.sites || [] };
+    } catch (e) {
+      // login não concluído: some da lista
+      saveList(loadList().filter(x => x.id !== rec.id));
+      conn.forget();
+      conns.delete(rec.id);
+      delete live[rec.id];
+      emit();
+      throw new Error(friendly(e, SERVICES[service].name));
+    }
+  }
+
+  async function update(id, patch) {
+    const rec = loadList().find(x => x.id === id);
+    if (!rec) return status();
+    if ('area' in patch) rec.area = patch.area || null;
+    if ('site' in patch) rec.site = (rec.sites || []).find(s => s.id === patch.site) || null;
+    updateRec(rec);
+    if ('site' in patch) { await syncOne(rec).catch(() => {}); onChanged && onChanged(); }
+    emit();
+    return status();
+  }
+
+  function disconnect(id) {
+    const rec = loadList().find(x => x.id === id);
+    if (rec) connFor(rec).forget();
+    conns.delete(id);
+    delete live[id];
+    saveList(loadList().filter(x => x.id !== id));
+    const cache = loadCache();
+    delete cache.byConn[id];
+    saveCache(cache);
+    emit();
+    onChanged && onChanged();
+  }
+
+  // nota "Onde parei" da issue, na pasta da área (Bolt/Issues/TSF-1234 ....md); abre a que já existe
+  function note(id, key) {
+    const root = getRoot();
+    const rec = loadList().find(x => x.id === id);
+    const cache = loadCache();
+    const issue = ((cache.byConn[id] || {}).items || []).find(i => i.key === key);
+    if (!root || !rec || !issue) throw new Error('Issue não encontrada');
+    const known = cache.notes[`${id}:${key}`];
+    if (known && fs.existsSync(path.join(root, known))) return path.join(root, known);
+    const dir = path.join(root, ...(rec.area ? [rec.area] : []), 'Issues');
+    fs.mkdirSync(dir, { recursive: true });
+    // já existe uma nota com a mesma chave (o cache foi apagado)? usa ela
+    const existing = fs.readdirSync(dir).find(f => f.toLowerCase().startsWith(key.toLowerCase() + ' ') && f.endsWith('.md'));
+    let file;
+    if (existing) file = path.join(dir, existing);
+    else {
+      const n = core.issueNote(issue, SERVICES[rec.service].name);
+      file = path.join(dir, n.fileName);
+      fs.writeFileSync(file, n.content, 'utf8');
+    }
+    cache.notes[`${id}:${key}`] = path.relative(root, file).replace(/\\/g, '/');
+    saveCache(cache);
+    return file;
+  }
+
+  return { status, list, sync, connect, update, disconnect, note, services: Object.fromEntries(Object.entries(SERVICES).map(([k, v]) => [k, v.name])) };
+}

@@ -1,0 +1,209 @@
+// Conexão com um servidor MCP remoto com login OAuth no navegador (Granola, Jira, Linear...).
+// O app se registra sozinho no servidor (registro dinâmico), o login usa PKCE e o retorno chega
+// num servidor local em localhost. As credenciais ficam criptografadas pelo Windows (safeStorage).
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
+import http from 'node:http';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+
+export const PORTS = [47823, 47824, 47825, 47826];
+
+export function secretStore(file, safeStorage) {
+  return {
+    load() {
+      try {
+        const buf = fs.readFileSync(file);
+        const json = safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(buf) : buf.toString('utf8');
+        return JSON.parse(json);
+      } catch { return {}; }
+    },
+    save(obj) {
+      const json = JSON.stringify(obj);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(json) : Buffer.from(json, 'utf8'));
+    },
+    remove() { try { fs.unlinkSync(file); } catch { /* já não existia */ } },
+  };
+}
+
+// Pede só as permissões de leitura: o servidor anuncia todas (inclusive escrita e exclusão)
+// e o SDK pediria todas. Filtra o anúncio para a lista que o Morrow precisa.
+function scopedFetch(scopes) {
+  if (!scopes) return undefined;
+  return async (url, init) => {
+    const res = await fetch(url, init);
+    const u = String(url);
+    if (res.status === 401) {
+      const h = res.headers.get('www-authenticate');
+      if (h && /scope=/.test(h)) {
+        const headers = new Headers(res.headers);
+        headers.set('www-authenticate', h.replace(/,?\s*scope="[^"]*"/, ''));
+        return new Response(await res.text(), { status: res.status, statusText: res.statusText, headers });
+      }
+      return res;
+    }
+    if (res.ok && u.includes('/.well-known/oauth-protected-resource')) {
+      try {
+        const meta = await res.clone().json();
+        const offered = meta.scopes_supported || [];
+        const keep = offered.length ? offered.filter(s => scopes.includes(s)) : [];
+        meta.scopes_supported = keep.length ? keep : scopes.filter(s => !offered.length || offered.includes(s));
+        if (!meta.scopes_supported.length) delete meta.scopes_supported;
+        return new Response(JSON.stringify(meta), { status: 200, headers: { 'content-type': 'application/json' } });
+      } catch { return res; }
+    }
+    return res;
+  };
+}
+
+function callbackPage(ok, service) {
+  return `<!doctype html><meta charset="utf-8"><title>Morrow</title><body style="font-family:Segoe UI,sans-serif;background:#1b1b1f;color:#e7e5e0;display:grid;place-items:center;height:100vh;margin:0"><div style="text-align:center"><h2>${ok ? `Pronto! O ${service} está conectado.` : 'O login não foi concluído.'}</h2><p style="color:#a29e97">${ok ? 'Pode fechar esta aba e voltar para o Morrow.' : 'Volte para o Morrow e tente de novo.'}</p></div>`;
+}
+
+// servidor local só para receber o retorno do login
+function listen(expectedState, service) {
+  return new Promise((resolve, reject) => {
+    const tryPort = i => {
+      if (i >= PORTS.length) { reject(new Error('Não consegui abrir uma porta local para o login')); return; }
+      let done;
+      const codePromise = new Promise((res, rej) => { done = { res, rej }; });
+      const server = http.createServer((req, res) => {
+        const u = new URL(req.url, 'http://localhost');
+        if (u.pathname !== '/callback') { res.writeHead(404).end(); return; }
+        const code = u.searchParams.get('code');
+        const ok = code && u.searchParams.get('state') === expectedState;
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(callbackPage(ok, service));
+        if (ok) done.res(code); else done.rej(new Error(u.searchParams.get('error_description') || u.searchParams.get('error') || 'Login cancelado'));
+      });
+      server.once('error', () => tryPort(i + 1));
+      server.listen(PORTS[i], '127.0.0.1', () => {
+        const timer = setTimeout(() => done.rej(new Error('O login demorou demais. Tente de novo.')), 5 * 60 * 1000);
+        const close = () => { clearTimeout(timer); server.close(); };
+        resolve({ port: PORTS[i], code: codePromise.finally(close), close });
+      });
+    };
+    tryPort(0);
+  });
+}
+
+export const isAuthError = e => e instanceof UnauthorizedError || /unauthori[sz]ed|401|invalid_grant|invalid_token/i.test(String(e && e.message));
+
+/**
+ * servers: lista de URLs tentadas em ordem no login (a que funcionar fica guardada).
+ * store: { load, save } das credenciais. scopes: permissões pedidas (opcional).
+ */
+export function createMcpConnection({ service, servers, store, openExternal, version = '0', scopes = null, askScope = true, testAuth = null }) {
+  let auth = testAuth || store.load();
+  const save = () => { if (!testAuth) store.save(auth); };
+  const serverUrl = () => new URL(auth.server || servers[0]);
+
+  function provider(port, expectedState) {
+    const redirectUrl = `http://localhost:${port}/callback`;
+    return {
+      get redirectUrl() { return redirectUrl; },
+      get clientMetadata() {
+        return { client_name: 'Morrow', redirect_uris: [redirectUrl], grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], token_endpoint_auth_method: 'none', ...(scopes && askScope ? { scope: scopes.join(' ') } : {}) };
+      },
+      state: () => expectedState,
+      clientInformation: () => (auth.client && (auth.client.redirect_uris || []).includes(redirectUrl) ? auth.client : undefined),
+      saveClientInformation: info => { auth.client = { ...info, redirect_uris: info.redirect_uris || [redirectUrl] }; save(); },
+      tokens: () => auth.tokens,
+      saveTokens: t => { auth.tokens = t; save(); },
+      redirectToAuthorization: url => openExternal(url.toString()),
+      saveCodeVerifier: v => { auth.verifier = v; save(); },
+      codeVerifier: () => auth.verifier,
+      invalidateCredentials: scope => {
+        if (scope === 'all' || scope === 'tokens') delete auth.tokens;
+        if (scope === 'all' || scope === 'client') delete auth.client;
+        if (scope === 'all' || scope === 'verifier') delete auth.verifier;
+        save();
+      },
+    };
+  }
+
+  const transportFor = (url, port, state) => new StreamableHTTPClientTransport(url, { authProvider: provider(port, state), fetch: scopedFetch(scopes) });
+
+  async function openClient(url, port, state) {
+    const client = new Client({ name: 'Morrow', version });
+    await client.connect(transportFor(url, port, state));
+    return client;
+  }
+
+  // login no navegador; devolve um cliente pronto
+  async function login() {
+    const expectedState = crypto.randomBytes(16).toString('hex');
+    const srv = await listen(expectedState, service);
+    try {
+      let lastErr;
+      for (const s of auth.server ? [auth.server, ...servers.filter(x => x !== auth.server)] : servers) {
+        const url = new URL(s);
+        if (auth.server !== s) { delete auth.client; delete auth.tokens; }
+        try {
+          let client;
+          try {
+            client = await openClient(url, srv.port, expectedState);
+          } catch (e) {
+            if (!(e instanceof UnauthorizedError)) throw e;
+            // o navegador abriu na tela de login; espera o retorno
+            const code = await srv.code;
+            await transportFor(url, srv.port, expectedState).finishAuth(code);
+            client = await openClient(url, srv.port, expectedState);
+          }
+          auth.server = s;
+          if (!auth.tokens) auth.open = true; // servidor sem login (só nos testes locais)
+          save();
+          return client;
+        } catch (e) {
+          lastErr = e;
+          // só tenta o próximo endereço se este não existe; erro de login para aqui
+          if (!/\b(404|405|410)\b|not found|gone/i.test(String(e && e.message))) throw e;
+        }
+      }
+      throw lastErr || new Error(`Não consegui falar com o ${service}`);
+    } finally {
+      srv.close();
+    }
+  }
+
+  // cliente já autorizado (para sincronizar); renova o token sozinho quando preciso
+  async function client() {
+    if (!auth.tokens && !auth.open) throw Object.assign(new Error(`Conecte o ${service} primeiro`), { needsLogin: true });
+    const port = auth.client ? Number(new URL(auth.client.redirect_uris[0]).port) : PORTS[0];
+    try {
+      return await openClient(serverUrl(), port, crypto.randomBytes(16).toString('hex'));
+    } catch (e) {
+      if (isAuthError(e)) {
+        delete auth.tokens; save();
+        throw Object.assign(new Error(`O acesso ao ${service} expirou. Conecte de novo.`), { needsLogin: true });
+      }
+      throw e;
+    }
+  }
+
+  async function call(c, name, args = {}) {
+    const r = await c.callTool({ name, arguments: args });
+    const text = (r.content || []).filter(x => x.type === 'text').map(x => x.text).join('\n');
+    if (r.isError) throw new Error(text || `Falha em ${name}`);
+    return text;
+  }
+
+  return {
+    get auth() { return auth; },
+    save,
+    hasTokens: () => !!(auth && (auth.tokens || auth.open)),
+    login,
+    client,
+    call,
+    forget() { auth = {}; if (!testAuth) store.remove(); },
+  };
+}
+
+export const friendly = (e, service) => {
+  const m = String(e && e.message || e);
+  if (/fetch failed|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|network/i.test(m)) return `Sem conexão com o ${service}. Confira a internet.`;
+  return m;
+};

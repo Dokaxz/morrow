@@ -78,6 +78,29 @@ O mês inteiro com a cor de cada cliente, os atrasados em vermelho e as próxima
 
 <p align="center"><img src="docs/calendario.png" alt="Calendário do mês com os lembretes coloridos por cliente" width="100%"></p>
 
+### 🎙️ Reuniões, direto na pasta do cliente
+
+Usa o [Granola](https://www.granola.ai) para anotar reuniões? Clique em **Reuniões** na barra lateral, depois em **Conectar** no card do Granola, e entre na sua conta. É só isso. (O Granola é a primeira fonte; a tela já está pronta para outros apps de reunião.)
+
+- Cada reunião vira uma nota em `Reuniões/` da área certa, com quando, quem, o resumo e um link para o Granola.
+- Os próximos passos viram tarefas `- [ ]` e aparecem na tela Hoje daquele cliente.
+- O Morrow descobre o cliente sozinho: pelo domínio do e-mail dos participantes, pela pasta da reunião no Granola ou pelo nome do cliente no título.
+- O que ele não reconhecer vai para **Reuniões a classificar**. Arraste a reunião para a pasta do cliente e ele aprende: as próximas daquela empresa já chegam no lugar certo.
+- A sincronização é automática, ao abrir o app e a cada 20 minutos, e nunca duplica uma reunião.
+
+Usa o conector oficial do Granola (MCP), com login no próprio site do Granola: a senha não passa pelo Morrow, e o acesso fica guardado criptografado pelo Windows. No plano gratuito do Granola, chegam as reuniões dos últimos 30 dias, sem a transcrição. Morrow não tem vínculo com o Granola.
+
+### ✅ Issues do Jira e do Linear, por cliente
+
+Cada cliente tem o próprio Jira ou Linear? Clique em **Issues** na barra lateral, escolha de qual área é a conta e entre no site do Jira ou do Linear. Dá para conectar quantas contas quiser: dois Jiras de empresas diferentes, um Linear de outra, cada um na sua área.
+
+- As issues atribuídas a você aparecem na tela **Hoje** daquele cliente, com o status de agora. As atrasadas e as que vencem hoje vêm primeiro, em vermelho.
+- Issue com prazo aparece no **Calendário**, e o resumo da manhã avisa o que vence no dia.
+- Um clique cria a nota **Onde parei** da issue (`Cliente/Issues/TSF-123 ….md`), para você anotar o que falta antes de trocar de cliente. No outro clique, ela abre de novo.
+- Se uma conta da Atlassian enxerga mais de um site, o Morrow pergunta qual site é de qual cliente.
+
+Só leitura: o Morrow nunca muda nada no Jira ou no Linear. Usa os conectores oficiais (MCP) da Atlassian e do Linear, com login no site deles, e o acesso fica guardado criptografado pelo Windows. Morrow não tem vínculo com a Atlassian nem com o Linear.
+
 ### ✍️ Um editor que não atrapalha
 
 Markdown com cor enquanto você escreve, e a leitura formatada ao lado, com a rolagem sincronizada. Caixinhas que se marcam com um clique, blocos de código com cor, tabelas, imagens coladas com Ctrl+V e links `[[entre notas]]` no estilo do Obsidian.

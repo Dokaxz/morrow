@@ -1,10 +1,13 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, nativeTheme, screen, session, Notification, Tray, nativeImage, globalShortcut } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, nativeTheme, screen, session, Notification, Tray, nativeImage, globalShortcut, safeStorage, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
 const { Reminders } = require('./reminders');
 const { recurLabel } = require('./reminder-core');
+const { createGranola, createIssues } = require('./dist/integrations.js');
+let granola = null;
+let issues = null;
 
 if (!app.isPackaged && process.env.NOTAS_USERDATA) app.setPath('userData', process.env.NOTAS_USERDATA);
 // Instalado, o atalho do menu Iniciar usa este id e as notificações aparecem com o nome do app.
@@ -132,6 +135,7 @@ function fileFromArgv(argv) {
 // ---------- pasta de notas ----------
 function setRoot(p) {
   root = path.resolve(p);
+  issuesLast = 0;
   nameIndex = null;
   config.root = root;
   config.recentRoots = [root, ...(config.recentRoots || []).filter(r => r.toLowerCase() !== root.toLowerCase())].slice(0, 8);
@@ -256,7 +260,16 @@ function briefSummary() {
     const parts = [g.today && `${g.today} hoje`, g.late && `${g.late} atrasado${g.late > 1 ? 's' : ''}`].filter(Boolean);
     if (parts.length) lines.push(`${name}: ${parts.join(', ')}`);
   }
-  return { today, late, tasks: reminders.tasks().length, lines };
+  // issues do Jira/Linear com prazo hoje ou vencido
+  let issuesDue = 0;
+  try {
+    const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const t = ymd(now);
+    const due = issues && root ? issues.list().filter(i => i.due && i.due <= t) : [];
+    issuesDue = due.length;
+    if (due.length) lines.push(`Issues com prazo: ${due.slice(0, 3).map(i => i.key).join(', ')}${due.length > 3 ? ` e mais ${due.length - 3}` : ''}`);
+  } catch { /* sem issues */ }
+  return { today, late, tasks: reminders.tasks().length, lines, issuesDue };
 }
 
 function briefTick() {
@@ -293,7 +306,46 @@ async function rescanReminders() {
   const files = await collectFiles(root, [], true);
   if (current === root) await reminders.scanAll(files);
   briefTick();
+  syncGranola();
+  syncIssues(false);
 }
+
+// ---------- Granola (reuniões viram notas na área do cliente) ----------
+function syncGranola() {
+  if (!granola || SMOKE) return;
+  granola.sync()
+    .then(r => { if (r && r.added && win && !win.isDestroyed()) win.webContents.send('granola:imported', r); })
+    .catch(() => { /* o estado com o erro já foi enviado para a janela */ });
+}
+ipcMain.handle('granola:status', () => (granola ? granola.status() : { connected: false }));
+ipcMain.handle('granola:connect', async () => {
+  try { await granola.connect(); return { ok: true }; } catch (e) { return { ok: false, error: String(e.message || e) }; }
+});
+ipcMain.handle('granola:sync', async () => {
+  try { const r = await granola.sync(); return { ok: true, ...r }; } catch (e) { return { ok: false, error: String(e.message || e) }; }
+});
+ipcMain.handle('granola:disconnect', () => { granola.disconnect(); return true; });
+
+// ---------- Jira e Linear (issues atribuídas a você, por área) ----------
+let issuesLast = 0;
+function syncIssues(force = true) {
+  if (!issues || SMOKE || !root) return;
+  if (!force && Date.now() - issuesLast < 10 * 60 * 1000) return;
+  issuesLast = Date.now();
+  issues.sync().catch(() => {});
+}
+const issuesChanged = () => { if (win && !win.isDestroyed()) win.webContents.send('issues:changed'); };
+ipcMain.handle('issues:status', () => (issues ? issues.status() : { connections: [] }));
+ipcMain.handle('issues:list', () => (issues && root ? issues.list() : []));
+ipcMain.handle('issues:connect', async (e, service, area) => {
+  try { return await issues.connect(service, area); } catch (err) { return { ok: false, error: String(err.message || err) }; }
+});
+ipcMain.handle('issues:sync', async () => {
+  try { issuesLast = Date.now(); const r = await issues.sync(); return { ok: true, ...r }; } catch (err) { return { ok: false, error: String(err.message || err) }; }
+});
+ipcMain.handle('issues:update', (e, id, patch) => issues.update(id, patch || {}));
+ipcMain.handle('issues:disconnect', (e, id) => { issues.disconnect(id); return true; });
+ipcMain.handle('issues:note', (e, id, key) => issues.note(id, key));
 
 function startWatch() {
   if (watcher) { try { watcher.close(); } catch {} watcher = null; }
@@ -467,6 +519,11 @@ ipcMain.handle('path:move', async (e, p, destDir) => {
   if (dest.toLowerCase() === src.toLowerCase()) return src;
   if (fs.existsSync(dest)) throw new Error('Já existe um item com esse nome lá');
   await fsp.rename(src, dest);
+  // reunião do Granola movida para a pasta de um cliente: aprende o domínio dela
+  if (granola && dest.toLowerCase().endsWith('.md')) {
+    const learned = granola.learnFromMove(dest);
+    if (learned && learned.area && win && !win.isDestroyed()) win.webContents.send('granola:learned', learned);
+  }
   return dest;
 });
 
@@ -844,6 +901,31 @@ if (!app.requestSingleInstanceLock()) {
     });
     reminders.start();
     setInterval(briefTick, 60000);
+    granola = createGranola({
+      userData: app.getPath('userData'),
+      getRoot: () => root,
+      getAreas: () => areas,
+      safeStorage,
+      openExternal: url => shell.openExternal(url),
+      onStatus: s => { if (win && !win.isDestroyed()) win.webContents.send('granola:status', s); },
+      version: app.getVersion(),
+      // só em teste local, contra o servidor falso
+      testAuth: !app.isPackaged && process.env.MORROW_GRANOLA_MCP ? { tokens: { access_token: 'teste', token_type: 'Bearer' }, email: 'lucas@gmail.com', plan: 'free' } : null,
+    });
+    issues = createIssues({
+      userData: app.getPath('userData'),
+      getRoot: () => root,
+      getAreas: () => areas,
+      safeStorage,
+      openExternal: url => shell.openExternal(url),
+      onStatus: s => { if (win && !win.isDestroyed()) win.webContents.send('issues:status', s); },
+      onChanged: issuesChanged,
+      version: app.getVersion(),
+    });
+    setInterval(() => syncIssues(true), 20 * 60 * 1000);
+    powerMonitor.on('resume', () => setTimeout(() => syncIssues(true), 20000));
+    setInterval(syncGranola, 20 * 60 * 1000);
+    powerMonitor.on('resume', () => setTimeout(syncGranola, 15000));
     if (config.root && fs.existsSync(config.root)) setRoot(config.root);
     createTray();
     if (!SMOKE) {
