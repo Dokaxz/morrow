@@ -2086,7 +2086,7 @@ function renderToday() {
   const groups = S.area ? [S.area] : [...S.areas, null];
   const rows = [];
   const add = (item, kind) => { rows.push({ ...item, kind }); return rows.length - 1; };
-  let total = { today: 0, late: 0, tasks: 0, issues: 0 };
+  let total = { today: 0, late: 0, tasks: 0, issues: 0, prs: 0 };
 
   const cards = groups.map(g => {
     const inG = p => (S.area ? true : (g ? areaOf(p) === g : !areaOf(p)));
@@ -2095,18 +2095,21 @@ function renderToday() {
     const next = occ.filter(o => o.at >= t1 && inG(o.file)).slice(0, 5);
     const tasks = S.tasks.filter(t => inArea(t.file) && inG(t.file));
     const recent = S.recent.filter(r => inArea(r.file) && inG(r.file)).slice(0, 5);
-    const iss = sortedIssues(S.issues.filter(i => issueInArea(i) && (S.area ? true : (g ? i.area === g.folder : !areaByFolder(i.area)))));
+    const inCard = i => issueInArea(i) && (S.area ? true : (g ? i.area === g.folder : !areaByFolder(i.area)));
+    const iss = sortedIssues(S.issues.filter(i => !isPR(i) && inCard(i)));
+    const prs = S.issues.filter(i => isPR(i) && inCard(i));
     total.issues += iss.length;
+    total.prs += prs.length;
     total.today += today.length;
     total.late += late.length;
     total.tasks += tasks.length;
-    if (!g && !S.area && !late.length && !today.length && !next.length && !tasks.length && !recent.length && !iss.length) return '';
+    if (!g && !S.area && !late.length && !today.length && !next.length && !tasks.length && !recent.length && !iss.length && !prs.length) return '';
     const name = g ? g.name : (S.areas.length ? 'Geral' : 'Tudo');
     const color = g ? g.color : 'var(--faint)';
-    const empty = !late.length && !today.length && !tasks.length && !iss.length;
+    const empty = !late.length && !today.length && !tasks.length && !iss.length && !prs.length;
     let html = `<section class="day-card" style="--c:${color}">
       <header>${g ? areaMark(g, 'mark card') : '<i class="dot"></i>'}<h3>${esc(name)}</h3>
-        <span class="counts">${[today.length && `${today.length} hoje`, late.length && `${late.length} atrasado${late.length > 1 ? 's' : ''}`, tasks.length && `${tasks.length} tarefa${tasks.length > 1 ? 's' : ''}`, iss.length && `${iss.length} issue${iss.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ') || 'tudo em dia'}</span>
+        <span class="counts">${[today.length && `${today.length} hoje`, late.length && `${late.length} atrasado${late.length > 1 ? 's' : ''}`, tasks.length && `${tasks.length} tarefa${tasks.length > 1 ? 's' : ''}`, iss.length && `${iss.length} issue${iss.length > 1 ? 's' : ''}`, prs.length && `${prs.length} PR${prs.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ') || 'tudo em dia'}</span>
         ${g && !S.area ? `<button class="icon-btn" data-area="${S.areas.indexOf(g)}" title="Ver só ${esc(g.name)}">${svg('<path d="m9 6 6 6-6 6"/>', 15)}</button>` : ''}
       </header>`;
     if (late.length) html += `<div class="sec late">Atrasados</div>${late.map(r => reminderRow(r, add(r, 'rem'))).join('')}`;
@@ -2115,6 +2118,11 @@ function renderToday() {
       const shown = iss.slice(0, 6);
       html += `<div class="sec">Issues</div>${shown.map(issueRow).join('')}`;
       if (iss.length > shown.length) html += `<p class="more-line"><a data-act="issues">e mais ${iss.length - shown.length}</a></p>`;
+    }
+    if (prs.length) {
+      const shown = prs.slice(0, 5);
+      html += `<div class="sec">Pull requests</div>${shown.map(prRow).join('')}`;
+      if (prs.length > shown.length) html += `<p class="more-line"><a data-act="issues">e mais ${prs.length - shown.length}</a></p>`;
     }
     if (tasks.length) {
       const shown = tasks.slice(0, 8);
@@ -2136,6 +2144,7 @@ function renderToday() {
     total.late && `${total.late} atrasado${total.late > 1 ? 's' : ''}`,
     total.tasks && `${total.tasks} tarefa${total.tasks > 1 ? 's' : ''} aberta${total.tasks > 1 ? 's' : ''}`,
     total.issues && `${total.issues} issue${total.issues > 1 ? 's' : ''}`,
+    total.prs && `${total.prs} PR${total.prs > 1 ? 's' : ''}`,
   ].filter(Boolean).join(' · ');
   const setup = !S.areas.length
     ? `<div class="setup-card"><div><b>Trabalha para mais de uma empresa?</b><br>Crie uma área para cada uma (e uma pessoal). Cada área tem as próprias notas, tarefas e lembretes, e você vê tudo separado aqui.</div><button class="btn primary small" data-act="area">Criar a primeira área</button></div>`
@@ -2327,7 +2336,26 @@ S.issuesStatus = { connections: [] };
 const ISSUE_SOURCES = [
   { id: 'jira', name: 'Jira', logo: 'assets/integrations/jira.svg', hint: 'Cada empresa pode ter o próprio Jira: conecte uma conta para cada uma. Para entrar com outra conta, troque de conta na tela da Atlassian. Se as duas empresas estão na mesma conta, conecte de novo e escolha o outro site.' },
   { id: 'linear', name: 'Linear', logo: 'assets/integrations/linear.png', hint: 'Na tela do Linear, escolha o workspace da empresa. Para outro workspace, conecte de novo.' },
+  { id: 'github', name: 'GitHub', logo: 'assets/integrations/github.svg', hint: 'Mostra os seus PRs abertos e os que pedem o seu review. Usa outra conta do GitHub em outra empresa? Conecte de novo e entre com ela. Se uma conta serve a mais de uma empresa, marque as organizações de cada área.' },
 ];
+const isPR = i => i.service === 'github';
+// PRs que citam a issue (pela chave no branch ou no título)
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, c => '\\' + c);
+function prsOfIssue(issue) {
+  const re = new RegExp(`(^|[^A-Z0-9])${reEsc(issue.key.toUpperCase())}($|[^0-9])`);
+  return S.issues.filter(p => isPR(p) && p.area === issue.area && p.kind === 'mine' && re.test(`${p.branch} ${p.title}`.toUpperCase()));
+}
+const PR_TONE = { 'pede o seu review': 'ask', conflito: 'bad', 'CI falhou': 'bad', 'pediram mudanças': 'bad', aprovado: 'good', 'aprovado, CI rodando': 'good', rascunho: 'mute' };
+function prRow(p) {
+  const issue = S.issues.find(i => !isPR(i) && i.area === p.area && prsOfIssue(i).includes(p));
+  return `<div class="rem issue pr" data-issue="${esc(p.conn)}|${esc(p.key)}">
+    <img class="iss-logo" src="${issueLogo('github')}" alt="" title="GitHub">
+    <div class="rem-body">
+      <div class="rem-title"><a class="iss-key" data-act="iss-open" title="Abrir no GitHub">${esc(p.key)}</a> ${esc(p.title)}</div>
+      <div class="rem-meta"><span class="iss-st pr-${PR_TONE[p.status] || 'wait'}">${esc(p.status)}</span>${p.comments ? ` · ${p.comments} ${p.comments === 1 ? 'comentário' : 'comentários'}` : ''}${issue ? ` · ${esc(issue.key)}` : ''}</div>
+    </div>
+  </div>`;
+}
 const ICO_ISSUES = '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/>';
 const icoNote = svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', 15);
 const issueLogo = svc => (ISSUE_SOURCES.find(s => s.id === svc) || {}).logo || '';
@@ -2350,7 +2378,7 @@ function issueRow(i) {
     <img class="iss-logo" src="${issueLogo(i.service)}" alt="" title="${esc(i.serviceName)}">
     <div class="rem-body">
       <div class="rem-title"><a class="iss-key" data-act="iss-open" title="Abrir no ${esc(i.serviceName)}">${esc(i.key)}</a> ${esc(i.title)}</div>
-      <div class="rem-meta"><span class="iss-st ${esc(i.stage)}">${esc(i.status || '—')}</span>${due ? ` · <span class="iss-due">${due}</span>` : ''}${i.note ? ' · <a data-act="iss-note">Onde parei</a>' : ''}</div>
+      <div class="rem-meta"><span class="iss-st ${esc(i.stage)}">${esc(i.status || '—')}</span>${due ? ` · <span class="iss-due">${due}</span>` : ''}${(() => { const ps = prsOfIssue(i); return ps.length ? ` · PR ${esc(ps.map(p => p.status).join(', '))}` : ''; })()}${i.note ? ' · <a data-act="iss-note">Onde parei</a>' : ''}</div>
     </div>
     <button class="icon-btn" data-act="iss-note" title="${i.note ? 'Abrir a nota “Onde parei”' : 'Criar a nota “Onde parei” desta issue'}">${icoNote}</button>
   </div>`;
@@ -2387,9 +2415,9 @@ function renderIssuesNav() {
   else if (cs.some(x => x.error || x.needsSite || !x.connected)) { c.textContent = '!'; c.classList.add('warn'); }
   else if (!cs.length) { c.textContent = 'conectar'; c.classList.add('soft'); }
   else {
-    const mine = S.issues.filter(issueInArea);
+    const mine = S.issues.filter(i => issueInArea(i) && (!isPR(i) || i.kind === 'review' || PR_TONE[i.status] === 'bad'));
     c.textContent = mine.length ? String(mine.length) : '';
-    if (mine.some(i => i.due && i.due <= t)) c.classList.add('hot');
+    if (mine.some(i => (i.due && i.due <= t) || (isPR(i) && i.kind === 'review'))) c.classList.add('hot');
   }
 }
 
@@ -2397,19 +2425,30 @@ let issuesBox = null;
 let issuesPick = null; // serviço escolhendo a área antes do login
 
 function connRow(c) {
+  if (c.busy && c.step === 'code') {
+    return `<div class="conn" data-id="${c.id}"><div class="gh-code">
+      <div class="gh-code-top"><div class="spin"></div><div>Abrimos o GitHub no navegador. Cole este código lá (já está copiado) e autorize o Morrow${c.areaName ? ` com a conta da <b>${esc(c.areaName)}</b>` : ''}:</div></div>
+      <div class="gh-code-row"><code>${esc(c.userCode || '')}</code><button class="btn small" data-act="copy-code">Copiar</button><button class="btn small" data-act="open-code">Abrir o GitHub</button><button class="btn small" data-act="remove-now">Cancelar</button></div>
+    </div></div>`;
+  }
   if (c.busy && c.step === 'login') {
     return `<div class="conn" data-id="${c.id}"><div class="g-wait"><div class="spin"></div><div>Abrimos o ${esc(c.name)} no seu navegador. Entre na conta${c.areaName ? ` da <b>${esc(c.areaName)}</b>` : ''} e autorize o Morrow; depois é só voltar para cá.</div></div></div>`;
   }
   const line = !c.connected ? 'O acesso expirou'
     : c.busy ? 'Sincronizando…'
       : c.needsSite ? 'Escolha o site do Jira desta empresa'
-        : `${c.count} ${c.count === 1 ? 'issue aberta' : 'issues abertas'} · ${c.lastSync ? ago(new Date(c.lastSync).getTime()) : 'ainda não sincronizou'}`;
+        : `${c.count} ${c.service === 'github' ? (c.count === 1 ? 'PR aberto' : 'PRs abertos') : (c.count === 1 ? 'issue aberta' : 'issues abertas')} · ${c.lastSync ? ago(new Date(c.lastSync).getTime()) : 'ainda não sincronizou'}`;
   const areaSel = S.areas.length
     ? `<label class="conn-field">Área <select data-act="area"><option value="">Geral (sem área)</option>${S.areas.map(a => `<option value="${esc(a.folder)}"${a.folder === c.area ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>`
     : '';
   const site = c.sites.length > 1
     ? `<label class="conn-field">Site <select data-act="site"><option value="">Escolha…</option>${c.sites.map(s => `<option value="${esc(s.id)}"${c.site && c.site.id === s.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>`
     : c.site ? `<span class="conn-site">${esc(c.site.name)}</span>` : '';
+  const owners = c.service === 'github'
+    ? (c.ownersSeen.length
+      ? `<div class="conn-owners"><span>Organizações desta área</span>${c.ownersSeen.map(o => `<label class="own"><input type="checkbox" data-act="owner" value="${esc(o)}"${c.owners.includes(o) ? ' checked' : ''}>${esc(o)}</label>`).join('')}<em>${c.owners.length ? '' : 'Nenhuma marcada: mostra os PRs de todas.'}</em></div>`
+      : '<div class="conn-owners"><em>As organizações aparecem aqui depois da primeira sincronização.</em></div>')
+    : '';
   const area = areaByFolder(c.area);
   return `<div class="conn${c.error || c.needsSite || !c.connected ? ' warn' : ''}" data-id="${c.id}">
     <div class="conn-main">
@@ -2419,6 +2458,8 @@ function connRow(c) {
       <button class="icon-btn" data-act="remove" title="Desconectar esta conta">${icoTrash}</button>
     </div>
     ${areaSel || site ? `<div class="conn-fields">${areaSel}${site}</div>` : ''}
+    ${owners}
+    ${c.warning ? `<p class="g-note">${esc(c.warning)}</p>` : ''}
     ${c.error ? `<p class="g-error">${esc(c.error)}</p>` : ''}
   </div>`;
 }
@@ -2426,7 +2467,8 @@ function connRow(c) {
 function issueSourceCard(src) {
   const list = (S.issuesStatus.connections || []).filter(c => c.service === src.id);
   const any = list.length > 0;
-  const waiting = list.some(c => c.busy && c.step === 'login');
+  const waiting = list.some(c => c.busy && (c.step === 'login' || c.step === 'code'));
+  const unavailable = src.id === 'github' && !S.issuesStatus.githubReady;
   const picking = issuesPick === src.id;
   const picker = picking
     ? `<div class="conn-pick"><span>Essas issues são de qual empresa?</span>
@@ -2437,11 +2479,11 @@ function issueSourceCard(src) {
     <header>
       <img class="src-logo" src="${src.logo}" alt="">
       <div class="src-id"><b>${esc(src.name)}</b><span class="${any ? 'ok' : ''}">${any ? `${list.length} ${list.length === 1 ? 'conta conectada' : 'contas conectadas'}` : 'Não conectado'}</span></div>
-      <div class="src-btns">${picking || waiting ? '' : `<button class="btn ${any ? '' : 'primary '}small" data-act="add">${any ? '+ Outra conta' : 'Conectar'}</button>`}</div>
+      <div class="src-btns">${picking || waiting ? '' : unavailable ? '<span class="soon">em breve</span>' : `<button class="btn ${any ? '' : 'primary '}small" data-act="add">${any ? '+ Outra conta' : 'Conectar'}</button>`}</div>
     </header>
     ${picker}
     ${list.length ? `<div class="conn-list">${list.map(connRow).join('')}</div>` : ''}
-    <p class="src-foot">${any ? esc(src.hint) : `Usa o conector oficial do ${esc(src.name)}, só para ler as issues atribuídas a você. A senha fica no ${esc(src.name)}.`}</p>
+    <p class="src-foot">${any ? esc(src.hint) : src.id === 'github' ? 'Login por código no próprio GitHub, só para ler os seus PRs e os reviews pedidos a você. A senha fica no GitHub.' : `Usa o conector oficial do ${esc(src.name)}, só para ler as issues atribuídas a você. A senha fica no ${esc(src.name)}.`}</p>
   </section>`;
 }
 
@@ -2462,10 +2504,10 @@ function issuesDialog() {
     // não redesenha com uma lista aberta na mão do usuário
     if (box.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return;
     const cs = S.issuesStatus.connections || [];
-    box.innerHTML = `<h2>${svg(ICO_ISSUES, 18)} Issues</h2>
-      <p class="g-lead">Veja no Morrow as issues atribuídas a você, separadas por empresa. Elas aparecem na tela Hoje e, quando têm prazo, no calendário. Cada uma pode ganhar uma nota “Onde parei”.</p>
+    box.innerHTML = `<h2>${svg(ICO_ISSUES, 18)} Issues e PRs</h2>
+      <p class="g-lead">Veja no Morrow as issues atribuídas a você e os seus pull requests, separados por empresa. Aparecem na tela Hoje e, quando têm prazo, no calendário. Cada issue pode ganhar uma nota “Onde parei”.</p>
       <div class="src-list">${ISSUE_SOURCES.map(issueSourceCard).join('')}</div>
-      <div class="actions"><span class="src-legal">Só leitura: o Morrow nunca muda nada no Jira ou no Linear. Os nomes e logos identificam as integrações; o Morrow não tem vínculo com esses apps.</span>${cs.length ? '<button class="btn" data-act="sync">Sincronizar</button>' : ''}<button class="btn" data-act="close">Fechar</button></div>`;
+      <div class="actions"><span class="src-legal">Só leitura: o Morrow nunca muda nada no Jira, no Linear ou no GitHub. Os nomes e logos identificam as integrações; o Morrow não tem vínculo com esses apps.</span>${cs.length ? '<button class="btn" data-act="sync">Sincronizar</button>' : ''}<button class="btn" data-act="close">Fechar</button></div>`;
   };
   paint();
   issuesBox = { paint };
@@ -2478,12 +2520,13 @@ function issuesDialog() {
     sel.blur();
     if (sel.matches('[data-act=area]')) S.issuesStatus = await api.issuesUpdate(id, { area: sel.value || null });
     else if (sel.matches('[data-act=site]') && sel.value) S.issuesStatus = await api.issuesUpdate(id, { site: sel.value });
+    else if (sel.matches('[data-act=owner]')) S.issuesStatus = await api.issuesUpdate(id, { owners: [...row.querySelectorAll('[data-act=owner]:checked')].map(x => x.value) });
     paint();
     loadReminders();
   });
   box.addEventListener('click', async e => {
     const b = e.target.closest('[data-act]');
-    if (!b || b.tagName === 'SELECT') return;
+    if (!b || b.tagName === 'SELECT' || b.tagName === 'INPUT') return;
     const act = b.dataset.act;
     if (act === 'close') { close(); return; }
     if (act === 'sync') {
@@ -2509,7 +2552,10 @@ function issuesDialog() {
     } else if (act === 'remove' && c) {
       const ok = await api.confirm(`Desconectar ${c.label || c.name}?`, 'As issues desta conta somem do Morrow. As notas “Onde parei” continuam nas suas pastas.', 'Desconectar');
       if (ok) { await api.issuesDisconnect(c.id); loadReminders(); }
-    } else if (act === 'reconnect' && c) {
+    } else if (act === 'copy-code' && c) { navigator.clipboard.writeText(c.userCode || '').then(() => toast('Código copiado'), () => {}); }
+    else if (act === 'open-code' && c) api.openLink(c.verifyUrl || 'https://github.com/login/device');
+    else if (act === 'remove-now' && c) { await api.issuesDisconnect(c.id); loadReminders(); }
+    else if (act === 'reconnect' && c) {
       const r = await connectIssues(c.service, c.area);
       if (r && r.ok) { await api.issuesDisconnect(c.id); loadReminders(); }
     }

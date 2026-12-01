@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, nativeTheme, screen, session, Notification, Tray, nativeImage, globalShortcut, safeStorage, powerMonitor } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, nativeTheme, screen, session, Notification, Tray, nativeImage, globalShortcut, safeStorage, powerMonitor, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
@@ -917,7 +917,8 @@ if (!app.requestSingleInstanceLock()) {
       getRoot: () => root,
       getAreas: () => areas,
       safeStorage,
-      openExternal: url => shell.openExternal(url),
+      openExternal: url => (SMOKE ? null : shell.openExternal(url)),
+      copyText: t => clipboard.writeText(String(t)),
       onStatus: s => { if (win && !win.isDestroyed()) win.webContents.send('issues:status', s); },
       onChanged: issuesChanged,
       version: app.getVersion(),

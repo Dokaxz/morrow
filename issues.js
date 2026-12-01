@@ -1,11 +1,13 @@
-// Issues do Jira e do Linear no Morrow. Cada conexão tem o próprio login e fica ligada a uma área
-// (uma empresa), então dá para ter dois Jiras de empresas diferentes. Só leitura: o Morrow mostra
-// as issues atribuídas a você e nunca muda nada no Jira ou no Linear.
+// Issues do Jira e do Linear e pull requests do GitHub no Morrow. Cada conexão tem o próprio login e
+// fica ligada a uma área (uma empresa), então dá para ter dois Jiras de empresas diferentes. Só leitura:
+// o Morrow mostra o que é seu e nunca muda nada no Jira, no Linear ou no GitHub.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import core from './issues-core.js';
 import { createMcpConnection, secretStore, friendly } from './mcp-connection.js';
+import gh from './github-core.js';
+import { createGithubConnection, GITHUB_CLIENT_ID } from './github.js';
 
 // MORROW_JIRA_MCP e MORROW_LINEAR_MCP só são usados nos testes locais (servidor falso)
 export const SERVICES = {
@@ -22,10 +24,12 @@ export const SERVICES = {
     scopes: ['read'],
     askScope: true,
   },
+  github: { name: 'GitHub' },
 };
+export const githubReady = () => !!GITHUB_CLIENT_ID;
 const MAX_PAGES = 3;
 
-export function createIssues({ userData, getRoot, getAreas, safeStorage, openExternal, onStatus, onChanged, version = '0' }) {
+export function createIssues({ userData, getRoot, getAreas, safeStorage, openExternal, copyText = () => {}, onStatus, onChanged, version = '0' }) {
   const conns = new Map(); // id -> conexão MCP (com o login)
   const live = {}; // id -> { busy, error, step }
   let syncing = null;
@@ -42,6 +46,8 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
   function connFor(rec) {
     if (!conns.has(rec.id)) {
       const svc = SERVICES[rec.service];
+      const store = secretStore(path.join(userData, 'connections', `${rec.id}.bin`), safeStorage);
+      if (rec.service === 'github') { conns.set(rec.id, createGithubConnection({ store, openExternal, version })); return conns.get(rec.id); }
       conns.set(rec.id, createMcpConnection({
         service: svc.name, servers: svc.servers, scopes: svc.scopes, askScope: svc.askScope, openExternal, version,
         store: secretStore(path.join(userData, 'connections', `${rec.id}.bin`), safeStorage),
@@ -54,12 +60,14 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
     const cache = loadCache();
     const areas = getAreas();
     return {
+      githubReady: githubReady(),
       connections: loadList().map(rec => {
         const c = cache.byConn[rec.id] || {};
         const area = areas.find(a => a.folder === rec.area);
         return {
           id: rec.id, service: rec.service, name: SERVICES[rec.service].name, label: rec.label || '', area: rec.area || null, areaName: area ? area.name : null,
           site: rec.site || null, sites: rec.service === 'jira' ? rec.sites || [] : [], needsSite: rec.service === 'jira' && !rec.site && (rec.sites || []).length > 1,
+          owners: rec.owners || [], ownersSeen: rec.ownersSeen || [], warning: c.warning || null,
           connected: connFor(rec).hasTokens(), lastSync: c.lastSync || null, count: (c.items || []).length, ...(live[rec.id] || {}),
         };
       }),
@@ -137,18 +145,38 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
     return items.filter(i => i.stage !== 'done' && !seen.has(i.key) && seen.add(i.key));
   }
 
+  // PRs abertos seus e os que pedem o seu review; filtra pelas organizações escolhidas para a área
+  async function fetchGithub(rec, conn) {
+    const r = gh.parsePulls(await conn.graphql(gh.PULLS_QUERY, gh.PULLS_VARS));
+    if (r.login) rec.label = r.login;
+    rec.ownersSeen = [...new Set([...(rec.ownersSeen || []), ...r.owners])].sort((a, b) => a.localeCompare(b));
+    if (!rec.owners) {
+      // primeira vez: escolhe sozinho as organizações com o nome da área (Bolt -> boltenergy)
+      const area = getAreas().find(a => a.folder === rec.area);
+      const guess = area ? gh.suggestOwners(rec.ownersSeen, area.name) : [];
+      if (guess.length) rec.owners = guess;
+    }
+    updateRec(rec);
+    const owners = rec.owners && rec.owners.length ? new Set(rec.owners.map(o => o.toLowerCase())) : null;
+    return { items: gh.sortPulls(r.items.filter(i => !owners || owners.has(i.owner.toLowerCase()))), warning: r.warning };
+  }
+
   async function syncOne(rec) {
     const conn = connFor(rec);
     if (!conn.hasTokens()) return 0;
     setLive(rec.id, { busy: true, error: null, step: 'sync' });
     let client;
     try {
-      client = await conn.client();
-      if (rec.service === 'jira' && !rec.sites) { await whoAndSites(rec, conn, client); updateRec(rec); }
-      const items = rec.service === 'jira' ? await fetchJira(rec, conn, client) : await fetchLinear(rec, conn, client);
+      let items, warning = null;
+      if (rec.service === 'github') ({ items, warning } = await fetchGithub(rec, conn));
+      else {
+        client = await conn.client();
+        if (rec.service === 'jira' && !rec.sites) { await whoAndSites(rec, conn, client); updateRec(rec); }
+        items = rec.service === 'jira' ? await fetchJira(rec, conn, client) : await fetchLinear(rec, conn, client);
+      }
       const cache = loadCache();
       const before = new Set(((cache.byConn[rec.id] || {}).items || []).map(i => i.key));
-      cache.byConn[rec.id] = { items, lastSync: new Date().toISOString() };
+      cache.byConn[rec.id] = { items, warning, lastSync: new Date().toISOString() };
       saveCache(cache);
       setLive(rec.id, { busy: false, step: null, error: null });
       return items.filter(i => !before.has(i.key)).length;
@@ -191,8 +219,12 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
     saveList([...loadList(), rec]);
     emit();
     try {
-      const client = await conn.login();
-      try { await whoAndSites(rec, conn, client); } finally { await client.close().catch(() => {}); }
+      if (service === 'github') {
+        await conn.login(({ userCode, url }) => { copyText(userCode); setLive(rec.id, { busy: true, step: 'code', userCode, verifyUrl: url }); });
+      } else {
+        const client = await conn.login();
+        try { await whoAndSites(rec, conn, client); } finally { await client.close().catch(() => {}); }
+      }
       updateRec(rec);
       setLive(rec.id, { busy: false, step: null, error: null });
       if (!(rec.service === 'jira' && !rec.site)) { await syncOne(rec).catch(() => {}); onChanged && onChanged(); }
@@ -213,15 +245,16 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
     if (!rec) return status();
     if ('area' in patch) rec.area = patch.area || null;
     if ('site' in patch) rec.site = (rec.sites || []).find(s => s.id === patch.site) || null;
+    if ('owners' in patch) rec.owners = Array.isArray(patch.owners) ? patch.owners : [];
     updateRec(rec);
-    if ('site' in patch) { await syncOne(rec).catch(() => {}); onChanged && onChanged(); }
+    if ('site' in patch || 'owners' in patch) { await syncOne(rec).catch(() => {}); onChanged && onChanged(); }
     emit();
     return status();
   }
 
   function disconnect(id) {
     const rec = loadList().find(x => x.id === id);
-    if (rec) connFor(rec).forget();
+    if (rec) { const c = connFor(rec); if (c.cancel) c.cancel(); c.forget(); }
     conns.delete(id);
     delete live[id];
     saveList(loadList().filter(x => x.id !== id));

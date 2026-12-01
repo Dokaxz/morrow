@@ -573,3 +573,22 @@ img.mark.card { width: 22px; height: 22px; border-radius: 6px; margin-right: 8px
 .meetings-dialog { max-height: 88vh; display: flex; flex-direction: column; }
 .meetings-dialog .src-list { overflow: auto; min-height: 0; flex: 1 1 auto; padding-bottom: 2px; }
 .meetings-dialog > h2, .meetings-dialog > .g-lead, .meetings-dialog > .actions { flex: none; }
+
+/* ---------- GitHub (PRs) ---------- */
+.gh-code { display: flex; flex-direction: column; gap: 10px; padding: 2px 0; }
+.gh-code-top { display: flex; gap: 12px; align-items: center; color: var(--muted); line-height: 1.5; }
+.gh-code-top b { color: var(--text); }
+.gh-code-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gh-code-row code { font-family: var(--mono); font-size: 22px; font-weight: 700; letter-spacing: .12em; padding: 4px 12px; border-radius: 8px; background: var(--active); color: var(--text); margin-right: 6px; }
+.conn-owners { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.conn-owners > span { flex-basis: 100%; }
+.conn-owners em { color: var(--faint); font-style: normal; font-size: 12px; }
+.conn-owners .own { display: flex; align-items: center; gap: 5px; white-space: nowrap; padding: 2px 8px 2px 6px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); cursor: pointer; }
+.conn-owners .own input { accent-color: var(--accent); margin: 0; }
+.conn .g-note { margin: 8px 0 0; }
+.src-btns .soon { color: var(--faint); font-size: 12px; padding: 4px 6px; }
+.iss-st.pr-ask { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); font-weight: 600; }
+.iss-st.pr-bad { background: rgba(229, 72, 77, .16); color: #e5484d; font-weight: 600; }
+.iss-st.pr-good { background: rgba(48, 164, 108, .18); color: #30a46c; font-weight: 600; }
+.iss-st.pr-mute { opacity: .75; }
+.rem.issue.pr .iss-logo { background: #fff; }

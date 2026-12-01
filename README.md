@@ -90,16 +90,23 @@ Usa o [Granola](https://www.granola.ai) para anotar reuniões? Clique em **Reuni
 
 Usa o conector oficial do Granola (MCP), com login no próprio site do Granola: a senha não passa pelo Morrow, e o acesso fica guardado criptografado pelo Windows. No plano gratuito do Granola, chegam as reuniões dos últimos 30 dias, sem a transcrição. Morrow não tem vínculo com o Granola.
 
-### ✅ Issues do Jira e do Linear, por cliente
+### ✅ Issues (Jira, Linear) e PRs (GitHub), por cliente
 
-Cada cliente tem o próprio Jira ou Linear? Clique em **Issues** na barra lateral, escolha de qual área é a conta e entre no site do Jira ou do Linear. Dá para conectar quantas contas quiser: dois Jiras de empresas diferentes, um Linear de outra, cada um na sua área.
+Cada cliente tem o próprio Jira ou Linear? Clique em **Issues e PRs** na barra lateral, escolha de qual área é a conta e entre no site do Jira ou do Linear. Dá para conectar quantas contas quiser: dois Jiras de empresas diferentes, um Linear de outra, cada um na sua área.
 
 - As issues atribuídas a você aparecem na tela **Hoje** daquele cliente, com o status de agora. As atrasadas e as que vencem hoje vêm primeiro, em vermelho.
 - Issue com prazo aparece no **Calendário**, e o resumo da manhã avisa o que vence no dia.
 - Um clique cria a nota **Onde parei** da issue (`Cliente/Issues/TSF-123 ….md`), para você anotar o que falta antes de trocar de cliente. No outro clique, ela abre de novo.
 - Se uma conta da Atlassian enxerga mais de um site, o Morrow pergunta qual site é de qual cliente.
 
-Só leitura: o Morrow nunca muda nada no Jira ou no Linear. Usa os conectores oficiais (MCP) da Atlassian e do Linear, com login no site deles, e o acesso fica guardado criptografado pelo Windows. Morrow não tem vínculo com a Atlassian nem com o Linear.
+E os pull requests do **GitHub**, também por cliente:
+
+- Os seus PRs abertos e os que pedem o seu review aparecem na tela Hoje, com o que importa: *pede o seu review*, *CI falhou*, *pediram mudanças*, *conflito*, *aprovado*.
+- O PR aparece na linha da issue que ele resolve (pela chave no branch ou no título, como `feat/TSF-123-...`).
+- Login por código, como o `gh auth login`: o Morrow mostra um código, você cola no github.com e autoriza. Usa outra conta do GitHub em outra empresa? Conecte de novo com ela.
+- Se uma conta serve a mais de um cliente, marque as organizações de cada área (o Morrow já sugere pelo nome).
+
+Só leitura: o Morrow nunca muda nada no Jira, no Linear ou no GitHub. Usa os conectores oficiais (MCP) da Atlassian e do Linear e o login por código do GitHub, sempre no site deles, e o acesso fica guardado criptografado pelo Windows. Morrow não tem vínculo com a Atlassian, o Linear nem o GitHub.
 
 ### ✍️ Um editor que não atrapalha
 
