@@ -6,7 +6,7 @@
 
 ### Organização do presente e planejamento do amanhã.
 
-Inspirado no Obsidian e simplificado para o que importa no dia a dia de quem atende vários clientes: notas em Markdown, tarefas, lembretes que aparecem na hora certa e uma tela que mostra o seu dia separado por empresa.<br>
+Inspirado no Obsidian e simplificado para o que importa no dia a dia de quem atende vários clientes: notas em Markdown, tarefas, lembretes que aparecem na hora certa e uma tela que mostra o seu dia separado por empresa. Se quiser, ela também traz as reuniões do Granola, as issues do Jira e do Linear e os PRs do GitHub de cada cliente.<br>
 **Grátis, código aberto, sem conta e sem nuvem. Para Windows.**
 
 [![Última versão](https://img.shields.io/github/v/release/lucasfbb/morrow?label=vers%C3%A3o&color=5b5bd6)](https://github.com/lucasfbb/morrow/releases/latest)
@@ -35,13 +35,14 @@ Inspirado no Obsidian e simplificado para o que importa no dia a dia de quem ate
 
 Porque quem atende várias empresas ao mesmo tempo perde coisas no meio do caminho: a tarefa combinada numa call, o "depois eu vejo isso", o dia de emitir a nota fiscal. Os apps de notas guardam tudo, mas não te lembram de nada. Os apps de tarefas lembram, mas ficam longe das suas anotações. E ferramentas poderosas como o Obsidian fazem tudo isso com plugins, desde que você monte e mantenha o seu próprio sistema.
 
-O **Morrow** junta as duas coisas, com três ideias:
+O **Morrow** junta as duas coisas, com quatro ideias:
 
 | | |
 | :--- | :--- |
 | 🗂️ **Cada cliente no seu canto** | Uma área por empresa, com cor e atalho próprios. Trocou de cliente, trocou tudo: notas, busca, calendário e pendências. |
 | ⏰ **Ele te avisa** | Escreveu uma tarefa com data em qualquer nota? Vira lembrete, com notificação do Windows na hora marcada. |
 | 📄 **Seus arquivos são seus** | Tudo é `.md` puro numa pasta do seu computador. Abre no VS Code, no Obsidian, no Git. Nada vai para a nuvem. |
+| 🔌 **Puxa o resto para o mesmo lugar** | Reuniões do Granola, issues do Jira e do Linear e PRs do GitHub aparecem no card de cada cliente. Conecta com um login, sem chave de API. |
 
 <br>
 
@@ -106,6 +107,13 @@ E os pull requests do **GitHub**, também por cliente:
 - Login por código, como o `gh auth login`: o Morrow mostra um código, você cola no github.com e autoriza. Usa outra conta do GitHub em outra empresa? Conecte de novo com ela.
 - Se uma conta serve a mais de um cliente, marque as organizações de cada área (o Morrow já sugere pelo nome).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/issues-prs-escuro.png">
+  <img src="docs/issues-prs.png" alt="Tela Hoje de um cliente: issues do Jira com prazo e status, e pull requests do GitHub com o que pede ação" width="100%">
+</picture>
+
+<p align="center"><img src="docs/conexoes.png" alt="Caixa Issues e PRs: duas contas do Jira, cada uma numa área, e uma do Linear" width="100%"></p>
+
 Só leitura: o Morrow nunca muda nada no Jira, no Linear ou no GitHub. Usa os conectores oficiais (MCP) da Atlassian e do Linear e o login por código do GitHub, sempre no site deles, e o acesso fica guardado criptografado pelo Windows. Morrow não tem vínculo com a Atlassian, o Linear nem o GitHub.
 
 ### ✍️ Um editor que não atrapalha
@@ -150,11 +158,11 @@ Notas/
 
 | Quando | O que fazer |
 | :--- | :--- |
-| **De manhã** | Abra a tela Hoje (ou clique na notificação das 08:00). Veja o que venceu em cada cliente e clique em **Começar o dia**. |
+| **De manhã** | Abra a tela Hoje (ou clique na notificação das 08:00). Veja o que venceu em cada cliente, as issues com prazo e os PRs que pedem o seu review, e clique em **Começar o dia**. |
 | **Ao trocar de cliente** | **Alt+número**. A árvore, a busca e o calendário passam a mostrar só aquela empresa. |
 | **No meio de outra coisa** | **Ctrl+Alt+L**, escreva e escolha o horário. Dez segundos e você volta ao que estava fazendo. |
-| **Numa reunião** | Anote as tarefas como `- [ ] ...` na própria nota. Elas aparecem no card daquele cliente na tela Hoje. |
-| **No fim do dia** | Escreva na nota do dia onde parou em cada cliente. É o que mais ajuda a retomar depois. |
+| **Numa reunião** | Anote as tarefas como `- [ ] ...` na própria nota. Elas aparecem no card daquele cliente na tela Hoje. Usa o Granola? A ata chega sozinha na pasta do cliente, com os próximos passos como tarefas. |
+| **No fim do dia** | Escreva na nota do dia onde parou em cada cliente, ou na nota **Onde parei** de cada issue. É o que mais ajuda a retomar depois. |
 
 ### 3. Modelos para copiar
 
@@ -214,6 +222,7 @@ Notas/
 
 - **Não guarde senhas, tokens nem chaves nas notas.** São arquivos de texto puro, que vão junto em qualquer backup ou sincronização. Use um gerenciador de senhas e anote só *onde* está o acesso.
 - **Confira o contrato antes de sincronizar a pasta numa nuvem.** Muitos clientes têm cláusula de confidencialidade. O app em si não manda nada para fora do seu computador.
+- **As integrações guardam uma cópia local.** As atas do Granola viram notas, e a lista de issues e PRs fica em `.morrow/issues.json`, dentro da pasta de notas. Se a pasta vai para alguma nuvem, isso vai junto. Os logins ficam fora dela, criptografados pelo Windows.
 
 <br>
 
@@ -295,7 +304,9 @@ Sim. É código aberto sob a licença MIT: pode usar, modificar e distribuir. N�
 <details>
 <summary><b>Meus dados vão para algum servidor?</b></summary>
 
-Não. O app só lê e escreve arquivos na pasta que você escolheu, e não manda nada para fora. Se quiser as notas em outro computador, sincronize a pasta com o serviço que preferir (OneDrive, Google Drive, Syncthing, Git).
+As suas notas, não. O app só lê e escreve arquivos na pasta que você escolheu, e não existe servidor do Morrow. Se quiser as notas em outro computador, sincronize a pasta com o serviço que preferir (OneDrive, Google Drive, Syncthing, Git).
+
+A única conversa com a internet é com as integrações que você mesmo conectar (Granola, Jira, Linear, GitHub): o Morrow busca nelas as suas reuniões, issues e PRs, direto do seu computador, e nunca envia as suas notas para elas.
 </details>
 
 <details>
