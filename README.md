@@ -1,94 +1,301 @@
+<div align="center">
+
+<img src="build/icon.png" width="88" alt="Ícone do Notas">
+
 # Notas
 
-Bloco de notas de Markdown para Windows. Gratuito, de código aberto, sem conta, sem nuvem e sem assinatura: suas notas são arquivos `.md` comuns numa pasta do seu computador.
+### Suas notas, tarefas e lembretes de cada cliente num lugar só.
 
-*A simple, free and open source Markdown notes app for Windows. Your notes are plain `.md` files in a folder you choose. The interface is in Portuguese (pt-BR).*
+Bloco de notas em Markdown para Windows, com calendário, lembretes que aparecem na hora certa e uma tela que mostra o seu dia separado por empresa.<br>
+**Grátis, código aberto, sem conta e sem nuvem.**
 
-![Notas, editor e leitura lado a lado](docs/screenshot.png)
+[![Última versão](https://img.shields.io/github/v/release/lucasfbb/notas-md?label=vers%C3%A3o&color=5b5bd6)](https://github.com/lucasfbb/notas-md/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/lucasfbb/notas-md/total?label=downloads&color=30a46c)](https://github.com/lucasfbb/notas-md/releases)
+[![Licença MIT](https://img.shields.io/github/license/lucasfbb/notas-md?label=licen%C3%A7a&color=f76b15)](LICENSE)
+![Windows 10 e 11](https://img.shields.io/badge/Windows-10%20e%2011-0090ff)
 
-## Baixar
+<a href="https://github.com/lucasfbb/notas-md/releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20Baixar%20para%20Windows-gr%C3%A1tis-5b5bd6?style=for-the-badge" alt="Baixar para Windows" height="44"></a>
 
-Pegue o instalador mais recente em [**Releases**](https://github.com/lucasfbb/notas-md/releases/latest) (`Notas-Setup-x.y.z.exe`).
+[Recursos](#o-que-ele-faz) · [Para devs PJ](#para-devs-pj-com-vários-clientes) · [Perguntas frequentes](#perguntas-frequentes) · [Compilar](#compilar-a-partir-do-código)
 
-O instalador ainda não tem assinatura digital, então o Windows mostra "O Windows protegeu o computador". Clique em **Mais informações → Executar assim mesmo**. Se preferir, compile você mesmo (veja abaixo).
+<br>
 
-## O que faz
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/hoje-escuro.png">
+  <img src="docs/hoje.png" alt="Tela Hoje: atrasados, lembretes do dia e tarefas abertas separados por cliente" width="100%">
+</picture>
 
-- **Suas notas, seus arquivos.** Escolha qualquer pasta. Tudo é `.md` puro, que abre em qualquer outro editor, Git ou serviço de sincronização (OneDrive, Dropbox, Syncthing).
-- **Salva sozinho** enquanto você escreve e mantém o tipo de quebra de linha do arquivo (CRLF ou LF).
-- **Três modos:** Editar (Markdown com cor), Lado a lado (com rolagem sincronizada) e Ler.
-- **Listas de tarefas clicáveis:** no modo Ler, clique em `- [ ]` para marcar.
-- **Ctrl+P** abre uma nota pelo nome (ou cria, se não existir). **Ctrl+Shift+F** busca texto em todas as notas e abre direto na linha.
-- **Imagens:** cole (Ctrl+V) ou arraste e elas vão para uma pasta `anexos/` ao lado da nota.
-- **Compatível com Obsidian:** links `[[Nota]]`, `[[Nota|apelido]]` e `![[imagem.png]]`. Dá para abrir um cofre do Obsidian direto.
-- **Organização:** criar, renomear, duplicar, arrastar entre pastas e mandar para a Lixeira pela barra lateral.
-- Blocos de código com cor, tabelas, citações, tema claro, escuro ou igual ao Windows, corretor ortográfico em português.
-- Percebe quando outro programa muda a nota e recarrega.
-- Abre arquivos `.md` pelo "Abrir com" do Windows.
+<sub><i>A tela Hoje, que abre sozinha de manhã. Clientes fictícios.</i></sub>
 
-## Áreas: uma por empresa, uma pessoal
+</div>
 
-Para quem trabalha para mais de uma empresa (ou separa trabalho e vida pessoal):
+<br>
 
-- Cada **área** é uma pasta principal com nome e cor, criada pelo **+** da barra à esquerda. Uma pasta que já existe também vira área, pelo botão direito → "Transformar em área".
-- Clicar numa área (ou **Alt+1**, **Alt+2**…; **Alt+0** mostra todas) filtra a árvore, a busca, o calendário e a tela Hoje. Cada área lembra a última nota aberta nela.
-- Notas, tarefas e lembretes novos vão para a área escolhida. O contador vermelho mostra o que vence hoje ou está atrasado em cada uma.
-- A lista de áreas fica em `.notas/areas.json`, dentro da própria pasta de notas, e vai junto se você sincronizar a pasta.
+## Por que mais um app de notas?
 
-## Hoje
+Porque quem atende várias empresas ao mesmo tempo perde coisas no meio do caminho: a tarefa combinada numa call, o "depois eu vejo isso", o dia de emitir a nota fiscal. Os apps de notas guardam tudo, mas não te lembram de nada. Os apps de tarefas lembram, mas ficam longe das suas anotações.
 
-A tela **Hoje** (Ctrl+Shift+H) abre sozinha na primeira vez que você usa o app no dia. Ela mostra, separado por área:
+O **Notas** junta as duas coisas, com três ideias:
 
-- lembretes atrasados e de hoje, com caixinha para concluir;
-- **tarefas abertas sem data** (`- [ ] ...`) espalhadas pelas notas, com um botão para dar uma data a cada uma;
-- os próximos dias e as notas que você mexeu recentemente.
+| | |
+| :--- | :--- |
+| 🗂️ **Cada cliente no seu canto** | Uma área por empresa, com cor e atalho próprios. Trocou de cliente, trocou tudo: notas, busca, calendário e pendências. |
+| ⏰ **Ele te avisa** | Escreveu uma tarefa com data em qualquer nota? Vira lembrete, com notificação do Windows na hora marcada. |
+| 📄 **Seus arquivos são seus** | Tudo é `.md` puro numa pasta do seu computador. Abre no VS Code, no Obsidian, no Git. Nada vai para a nuvem. |
 
-**Começar o dia** cria a nota do dia (`Diário/AAAA-MM-DD.md`) já com a lista do dia. Às 08:00, uma notificação de bom dia resume quantas coisas tem em cada área (dá para desligar na engrenagem do calendário).
+<br>
 
-## Lembretes e calendário
+## O que ele faz
 
-Qualquer tarefa com data, em qualquer nota, vira lembrete, e o app avisa com uma notificação do Windows na hora marcada:
+### ☀️ O seu dia numa tela
+
+A tela **Hoje** abre sozinha na primeira vez que você usa o app no dia, com um card por cliente: o que está atrasado, os lembretes de hoje, as tarefas abertas esquecidas nas notas e o que vem nos próximos dias. Às 08:00, uma notificação de bom dia resume tudo ("Atlas Pagamentos: 2 hoje, 1 atrasado").
+
+**Começar o dia** cria a nota do dia já com os lembretes de hoje e os atrasados, pronta para você anotar.
+
+### 🗂️ Um espaço por cliente
+
+Clique numa área na barra da esquerda (ou **Alt+1**, **Alt+2**…) e o app passa a mostrar só aquela empresa: a árvore de pastas, a busca, o calendário e a tela Hoje. Ele ainda reabre a última nota que você estava usando nela, para você retomar de onde parou.
+
+<p align="center"><img src="docs/area.png" alt="Área Atlas Pagamentos selecionada: só as notas e pendências desse cliente" width="100%"></p>
+
+### ⏰ Lembretes que aparecem na hora
+
+**Ctrl+Alt+L de qualquer programa** abre a caixa de lembrete: escreva, escolha "Em 1 hora" ou "Amanhã 09:00" e volte ao que estava fazendo. Na hora marcada chega uma notificação do Windows, que fica na tela até você ver, com **Concluir**, **Adiar 10 min** e **Adiar 1 h**.
+
+Também dá para escrever direto na nota. Qualquer tarefa com data vira lembrete:
+
+```markdown
+- [ ] Mandar o diagrama para o Bruno (@2026-12-02 14:00)
+- [ ] Emitir nota fiscal (@2026-12-05 10:00) 🔁 todo mês
+```
+
+<p align="center"><img src="docs/lembrete.png" alt="Caixa de novo lembrete com atalhos de horário e escolha do cliente" width="100%"></p>
+
+### 📅 Calendário
+
+O mês inteiro com a cor de cada cliente, os atrasados em vermelho e as próximas repetições já desenhadas. Clique num dia para ver a lista, e clique duas vezes para criar um lembrete nele.
+
+<p align="center"><img src="docs/calendario.png" alt="Calendário do mês com os lembretes coloridos por cliente" width="100%"></p>
+
+### ✍️ Um editor que não atrapalha
+
+Markdown com cor enquanto você escreve, e a leitura formatada ao lado, com a rolagem sincronizada. Caixinhas que se marcam com um clique, blocos de código com cor, tabelas, imagens coladas com Ctrl+V e links `[[entre notas]]` no estilo do Obsidian.
+
+<p align="center"><img src="docs/editor.png" alt="Nota de reunião aberta lado a lado: Markdown à esquerda, leitura formatada à direita" width="100%"></p>
+
+### E mais
+
+- **Salva sozinho** enquanto você escreve. Nada de Ctrl+S.
+- **Ctrl+P** abre qualquer nota pelo nome. **Ctrl+Shift+F** busca um texto em todas as notas e abre direto na linha.
+- **Tema claro, escuro** ou igual ao Windows, e corretor ortográfico em português.
+- Fica no **ícone perto do relógio** para continuar avisando com a janela fechada, e pode abrir junto com o Windows.
+- Abre um **cofre do Obsidian** direto, e os `.md` do Windows pelo "Abrir com".
+- Percebe quando outro programa muda uma nota e recarrega na hora.
+
+<br>
+
+## Para devs PJ com vários clientes
+
+O app nasceu deste problema: trabalhar para três empresas ao mesmo tempo, cada uma com o próprio Jira, as próprias reuniões e os próprios ambientes. Este é o jeito de usar que mais funciona.
+
+### 1. Uma área por cliente, mais uma pessoal
+
+Crie uma área para cada empresa pelo **+** da barra à esquerda, e uma área **Pessoal** para a vida fora do trabalho e a parte de PJ: impostos, notas fiscais e contas. Se você já tem uma pasta por cliente, clique nela com o botão direito → **Transformar em área**.
+
+```text
+Notas/
+├── Atlas Pagamentos/        ← área (azul)
+│   ├── Lembretes.md         ← criados pelo Ctrl+Alt+L com essa área escolhida
+│   ├── Diário/2026-12-01.md ← "Começar o dia"
+│   ├── Projetos/
+│   ├── Reuniões/
+│   └── Como rodar o projeto.md
+├── Nimbus Logística/        ← área (laranja)
+├── Vértice Saúde/           ← área (verde)
+└── Pessoal/                 ← área (rosa): nota fiscal, DAS, contas
+```
+
+### 2. A rotina
+
+| Quando | O que fazer |
+| :--- | :--- |
+| **De manhã** | Abra a tela Hoje (ou clique na notificação das 08:00). Veja o que venceu em cada cliente e clique em **Começar o dia**. |
+| **Ao trocar de cliente** | **Alt+número**. A árvore, a busca e o calendário passam a mostrar só aquela empresa. |
+| **No meio de outra coisa** | **Ctrl+Alt+L**, escreva e escolha o horário. Dez segundos e você volta ao que estava fazendo. |
+| **Numa reunião** | Anote as tarefas como `- [ ] ...` na própria nota. Elas aparecem no card daquele cliente na tela Hoje. |
+| **No fim do dia** | Escreva na nota do dia onde parou em cada cliente. É o que mais ajuda a retomar depois. |
+
+### 3. Modelos para copiar
+
+<details>
+<summary><b>Lembretes fixos de PJ</b> (cole no <code>Lembretes.md</code> da área Pessoal)</summary>
+
+```markdown
+- [ ] Emitir nota fiscal da Atlas (@2026-12-05 10:00) 🔁 todo mês
+- [ ] Emitir nota fiscal da Nimbus (@2026-12-05 10:00) 🔁 todo mês
+- [ ] Pagar o DAS (@2026-12-20 09:00) 🔁 todo mês
+- [ ] Mandar relatório de horas (@2026-12-29 17:00) 🔁 todo mês
+- [ ] Renovar o certificado digital (@2027-06-01) 🔁 todo ano
+```
+</details>
+
+<details>
+<summary><b>Nota de reunião</b></summary>
+
+```markdown
+# Planning da sprint
+
+**Quem:** Ana (PO), Bruno, eu
+
+## Decidido
+- A API nova de cobrança sai atrás de uma flag
+
+## Comigo
+- [ ] Estimar a task do webhook
+- [ ] Mandar o diagrama para o Bruno (@2026-12-02 14:00)
+
+## Dúvidas em aberto
+- Quem aprova o deploy em produção?
+```
+</details>
+
+<details>
+<summary><b>Onde parei</b> (para retomar uma task sem reler tudo)</summary>
+
+```markdown
+# Webhook de pagamentos
+
+**Card:** PAY-123 · **Branch:** feature/webhook-retry · **PR:** #45
+
+## Onde parei
+- Retry funcionando em dev; falta o teste de timeout
+
+## Próximo passo
+- [ ] Escrever o teste de timeout
+- [ ] Pedir review
+
+## Contexto que eu vou esquecer
+- O ambiente de dev precisa da VPN ligada
+```
+</details>
+
+### 4. Cuidados com dados de cliente
+
+- **Não guarde senhas, tokens nem chaves nas notas.** São arquivos de texto puro, que vão junto em qualquer backup ou sincronização. Use um gerenciador de senhas e anote só *onde* está o acesso.
+- **Confira o contrato antes de sincronizar a pasta numa nuvem.** Muitos clientes têm cláusula de confidencialidade. O app em si não manda nada para fora do seu computador.
+
+<br>
+
+## Instalar
+
+1. Baixe o `Notas-Setup-x.y.z.exe` na [página de versões](https://github.com/lucasfbb/notas-md/releases/latest).
+2. Abra o instalador. Como ele ainda não tem assinatura digital, o Windows mostra **"O Windows protegeu o computador"**: clique em **Mais informações → Executar assim mesmo**.
+3. Na primeira abertura, escolha a pasta das notas. Pode ser uma nova ("Criar pasta Notas em Documentos") ou uma que você já usa.
+4. Opcional: clique no ícone do Notas perto do relógio com o botão direito e ligue **Abrir junto com o Windows**, para não perder nenhum aviso.
+
+Para atualizar, instale a versão nova por cima. As notas e as configurações continuam onde estão.
+
+<br>
+
+## Guia rápido
+
+<details>
+<summary><b>Atalhos de teclado</b></summary>
+
+| Atalho | O que faz |
+| :--- | :--- |
+| **Ctrl+Alt+L** | Novo lembrete, **de qualquer programa** |
+| Ctrl+Shift+H | Tela Hoje |
+| Ctrl+Shift+C | Calendário |
+| Ctrl+Shift+L | Novo lembrete (dentro do app) |
+| Alt+1…9 / Alt+0 | Trocar de cliente / ver todos |
+| Ctrl+N / Ctrl+Shift+N | Nova nota / nova pasta |
+| Ctrl+P | Abrir nota pelo nome |
+| Ctrl+Shift+F | Buscar em todas as notas |
+| Ctrl+F | Procurar e substituir na nota |
+| Ctrl+E / Ctrl+Shift+E | Alternar leitura / lado a lado |
+| Ctrl+B, Ctrl+I, Ctrl+K | Negrito, itálico, link |
+| Ctrl+\ | Mostrar ou esconder a barra lateral |
+| F2 | Renomear a nota aberta |
+| Ctrl+O | Abrir outra pasta de notas |
+| Ctrl+= / Ctrl+- / Ctrl+0 | Zoom |
+</details>
+
+<details>
+<summary><b>Como escrever um lembrete</b></summary>
+
+Qualquer linha de tarefa com `(@data hora)`, em qualquer nota:
 
 ```markdown
 - [ ] Ligar pro dentista (@2026-12-02 14:30)
 - [ ] Renovar a CNH (@2026-12-07)
-- [ ] Tomar remédio (@2026-12-02 08:00) 🔁 todo dia
+- [ ] Daily do time (@2026-12-02 09:30) 🔁 dias úteis
 ```
 
-- Sem hora, o aviso sai às 09:00. As repetições aceitas são `todo dia`, `dias úteis`, `toda semana`, `todo mês` e `todo ano`.
-- **Ctrl+Alt+L de qualquer programa** abre a caixa de novo lembrete, com atalhos como "Em 15 min" e "Amanhã 09:00". Os lembretes criados por ela vão para `Lembretes.md`.
-- Clique na notificação para **Concluir**, **Adiar 10 min**, **Adiar 1 h** ou abrir a nota.
-- **Calendário** (Ctrl+Shift+C) mostra o mês, os atrasados, as próximas repetições e a "nota do dia" em `Diário/`.
-- Fechar a janela deixa o app no ícone perto do relógio, para continuar avisando. Para iniciar junto com o Windows, use o menu desse ícone ou a engrenagem do calendário.
-- Se o PC estava desligado na hora, o aviso sai quando o app abrir, desde que tenha sido nas últimas 24 horas. Os mais antigos ficam marcados como atrasados.
-- A sintaxe `(@data hora)` é a mesma do plugin [Reminder](https://github.com/uphy/obsidian-reminder) do Obsidian, então os mesmos lembretes funcionam lá, inclusive no celular.
+- Sem hora, o aviso sai às **09:00**.
+- Repetições: `🔁 todo dia`, `🔁 dias úteis`, `🔁 toda semana`, `🔁 todo mês`, `🔁 todo ano`. Depois de avisar, a data da linha avança sozinha para a próxima vez.
+- Marcar a caixinha (`- [x]`) conclui o lembrete.
+- Se o computador estava desligado na hora, o aviso sai quando o app abrir, desde que tenha sido nas últimas 24 horas. Os mais antigos aparecem como atrasados.
+- Tarefas **sem** data (`- [ ] ...`) aparecem na tela Hoje como "tarefas abertas", com um botão para dar uma data.
+</details>
 
-![Modo leitura no tema escuro](docs/screenshot-escuro.png)
+<details>
+<summary><b>Onde fica cada coisa</b></summary>
 
-## Atalhos
+- **Notas, tarefas e lembretes:** nos seus arquivos `.md`, na pasta que você escolheu.
+- **Lembretes criados pelo app:** no `Lembretes.md` da área escolhida.
+- **Notas do dia:** em `Diário/AAAA-MM-DD.md` dentro da área.
+- **Imagens coladas:** numa pasta `anexos/` ao lado da nota.
+- **Lista de áreas:** em `.notas/areas.json`, dentro da pasta de notas, para ir junto se você sincronizar.
+- **Preferências do app** (tema, tamanho da janela, estado dos avisos): em `%APPDATA%\Notas`.
+</details>
 
-| Atalho | Ação |
-| --- | --- |
-| Ctrl+N / Ctrl+Shift+N | Nova nota / nova pasta |
-| Ctrl+O | Abrir outra pasta |
-| Ctrl+P | Abrir nota pelo nome |
-| Ctrl+Shift+F | Buscar em todas as notas |
-| Ctrl+E | Alternar entre editar e ler |
-| Ctrl+Shift+E | Lado a lado |
-| Ctrl+\ | Mostrar ou esconder a barra lateral |
-| Ctrl+Shift+H | Hoje |
-| Alt+1…9 / Alt+0 | Trocar de área / ver todas |
-| Ctrl+Shift+C | Calendário |
-| Ctrl+Shift+L | Novo lembrete |
-| Ctrl+Alt+L | Novo lembrete, de qualquer programa |
-| Ctrl+B, Ctrl+I, Ctrl+K, Ctrl+Shift+X | Negrito, itálico, link, riscado |
-| Ctrl+F | Procurar e substituir na nota |
-| F2 | Renomear a nota aberta |
-| Ctrl+= / Ctrl+- / Ctrl+0 | Zoom |
+<br>
+
+## Perguntas frequentes
+
+<details>
+<summary><b>É grátis mesmo?</b></summary>
+
+Sim. É código aberto sob a licença MIT: pode usar, modificar e distribuir. Não tem conta, anúncio nem versão paga.
+</details>
+
+<details>
+<summary><b>Meus dados vão para algum servidor?</b></summary>
+
+Não. O app só lê e escreve arquivos na pasta que você escolheu, e não manda nada para fora. Se quiser as notas em outro computador, sincronize a pasta com o serviço que preferir (OneDrive, Google Drive, Syncthing, Git).
+</details>
+
+<details>
+<summary><b>Funciona com o meu cofre do Obsidian?</b></summary>
+
+Funciona. Escolha a pasta do cofre na primeira abertura. Links `[[Nota]]`, `[[Nota|apelido]]` e `![[imagem.png]]` são entendidos, e as pastas `.obsidian` e `.trash` ficam escondidas. A sintaxe dos lembretes é a mesma do plugin [Reminder](https://github.com/uphy/obsidian-reminder) do Obsidian, então eles funcionam nos dois.
+</details>
+
+<details>
+<summary><b>Tem versão para celular?</b></summary>
+
+Ainda não. Enquanto isso, dá para sincronizar a pasta de notas e usar o Obsidian no celular com o plugin Reminder: os mesmos lembretes aparecem lá.
+</details>
+
+<details>
+<summary><b>E para Mac ou Linux?</b></summary>
+
+Por enquanto só Windows. O app é feito em Electron, então portar é possível, mas ainda não foi feito nem testado.
+</details>
+
+<details>
+<summary><b>Por que o Windows diz que o app pode ser perigoso?</b></summary>
+
+Porque o instalador não tem assinatura digital, que é paga. O código está todo aqui, e o instalador de cada versão é gerado pelo GitHub Actions a partir dele (veja `.github/workflows/release.yml`). Se preferir, compile você mesmo.
+</details>
+
+<br>
 
 ## Compilar a partir do código
 
-Precisa de [Node.js](https://nodejs.org/) 20 ou mais novo.
+Precisa do [Node.js](https://nodejs.org/) 20 ou mais novo.
 
 ```powershell
 git clone https://github.com/lucasfbb/notas-md.git
@@ -98,24 +305,28 @@ npm start          # roda o app
 npm run dist       # gera o instalador em release/
 ```
 
-## Como o código está organizado
+<details>
+<summary><b>Como o código está organizado</b></summary>
 
 | Arquivo | Papel |
-| --- | --- |
-| `main.js` | Processo principal do Electron: janela, leitura e escrita de arquivos, busca, observação da pasta. |
+| :--- | :--- |
+| `main.js` | Processo principal do Electron: janela, arquivos, busca, áreas, bandeja, notificações e resumo da manhã. |
 | `preload.js` | Ponte entre a janela e o sistema (`contextIsolation` e `sandbox` ligados). |
-| `reminder-core.js` | Lê `(@data hora)` e calcula repetições. Usado pelos dois lados. |
-| `reminders.js` | Índice dos lembretes e relógio que dispara as notificações. |
-| `src/renderer.js` | Interface: editor (CodeMirror 6), árvore, leitura (markdown-it + DOMPurify), paletas. Compilado para `dist/` pelo `build.mjs` (esbuild). |
+| `reminders.js` | Índice de lembretes, tarefas e notas recentes, e o relógio que dispara os avisos. |
+| `reminder-core.js` | Lê `(@data hora)` e as tarefas, calcula repetições. Usado pelos dois lados. |
+| `src/renderer.js` | Interface: editor (CodeMirror 6), árvore, leitura (markdown-it + DOMPurify), Hoje, calendário e áreas. Compilado para `dist/` pelo `build.mjs` (esbuild). |
 | `index.html`, `style.css` | Estrutura e tema (cores em variáveis CSS, claro e escuro). |
 | `scripts/make-icon.js` | Gera `build/icon.png`. |
 
-Teste local sem clicar: `NOTAS_USERDATA=<pasta> NOTAS_SMOKE=<roteiro.json> npx electron .` executa passos `{ "js": "...", "wait": 500, "shot": "print.png" }` na janela e tira prints. Funciona só fora do instalador.
+**Teste sem clicar:** `NOTAS_USERDATA=<pasta> NOTAS_SMOKE=<roteiro.json> npx electron .` abre a janela fora da tela, executa os passos `{ "js": "...", "wait": 500, "shot": "print.png" }` e tira prints. Só funciona fora do instalador. Os prints deste README foram feitos assim.
+</details>
+
+<br>
 
 ## Contribuir
 
-Issues e pull requests são bem-vindos. Para mudanças grandes, abra uma issue antes para conversar.
+Issues e pull requests são bem-vindos. Encontrou um problema ou tem uma ideia? [Abra uma issue](https://github.com/lucasfbb/notas-md/issues). Para mudanças grandes, converse numa issue antes de começar.
 
 ## Licença
 
-[MIT](LICENSE)
+[MIT](LICENSE). Use, modifique e distribua à vontade.
