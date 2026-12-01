@@ -31,62 +31,98 @@ As notas de cada release no GitHub saem daqui.
 ## 0.11.0 · 1 de dezembro de 2026
 
 ### Novidades
-- **Temas:** galeria com miniaturas, prévia ao passar o mouse e 16 paletas oficiais de editores de código (One Dark Pro, Dracula, GitHub, Tokyo Night, Catppuccin, Nord, Gruvbox, Solarized, Monokai, Rosé Pine e Night Owl), além do Morrow claro e escuro.
-- A janela já abre com o fundo do tema escolhido.
+- **Galeria de temas** no ícone de tema do rodapé da barra lateral: uma miniatura de cada tema, prévia no app inteiro ao passar o mouse e escolha com um clique.
+- **16 paletas oficiais de editores de código**, além do Morrow (segue o Windows), Morrow claro e Morrow escuro:
+  - Escuros: One Dark Pro, Dracula, GitHub Dark, Tokyo Night, Catppuccin Mocha, Nord, Gruvbox Dark, Solarized Dark, Monokai, Rosé Pine e Night Owl.
+  - Claros: GitHub Light, Catppuccin Latte, Solarized Light, Rosé Pine Dawn, Gruvbox Light e Nord Light.
+- Cada tema muda fundo, barra lateral, cartões, texto, bordas, destaque, seleção e as cores de sintaxe dos blocos de código. As cores de status (atrasado, aprovado, aviso) e a cor de cada cliente continuam iguais.
+- A janela já abre com o fundo do tema escolhido, sem piscar.
 
 ## 0.10.0 · 1 de dezembro de 2026
 
 ### Novidades
-- **Assistente com o seu plano do ChatGPT** ("Continuar com o ChatGPT"), sem chave de API.
-- Botões **Daily** e **Perguntar** no card de cada cliente; a daily também sai por regras, sem IA.
-- IA liberada área por área, todas desligadas por padrão.
-- **Limite do plano** (janela de 5 horas e semanal) lido pelo Codex instalado, num anel com o logo da OpenAI no rodapé da barra lateral.
-- Seção **Conexões** na barra lateral, com os logos do que está ligado.
+- **Assistente com o seu plano do ChatGPT.** "Continuar com o ChatGPT" usa o login oficial da OpenAI para apps de código aberto: sem chave de API, o consumo sai do seu plano (Plus ou Pro). Na primeira vez, aparece o aviso "Você está usando o seu plano do ChatGPT".
+- **Daily por cliente:** botão no card de cada cliente na tela Hoje. Sai por regras, sem IA ("Ontem, Hoje e Bloqueios" com reuniões, notas, lembretes, issues, PRs e alertas); com o ChatGPT, "Escrever com o ChatGPT" vira texto pronto para falar ou colar.
+- **Perguntar sobre um cliente:** o ChatGPT responde só com as notas, atas e pendências daquela área e lista as notas que foram enviadas.
+- **IA liberada área por área**, todas desligadas por padrão, com aviso de NDA.
+- **Limite do plano pelo Codex:** a janela de 5 horas e a semanal, lidas do Codex instalado pelo modo oficial `codex app-server`, sem tocar nas credenciais dele.
+- **Assistente fixo no rodapé da barra lateral**, com um anel de uso em volta do logo da OpenAI (verde, amarelo a partir de 70% e vermelho a partir de 90%) e o tempo até renovar.
+- **Seção "Conexões"** na barra lateral: Reuniões, Issues e PRs e Produção mostram os logos do que está ligado e um contador do que pede ação, no lugar do "conectar" repetido.
+- Escolha do modelo do ChatGPT no Assistente.
 
 ### Correções
 - O tempo para renovar podia aparecer como "1 h 60 min".
-- O nome do cliente quebrava em duas linhas no card da tela Hoje.
+- O nome do cliente quebrava em duas linhas no card da tela Hoje por causa dos botões novos.
+- As notas usadas numa pergunta anterior continuavam aparecendo depois de um erro.
 
 ## 0.9.0 · 1 de dezembro de 2026
 
 ### Novidades
-- **Alertas de produção** do Sentry e do Datadog por cliente, no topo do card da tela Hoje.
-- Alerta novo vira notificação do Windows (o Morrow confere a cada 5 minutos).
-- Filtro por conta com a busca de cada ferramenta e escolha da região do Datadog.
+- **Alertas de produção por cliente**, no item "Produção" da barra lateral, com o Sentry e o Datadog pelos conectores oficiais e login no site deles.
+- **Datadog:** escolha da região da conta (US1, US3, US5, EU, AP1, AP2); monitores em alerta ou aviso, sem os silenciados, e incidentes em andamento.
+- **Sentry:** escolha da organização quando a conta enxerga mais de uma; erros sem resolver atribuídos a você e os novos das últimas 24 horas.
+- **Filtro por conta** com a busca da própria ferramenta (por exemplo, `team:pagamentos` no Datadog ou `project:api` no Sentry).
+- Seção **Produção** no topo do card de cada cliente na tela Hoje.
+- **Alerta novo vira notificação do Windows**; os alertas são conferidos a cada 5 minutos, e clicar na notificação abre o alerta.
 
 ## 0.8.0 · 1 de dezembro de 2026
 
 ### Novidades
-- **Pull requests do GitHub** por cliente, com login por código: "pede o seu review", "CI falhou", "pediram mudanças", "aprovado".
-- O PR aparece na linha da issue que ele resolve.
+- **Pull requests do GitHub por cliente**, no item "Issues e PRs", com login por código (como o `gh auth login`): o Morrow mostra e copia o código, você cola no github.com e autoriza.
+- Na tela Hoje, a seção **Pull requests** traz primeiro o que pede ação: "pede o seu review", "CI falhou", "pediram mudanças", "conflito" e "aprovado".
+- **O PR aparece na linha da issue** que ele resolve, pela chave no branch ou no título (por exemplo, `feat/TSF-123-...`).
+- Uma conexão por área; quem usa uma conta do GitHub para mais de um cliente marca as organizações de cada área (o Morrow já sugere pelo nome).
+- Aviso quando uma organização com SSO ainda não liberou o app.
 
 ## 0.7.0 · 1 de dezembro de 2026
 
 ### Novidades
-- **Reuniões do Granola** viram notas na pasta do cliente certo.
-- **Issues do Jira e do Linear** por cliente, com várias contas e nota "Onde parei".
+- **Reuniões do Granola** pelo conector oficial, com login no site do Granola: cada reunião vira uma nota em `Reuniões/` da área certa, com o resumo, e os próximos passos viram tarefas na tela Hoje.
+- O Morrow **descobre o cliente** pelo domínio do e-mail dos participantes, pela pasta da reunião no Granola ou pelo nome do cliente no título. O que ele não reconhece vai para **"Reuniões a classificar"**, e ao mover a nota para a pasta certa ele aprende o cliente.
+- **Issues do Jira e do Linear** por cliente, no item "Issues e PRs", com várias contas (por exemplo, dois Jiras de empresas diferentes): issues atribuídas a você na tela Hoje, atrasadas primeiro, e prazos no calendário e no resumo da manhã.
+- Nota **"Onde parei"** por issue, em `Cliente/Issues/`.
+- Conta da Atlassian com mais de um site: o Morrow pergunta qual site é de qual área.
+- Só leitura: o Morrow nunca muda nada no Granola, no Jira ou no Linear.
 
 ## 0.5.0 · 1 de dezembro de 2026
 
 ### Novidades
-- Imagem (emblema) por área, como o logo da empresa.
+- **Imagem (emblema) por área**, como o logo da empresa: escolher, arrastar, trocar ou tirar na caixa da área.
+- O emblema aparece na barra de áreas, no cabeçalho, na árvore de pastas e nos cards da tela Hoje.
+- As imagens são reduzidas a 256 px e guardadas em `.morrow/icons` dentro da pasta de notas; imagens sem uso são apagadas.
 
 ## 0.4.0 · 1 de dezembro de 2026
 
 ### Novidades
-- O app passou a se chamar **Morrow**.
+- **O app passou a se chamar Morrow**: "Organização do presente e planejamento do amanhã", com foco em dev PJ com vários clientes. Nome, título da janela, bandeja e notificações mudaram.
+- Na primeira abertura, o Morrow traz as configurações e o estado dos lembretes da versão antiga (Notas).
+- As áreas passam a ser guardadas em `.morrow/areas.json`; a pasta antiga `.notas/` continua sendo lida.
+- README novo, com prints das telas.
 
 ## 0.3.0 · 1 de dezembro de 2026
 
 ### Novidades
-- Áreas por empresa e a tela **Hoje**.
+- **Áreas por empresa:** pastas principais com nome e cor, numa barra lateral para alternar (Alt+1 a Alt+9). A árvore, a busca, o calendário e a tela Hoje passam a mostrar só a área escolhida.
+- **Tela Hoje:** atrasados, lembretes do dia, tarefas abertas sem data, próximos dias e notas recentes, separados por área.
+- **Começar o dia:** cria a nota do dia já com o resumo.
+- **Resumo da manhã** por notificação às 08:00.
+- Links `[[ ]]` com nomes repetidos preferem a nota da mesma área.
 
 ## 0.2.0 · 1 de dezembro de 2026
 
 ### Novidades
-- Calendário e lembretes com notificação do Windows.
+- **Lembretes:** qualquer tarefa com data, como `- [ ] Pagar a luz (@2026-12-05 10:00)`, vira lembrete. É a mesma sintaxe do plugin Reminder do Obsidian.
+- **Repetição** com 🔁: todo dia, dias úteis, toda semana, todo mês e todo ano.
+- **Notificação do Windows** na hora marcada, com "Concluir" e "Adiar".
+- **Calendário** com os atrasados, as repetições e a nota do dia.
+- Ícone na bandeja, atalho global **Ctrl+Alt+L** para criar lembrete de qualquer programa e opção de abrir com o Windows.
+- Etiquetas de lembrete no editor e na leitura.
 
 ## 0.1.0 · 30 de novembro de 2026
 
 ### Novidades
-- Primeira versão: bloco de notas de Markdown para Windows.
+- Primeira versão, ainda com o nome **Notas**: bloco de notas de Markdown para Windows, com as notas em arquivos `.md` numa pasta sua.
+- Editor (CodeMirror 6) e modo leitura, árvore de pastas e busca em todas as notas.
+- Links do Obsidian (`[[Nota]]` e `![[imagem.png]]`) e imagens coladas direto na nota.
+- Tema claro e escuro.
+- Instalador gerado pelo GitHub Actions a cada versão.
