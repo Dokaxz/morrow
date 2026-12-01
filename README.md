@@ -26,6 +26,24 @@ O instalador ainda não tem assinatura digital, então o Windows mostra "O Windo
 - Percebe quando outro programa muda a nota e recarrega.
 - Abre arquivos `.md` pelo "Abrir com" do Windows.
 
+## Lembretes e calendário
+
+Qualquer tarefa com data, em qualquer nota, vira lembrete, e o app avisa com uma notificação do Windows na hora marcada:
+
+```markdown
+- [ ] Ligar pro dentista (@2026-12-02 14:30)
+- [ ] Renovar a CNH (@2026-12-07)
+- [ ] Tomar remédio (@2026-12-02 08:00) 🔁 todo dia
+```
+
+- Sem hora, o aviso sai às 09:00. As repetições aceitas são `todo dia`, `dias úteis`, `toda semana`, `todo mês` e `todo ano`.
+- **Ctrl+Alt+L de qualquer programa** abre a caixa de novo lembrete, com atalhos como "Em 15 min" e "Amanhã 09:00". Os lembretes criados por ela vão para `Lembretes.md`.
+- Clique na notificação para **Concluir**, **Adiar 10 min**, **Adiar 1 h** ou abrir a nota.
+- **Calendário** (Ctrl+Shift+C) mostra o mês, os atrasados, as próximas repetições e a "nota do dia" em `Diário/`.
+- Fechar a janela deixa o app no ícone perto do relógio, para continuar avisando. Para iniciar junto com o Windows, use o menu desse ícone ou a engrenagem do calendário.
+- Se o PC estava desligado na hora, o aviso sai quando o app abrir, desde que tenha sido nas últimas 24 horas. Os mais antigos ficam marcados como atrasados.
+- A sintaxe `(@data hora)` é a mesma do plugin [Reminder](https://github.com/uphy/obsidian-reminder) do Obsidian, então os mesmos lembretes funcionam lá, inclusive no celular.
+
 ![Modo leitura no tema escuro](docs/screenshot-escuro.png)
 
 ## Atalhos
@@ -39,6 +57,9 @@ O instalador ainda não tem assinatura digital, então o Windows mostra "O Windo
 | Ctrl+E | Alternar entre editar e ler |
 | Ctrl+Shift+E | Lado a lado |
 | Ctrl+\ | Mostrar ou esconder a barra lateral |
+| Ctrl+Shift+C | Calendário |
+| Ctrl+Shift+L | Novo lembrete |
+| Ctrl+Alt+L | Novo lembrete, de qualquer programa |
 | Ctrl+B, Ctrl+I, Ctrl+K, Ctrl+Shift+X | Negrito, itálico, link, riscado |
 | Ctrl+F | Procurar e substituir na nota |
 | F2 | Renomear a nota aberta |
@@ -62,6 +83,8 @@ npm run dist       # gera o instalador em release/
 | --- | --- |
 | `main.js` | Processo principal do Electron: janela, leitura e escrita de arquivos, busca, observação da pasta. |
 | `preload.js` | Ponte entre a janela e o sistema (`contextIsolation` e `sandbox` ligados). |
+| `reminder-core.js` | Lê `(@data hora)` e calcula repetições. Usado pelos dois lados. |
+| `reminders.js` | Índice dos lembretes e relógio que dispara as notificações. |
 | `src/renderer.js` | Interface: editor (CodeMirror 6), árvore, leitura (markdown-it + DOMPurify), paletas. Compilado para `dist/` pelo `build.mjs` (esbuild). |
 | `index.html`, `style.css` | Estrutura e tema (cores em variáveis CSS, claro e escuro). |
 | `scripts/make-icon.js` | Gera `build/icon.png`. |

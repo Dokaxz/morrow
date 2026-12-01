@@ -1,11 +1,23 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, nativeTheme, screen, session } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, nativeTheme, screen, session, Notification, Tray, nativeImage, globalShortcut } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
+const { Reminders } = require('./reminders');
+const { recurLabel } = require('./reminder-core');
 
 if (!app.isPackaged && process.env.NOTAS_USERDATA) app.setPath('userData', process.env.NOTAS_USERDATA);
-app.setAppUserModelId('local.notas.md');
+// Instalado, o atalho do menu Iniciar usa este id e as notificações aparecem com o nome do app.
+app.setAppUserModelId(app.isPackaged ? 'local.notas.md' : process.execPath);
+
+const SMOKE = !app.isPackaged && !!process.env.NOTAS_SMOKE;
+const startHidden = process.argv.includes('--hidden');
+const ICON = path.join(__dirname, 'build', 'icon.png');
+const QUICK_KEY = 'CommandOrControl+Alt+L';
+let tray = null;
+let quitting = false;
+let reminders = null;
+const liveNotes = new Set();
 
 const NOTE_EXT = new Set(['.md', '.markdown', '.mdx', '.txt']);
 const IGNORED = new Set(['node_modules', '.git', '.obsidian', '.trash']);
@@ -110,6 +122,14 @@ function setRoot(p) {
   config.recentRoots = [root, ...(config.recentRoots || []).filter(r => r.toLowerCase() !== root.toLowerCase())].slice(0, 8);
   saveConfig();
   startWatch();
+  rescanReminders();
+}
+
+async function rescanReminders() {
+  if (!reminders || !root) return;
+  const current = root;
+  const files = await collectFiles(root, [], true);
+  if (current === root) await reminders.scanAll(files);
 }
 
 function startWatch() {
@@ -130,6 +150,10 @@ function startWatch() {
         pending.clear();
         structural = false;
         if (win && !win.isDestroyed()) win.webContents.send('fs:changed', files, s);
+        if (reminders) {
+          if (s) rescanReminders();
+          else reminders.scanFiles(files.filter(f => NOTE_EXT.has(path.extname(f).toLowerCase())));
+        }
       }, 200);
     });
     watcher.on('error', () => {});
@@ -177,6 +201,15 @@ Tudo aqui é arquivo \`.md\` comum, nesta pasta. Dá para abrir em qualquer outr
 - [ ] Clique numa caixinha no modo leitura para marcar
 - Cole uma imagem (Ctrl+V) e ela vai para a pasta \`anexos\`
 - Links do jeito do Obsidian também: [[Bem-vindo]]
+
+## Lembretes
+
+Qualquer tarefa com data vira lembrete, e o app avisa com uma notificação do Windows:
+
+- [ ] Exemplo de lembrete (@2030-01-01 09:00)
+- [ ] Exemplo que se repete (@2030-01-01 08:00) 🔁 todo dia
+
+Mais fácil: Ctrl+Shift+L aqui dentro, ou **Ctrl+Alt+L de qualquer programa**. O calendário fica em Ctrl+Shift+C.
 
 \`\`\`js
 console.log('bloco de código com cor');
@@ -368,6 +401,47 @@ ipcMain.handle('config:set', (e, key, value) => {
   saveConfig();
 });
 
+// ---------- edição de linhas (lembretes) ----------
+async function editLineOnDisk(file, line, expected, newText) {
+  const text = await fsp.readFile(file, 'utf8');
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const lines = text.split(/\r?\n/);
+  const i = lines[line] === expected ? line : lines.indexOf(expected);
+  if (i < 0) return false;
+  if (newText == null) lines.splice(i, 1); else lines[i] = newText;
+  await fsp.writeFile(file, lines.join(eol), 'utf8');
+  if (reminders) await reminders.scanFile(file);
+  return true;
+}
+
+ipcMain.handle('file:editLine', (e, p, line, expected, newText) => editLineOnDisk(guard(p), line, expected, newText));
+
+ipcMain.handle('file:appendLine', async (e, p, text, header) => {
+  const file = guard(p);
+  let cur;
+  try { cur = await fsp.readFile(file, 'utf8'); } catch { cur = header || ''; }
+  const eol = cur.includes('\r\n') ? '\r\n' : '\n';
+  if (cur && !/\n$/.test(cur)) cur += eol;
+  await fsp.writeFile(file, cur + text + eol, 'utf8');
+  if (reminders) await reminders.scanFile(file);
+  return file;
+});
+
+ipcMain.handle('reminders:list', () => (reminders ? reminders.list().map(it => ({ ...it, snoozed: reminders.snoozedUntil(it.key) })) : []));
+ipcMain.handle('reminders:snooze', (e, key, minutes) => reminders.snooze(key, minutes));
+ipcMain.handle('reminders:dismiss', (e, key) => reminders.dismiss(key));
+ipcMain.handle('settings:get', () => ({
+  packaged: app.isPackaged,
+  openAtLogin: loginEnabled(),
+  closeToTray: config.closeToTray !== false,
+  quickKey: QUICK_KEY.replace('CommandOrControl', 'Ctrl'),
+}));
+ipcMain.handle('settings:set', (e, key, value) => {
+  if (key === 'openAtLogin') setLogin(!!value);
+  if (key === 'closeToTray') { config.closeToTray = !!value; saveConfig(); }
+  updateTrayMenu();
+});
+
 ipcMain.handle('dialog:confirm', async (e, message, detail, okLabel) => {
   const r = await dialog.showMessageBox(win, {
     type: 'question', message, detail: detail || '', buttons: [okLabel || 'OK', 'Cancelar'], defaultId: 0, cancelId: 1, noLink: true,
@@ -407,13 +481,32 @@ function createWindow() {
     },
   });
   if (config.maximized) win.maximize();
-  win.once('ready-to-show', () => { if (!process.env.NOTAS_SMOKE) win.show(); });
+  win.once('ready-to-show', () => {
+    if (SMOKE) { win.setPosition(-4000, 0); win.showInactive(); } // teste: janela real, fora da tela
+    else if (!startHidden) win.show();
+  });
   win.loadFile(path.join(__dirname, 'index.html'));
 
-  win.on('close', () => {
-    config.maximized = win.isMaximized();
-    if (!win.isMaximized() && !win.isMinimized()) config.bounds = win.getBounds();
+  // Fechar a janela só esconde: o app fica na bandeja para avisar dos lembretes.
+  win.on('close', e => {
+    if (win.isVisible()) {
+      config.maximized = win.isMaximized();
+      if (!win.isMaximized() && !win.isMinimized()) config.bounds = win.getBounds();
+    }
     saveConfigNow();
+    if (!quitting && config.closeToTray !== false && tray) {
+      e.preventDefault();
+      win.hide();
+      if (!config.trayHintShown && Notification.isSupported()) {
+        new Notification({
+          title: 'O Notas continua aberto',
+          body: 'Ele fica no ícone perto do relógio para avisar dos lembretes. Para fechar de vez, clique nele com o botão direito e escolha Sair.',
+          icon: ICON,
+        }).show();
+        config.trayHintShown = true;
+        saveConfig();
+      }
+    }
   });
   win.on('closed', () => { win = null; });
 
@@ -440,7 +533,94 @@ function createWindow() {
     if (t.length) Menu.buildFromTemplate(t).popup({ window: win });
   });
 
-  if (!app.isPackaged && process.env.NOTAS_SMOKE) runSmoke(wc);
+  if (SMOKE) runSmoke(wc);
+}
+
+function showWindow() {
+  if (!win || win.isDestroyed()) createWindow();
+  if (win.isMinimized()) win.restore();
+  if (!SMOKE) win.show();
+  win.focus();
+}
+
+function command(name, payload) {
+  showWindow();
+  const send = () => win.webContents.send('cmd', name, payload);
+  if (win.webContents.isLoading()) win.webContents.once('did-finish-load', () => setTimeout(send, 300)); else send();
+}
+
+// ---------- lembretes: aviso, bandeja, iniciar com o Windows ----------
+function describeWhen(it) {
+  const d = new Date(it.at);
+  const today = new Date();
+  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+  const hhmm = it.time || '09:00';
+  if (d.toDateString() === today.toDateString()) return `Hoje, ${hhmm}`;
+  if (d.toDateString() === tomorrow.toDateString()) return `Amanhã, ${hhmm}`;
+  return `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}, ${hhmm}`;
+}
+
+function fireReminder(it, snoozed) {
+  console.log('[lembrete] disparou:', it.title);
+  if (win && !win.isDestroyed()) {
+    win.webContents.send('reminders:fired', it);
+    if (!win.isFocused()) win.flashFrame(true);
+  }
+  if (!Notification.isSupported()) return;
+  const note = path.basename(it.file, path.extname(it.file));
+  const n = new Notification({
+    title: `${snoozed ? '⏰ ' : ''}${it.title}`,
+    body: `${describeWhen(it)}${it.recur ? ' · ' + recurLabel(it.recur) : ''} · ${note}\nClique para concluir ou adiar.`,
+    icon: ICON,
+    timeoutType: SMOKE ? 'default' : 'never',
+  });
+  liveNotes.add(n);
+  n.on('show', () => console.log('[lembrete] notificação exibida:', it.title));
+  n.on('failed', (e, err) => console.log('[lembrete] notificação falhou:', err));
+  n.on('click', () => { command('reminder-alert', it); liveNotes.delete(n); });
+  n.on('close', () => liveNotes.delete(n));
+  n.show();
+}
+
+function advanceReminder(it, raw) {
+  if (win && !win.isDestroyed() && !win.webContents.isLoading()) win.webContents.send('reminders:advance', it, raw);
+  else editLineOnDisk(it.file, it.line, it.raw, raw).catch(() => {});
+}
+
+const loginEnabled = () => app.isPackaged && app.getLoginItemSettings({ args: ['--hidden'] }).openAtLogin;
+function setLogin(v) {
+  if (!app.isPackaged) return;
+  app.setLoginItemSettings({ openAtLogin: v, args: ['--hidden'] });
+}
+
+function trayImage() {
+  const big = nativeImage.createFromPath(ICON);
+  const img = nativeImage.createEmpty();
+  for (const [scale, size] of [[1, 16], [1.25, 20], [1.5, 24], [2, 32]]) {
+    img.addRepresentation({ scaleFactor: scale, buffer: big.resize({ width: size, height: size, quality: 'best' }).toPNG() });
+  }
+  return img;
+}
+
+function updateTrayMenu() {
+  if (!tray) return;
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Abrir o Notas', click: showWindow },
+    { label: `Novo lembrete…  (${QUICK_KEY.replace('CommandOrControl', 'Ctrl')})`, click: () => command('new-reminder') },
+    { label: 'Calendário', click: () => command('calendar') },
+    { type: 'separator' },
+    { label: 'Abrir junto com o Windows', type: 'checkbox', checked: loginEnabled(), enabled: app.isPackaged, click: mi => { setLogin(mi.checked); updateTrayMenu(); } },
+    { label: 'Fechar a janela deixa na bandeja', type: 'checkbox', checked: config.closeToTray !== false, click: mi => { config.closeToTray = mi.checked; saveConfig(); } },
+    { type: 'separator' },
+    { label: 'Sair', click: () => { quitting = true; app.quit(); } },
+  ]));
+}
+
+function createTray() {
+  tray = new Tray(trayImage());
+  tray.setToolTip('Notas');
+  tray.on('click', showWindow);
+  updateTrayMenu();
 }
 
 // Roteiro de teste local: NOTAS_SMOKE=arquivo.json com [{ js, wait, shot }]
@@ -461,6 +641,9 @@ function runSmoke(wc) {
         }
         if (s.wait) await new Promise(r => setTimeout(r, s.wait));
         if (s.shot) {
+          // janela oculta não redesenha sozinha: força um quadro novo antes do print
+          wc.invalidate();
+          await new Promise(r => setTimeout(r, 250));
           const img = await wc.capturePage();
           fs.writeFileSync(s.shot, img.toPNG());
           console.log('[smoke] shot', s.shot);
@@ -475,16 +658,26 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', (e, argv) => {
-    if (!win) return;
-    if (win.isMinimized()) win.restore();
-    win.focus();
+    if (argv.includes('--hidden')) return;
+    showWindow();
     const f = fileFromArgv(argv);
     if (f) openOutside(f);
   });
 
   app.whenReady().then(() => {
     loadConfig();
+    reminders = new Reminders({
+      statePath: path.join(app.getPath('userData'), 'lembretes-estado.json'),
+      onFire: fireReminder,
+      onAdvance: advanceReminder,
+      onChange: () => { if (win && !win.isDestroyed()) win.webContents.send('reminders:changed'); },
+    });
+    reminders.start();
     if (config.root && fs.existsSync(config.root)) setRoot(config.root);
+    createTray();
+    if (!SMOKE) {
+      try { globalShortcut.register(QUICK_KEY, () => command('new-reminder')); } catch { /* atalho ocupado */ }
+    }
     try { session.defaultSession.setSpellCheckerLanguages(['pt-BR', 'en-US']); } catch { /* idioma indisponível */ }
     Menu.setApplicationMenu(Menu.buildFromTemplate([{
       label: 'Exibir',
@@ -500,6 +693,9 @@ if (!app.requestSingleInstanceLock()) {
     }]));
     createWindow();
   });
+
+  app.on('before-quit', () => { quitting = true; });
+  app.on('will-quit', () => { globalShortcut.unregisterAll(); if (reminders) reminders.stop(); });
 
   app.on('window-all-closed', () => {
     if (watcher) try { watcher.close(); } catch {}

@@ -1,0 +1,114 @@
+'use strict';
+// Índice dos lembretes da pasta de notas e o relógio que dispara os avisos.
+const fs = require('fs');
+const fsp = fs.promises;
+const { parseText, nextOccurrence, withDate, ymd } = require('./reminder-core');
+
+const DAY = 24 * 3600 * 1000;
+
+class Reminders {
+  constructor({ statePath, onFire, onAdvance, onChange }) {
+    this.statePath = statePath;
+    this.onFire = onFire;
+    this.onAdvance = onAdvance;
+    this.onChange = onChange;
+    this.byFile = new Map();
+    this.advancing = new Set();
+    this.timer = null;
+    this.state = { fired: {}, snooze: {} };
+    try { Object.assign(this.state, JSON.parse(fs.readFileSync(statePath, 'utf8'))); } catch { /* primeiro uso */ }
+  }
+
+  start() {
+    clearInterval(this.timer);
+    this.timer = setInterval(() => this.tick(), 15000);
+  }
+
+  stop() { clearInterval(this.timer); }
+
+  list() {
+    const out = [];
+    for (const items of this.byFile.values()) out.push(...items);
+    return out.sort((a, b) => a.at - b.at);
+  }
+
+  async scanAll(files) {
+    this.byFile.clear();
+    this.advancing.clear();
+    for (const f of files) await this.scanFile(f, false);
+    this.onChange();
+    this.tick();
+  }
+
+  async scanFiles(files) {
+    for (const f of files) await this.scanFile(f, false);
+    this.onChange();
+    this.tick();
+  }
+
+  async scanFile(file, notify = true) {
+    const k = file.toLowerCase();
+    let text;
+    try { text = await fsp.readFile(file, 'utf8'); } catch { text = null; }
+    for (const key of [...this.advancing]) if (key.startsWith(k + '|')) this.advancing.delete(key);
+    const items = text == null ? [] : parseText(text, file);
+    if (items.length) this.byFile.set(k, items); else this.byFile.delete(k);
+    if (notify) { this.onChange(); this.tick(); }
+  }
+
+  snooze(key, minutes) {
+    this.state.snooze[key] = Date.now() + minutes * 60000;
+    this.save();
+    this.onChange();
+    return this.state.snooze[key];
+  }
+
+  dismiss(key) {
+    this.state.fired[key] = Date.now();
+    delete this.state.snooze[key];
+    this.save();
+  }
+
+  snoozedUntil(key) {
+    const s = this.state.snooze[key];
+    return s && s > Date.now() ? s : null;
+  }
+
+  tick() {
+    const now = Date.now();
+    let changed = false;
+    for (const it of this.list()) {
+      if (it.done) continue;
+      const snooze = this.state.snooze[it.key];
+      const due = snooze || it.at;
+      const fired = this.state.fired[it.key];
+      if (due <= now && !(fired && (!snooze || fired >= snooze))) {
+        // Avisos perdidos há mais de um dia (PC desligado) não aparecem, só ficam como atrasados.
+        if (now - due < DAY) this.onFire(it, !!snooze);
+        this.state.fired[it.key] = now;
+        changed = true;
+      }
+      // Repetição: depois de avisar, a data da linha anda para a próxima ocorrência.
+      const snoozeActive = this.state.snooze[it.key] && this.state.snooze[it.key] > now;
+      if (it.recur && it.at <= now && this.state.fired[it.key] && !snoozeActive && !this.advancing.has(it.key)) {
+        const next = nextOccurrence(it.date, it.time, it.recur, now);
+        const raw = withDate(it.raw, ymd(next));
+        if (raw !== it.raw) {
+          this.advancing.add(it.key);
+          this.onAdvance(it, raw);
+        }
+      }
+    }
+    if (changed) this.save();
+  }
+
+  save() {
+    const limit = Date.now() - 40 * DAY;
+    for (const bag of [this.state.fired, this.state.snooze]) {
+      for (const [k, v] of Object.entries(bag)) if (v < limit) delete bag[k];
+    }
+    try { fs.writeFileSync(this.statePath, JSON.stringify(this.state)); } catch (e) { console.error('reminders state', e); }
+  }
+}
+
+module.exports = { Reminders };

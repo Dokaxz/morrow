@@ -1,4 +1,4 @@
-import { EditorView, keymap, drawSelection, dropCursor, placeholder, ViewPlugin, Decoration } from '@codemirror/view';
+import { EditorView, keymap, drawSelection, dropCursor, placeholder, ViewPlugin, Decoration, MatchDecorator } from '@codemirror/view';
 import { EditorState, EditorSelection, Annotation, Transaction, RangeSetBuilder } from '@codemirror/state';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { search, searchKeymap, highlightSelectionMatches } from '@codemirror/search';
@@ -9,6 +9,7 @@ import { tags as t } from '@lezer/highlight';
 import MarkdownIt from 'markdown-it';
 import DOMPurify from 'dompurify';
 import hljs from 'highlight.js/lib/common';
+import core from '../reminder-core.js';
 
 const api = window.notas;
 const $ = sel => document.querySelector(sel);
@@ -129,6 +130,40 @@ md.core.ruler.after('inline', 'task_lists', state => {
   }
 });
 
+// (@2026-12-02 14:30) vira uma etiqueta de lembrete na leitura
+const REM_RE = /\(@(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?\)/g;
+md.core.ruler.after('task_lists', 'reminder_pills', state => {
+  for (const tok of state.tokens) {
+    if (tok.type !== 'inline' || !tok.children) continue;
+    const kids = [];
+    for (const ch of tok.children) {
+      if (ch.type !== 'text' || ch.content.indexOf('(@') < 0) { kids.push(ch); continue; }
+      let last = 0;
+      let m;
+      REM_RE.lastIndex = 0;
+      while ((m = REM_RE.exec(ch.content))) {
+        if (m.index > last) {
+          const t0 = new state.Token('text', '', 0);
+          t0.content = ch.content.slice(last, m.index);
+          kids.push(t0);
+        }
+        const time = m[4] ? `${core.pad(+m[4])}:${m[5]}` : null;
+        const at = new Date(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 9, m[4] ? +m[5] : 0).getTime();
+        const pill = new state.Token('html_inline', '', 0);
+        pill.content = `<span class="rem-pill${at < Date.now() ? ' past' : ''}">⏰ ${esc(whenText(at, time))}</span>`;
+        kids.push(pill);
+        last = m.index + m[0].length;
+      }
+      if (last < ch.content.length) {
+        const t1 = new state.Token('text', '', 0);
+        t1.content = ch.content.slice(last);
+        kids.push(t1);
+      }
+    }
+    tok.children = kids;
+  }
+});
+
 // linha de origem em cada bloco, para sincronizar a rolagem
 md.core.ruler.push('source_lines', state => {
   for (const tok of state.tokens) {
@@ -180,6 +215,7 @@ const theme = EditorView.theme({
   '.cm-textfield': { border: '1px solid var(--border)', borderRadius: '5px', background: 'var(--panel)', color: 'var(--text)', padding: '3px 6px' },
   '.cm-button': { backgroundImage: 'none', background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: '5px', color: 'var(--text)' },
   '.cm-placeholder': { color: 'var(--faint)' },
+  '.cm-reminder': { color: 'var(--accent)', backgroundColor: 'var(--active)', borderRadius: '4px', padding: '1px 3px', fontSize: '.9em' },
   '.cm-line.cm-codeline': { fontFamily: 'var(--mono)', fontSize: '.86em', lineHeight: '1.6', backgroundColor: 'var(--code-bg)', padding: '0 14px' },
   '.cm-line.cm-codeline-first': { borderRadius: '8px 8px 0 0', paddingTop: '4px' },
   '.cm-line.cm-codeline-last': { borderRadius: '0 0 8px 8px', paddingBottom: '4px' },
@@ -215,6 +251,16 @@ const codeBlocks = ViewPlugin.fromClass(class {
   update(u) {
     if (u.docChanged || u.viewportChanged || syntaxTree(u.startState) !== syntaxTree(u.state)) this.decorations = codeBlockDecos(u.view);
   }
+}, { decorations: p => p.decorations });
+
+// (@data hora) 🔁 ... aparece como etiqueta no editor
+const reminderMatcher = new MatchDecorator({
+  regexp: /\(@\d{4}-\d{2}-\d{2}(?:[ T]\d{1,2}:\d{2})?\)(?:\s*🔁[^\n(]*)?/gu,
+  decoration: Decoration.mark({ class: 'cm-reminder' }),
+});
+const reminderMarks = ViewPlugin.fromClass(class {
+  constructor(v) { this.decorations = reminderMatcher.createDeco(v); }
+  update(u) { this.decorations = reminderMatcher.updateDeco(u, this.decorations); }
 }, { decorations: p => p.decorations });
 
 function wrapWith(mark) {
@@ -296,6 +342,7 @@ const extensions = [
   markdown({ base: markdownLanguage, codeLanguages: languages }),
   syntaxHighlighting(highlight),
   codeBlocks,
+  reminderMarks,
   EditorView.lineWrapping,
   theme,
   placeholder('Comece a escrever…'),
@@ -419,6 +466,7 @@ function rememberView() {
 
 async function openFile(p, opts = {}) {
   if (!p) return;
+  if (S.view === 'calendar') setView('notes');
   if (samePath(p, S.file)) {
     if (opts.line != null) gotoLine(opts.line, opts.query);
     return;
@@ -498,6 +546,12 @@ function gotoLine(line0, query) {
 }
 
 function updateTitle() {
+  if (S.view === 'calendar') {
+    $('#crumb').textContent = '';
+    $('#title').textContent = 'Calendário';
+    document.title = 'Calendário — Notas';
+    return;
+  }
   if (!S.file) {
     $('#crumb').textContent = '';
     $('#title').textContent = '';
@@ -1271,6 +1325,413 @@ function askText(title, label, value) {
   });
 }
 
+// ---------------------------------------------------------------- lembretes e calendário
+const DAY = 24 * 3600 * 1000;
+const REMINDERS_FILE = 'Lembretes.md';
+const RECUR_ORDER = ['daily', 'weekdays', 'weekly', 'monthly', 'yearly'];
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const noteName = p => stripExt(basename(p));
+
+S.reminders = [];
+S.view = 'notes';
+S.cal = { month: new Date(new Date().getFullYear(), new Date().getMonth(), 1), selected: core.ymd(new Date()), rows: [] };
+
+function whenText(at, time) {
+  const d = new Date(at);
+  const today = dayStart(new Date()).getTime();
+  const day = dayStart(d).getTime();
+  const diff = Math.round((day - today) / DAY);
+  const t = time || null;
+  let label;
+  if (diff === 0) label = 'hoje';
+  else if (diff === 1) label = 'amanhã';
+  else if (diff === -1) label = 'ontem';
+  else if (diff > 1 && diff < 7) label = d.toLocaleDateString('pt-BR', { weekday: 'long' });
+  else label = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+  return t ? `${label}, ${t}` : label;
+}
+
+async function loadReminders() {
+  try { S.reminders = await api.reminders(); } catch { S.reminders = []; }
+  updateCalBadge();
+  if (S.view === 'calendar') renderCalendar();
+}
+
+function updateCalBadge() {
+  const end = dayStart(new Date()).getTime() + DAY;
+  const n = S.reminders.filter(r => !r.done && r.at < end).length;
+  const b = $('#btn-calendar');
+  b.classList.toggle('badge', n > 0);
+  b.dataset.count = n > 9 ? '9+' : String(n);
+  b.title = n ? `Calendário (${n} para hoje ou atrasado) · Ctrl+Shift+C` : 'Calendário (Ctrl+Shift+C)';
+}
+
+// lembretes do intervalo, incluindo as próximas repetições (que ainda não estão escritas no arquivo)
+function occurrences(from, to) {
+  const out = [];
+  for (const r of S.reminders) {
+    if (r.at >= from && r.at < to) out.push({ ...r, virtual: false });
+    if (!r.recur || r.done) continue;
+    let d = core.nextOccurrence(r.date, r.time, r.recur, Math.max(r.at, from - 1));
+    for (let guard = 0; d.getTime() < to && guard < 400; guard++) {
+      if (d.getTime() >= from && d.getTime() !== r.at) out.push({ ...r, at: d.getTime(), date: core.ymd(d), virtual: true });
+      d = core.nextOccurrence(core.ymd(d), r.time, r.recur, d.getTime());
+    }
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+
+function setView(v) {
+  S.view = v;
+  document.body.classList.toggle('view-calendar', v === 'calendar');
+  if (v === 'calendar') { save(); renderCalendar(); }
+  else if (S.file && S.mode !== 'read') requestAnimationFrame(() => view.focus());
+  updateTitle();
+}
+
+const icoEdit = svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/>', 15);
+const icoTrash = svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', 15);
+
+function reminderRow(o, i) {
+  const late = !o.done && o.at < Date.now();
+  const meta = [
+    whenText(o.at, o.time || (o.virtual ? null : '09:00')),
+    o.recur ? '🔁 ' + core.recurLabel(o.recur) : '',
+    o.snoozed ? 'adiado até ' + core.hm(new Date(o.snoozed)) : '',
+  ].filter(Boolean).join(' · ');
+  return `<div class="rem${o.done ? ' done' : ''}${late ? ' late' : ''}" data-idx="${i}">
+    ${o.virtual ? '<span class="rep" title="Próxima repetição">🔁</span>' : `<input type="checkbox" title="${o.done ? 'Reabrir' : 'Concluir'}"${o.done ? ' checked' : ''}>`}
+    <div class="rem-body">
+      <div class="rem-title">${esc(o.title)}</div>
+      <div class="rem-meta">${esc(meta)} · <a data-act="open" title="Abrir a nota">${esc(noteName(o.file))}</a></div>
+    </div>
+    <button class="icon-btn" data-act="edit" title="Editar">${icoEdit}</button>
+    <button class="icon-btn" data-act="del" title="Apagar">${icoTrash}</button>
+  </div>`;
+}
+
+function renderCalendar() {
+  const el = $('#calendar');
+  const m = S.cal.month;
+  const start = new Date(m.getFullYear(), m.getMonth(), 1 - m.getDay());
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 42);
+  const occ = occurrences(start.getTime(), end.getTime());
+  const by = new Map();
+  for (const o of occ) {
+    const k = core.ymd(new Date(o.at));
+    if (!by.has(k)) by.set(k, []);
+    by.get(k).push(o);
+  }
+  const now = Date.now();
+  const today = core.ymd(new Date());
+  let cells = '';
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    const k = core.ymd(d);
+    const list = by.get(k) || [];
+    const cls = ['cell', d.getMonth() !== m.getMonth() && 'out', k === today && 'today', k === S.cal.selected && 'sel', (d.getDay() === 0 || d.getDay() === 6) && 'weekend'].filter(Boolean).join(' ');
+    const chips = list.slice(0, 3).map(o =>
+      `<div class="chip${o.done ? ' done' : ''}${!o.done && o.at < now ? ' late' : ''}${o.virtual ? ' virtual' : ''}">${o.time ? `<b>${o.time}</b> ` : ''}${esc(o.title)}</div>`).join('');
+    cells += `<div class="${cls}" data-day="${k}"><span class="num">${d.getDate()}</span>${chips}${list.length > 3 ? `<div class="more">+${list.length - 3}</div>` : ''}</div>`;
+  }
+
+  const sel = parseYmd(S.cal.selected);
+  const dayList = occurrences(sel.getTime(), sel.getTime() + DAY);
+  const overdue = S.cal.selected === today
+    ? S.reminders.filter(r => !r.done && !r.recur && r.at < dayStart(new Date()).getTime()).map(r => ({ ...r, virtual: false }))
+    : [];
+  S.cal.rows = [...overdue, ...dayList];
+  const title = cap(sel.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }));
+  const monthTitle = cap(m.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }));
+
+  el.innerHTML = `
+    <div class="cal-main">
+      <header class="cal-head">
+        <button class="icon-btn" data-nav="-1" title="Mês anterior">${svg('<path d="m15 6-6 6 6 6"/>')}</button>
+        <h2>${monthTitle}</h2>
+        <button class="icon-btn" data-nav="1" title="Próximo mês">${svg('<path d="m9 6 6 6-6 6"/>')}</button>
+        <button class="btn small" data-act="today">Hoje</button>
+        <span class="grow"></span>
+        <button class="icon-btn" data-act="settings" title="Opções dos lembretes">${svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>')}</button>
+        <button class="btn primary small" data-act="new">+ Lembrete <kbd>Ctrl Shift L</kbd></button>
+      </header>
+      <div class="cal-grid">
+        ${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(w => `<div class="wd">${w}</div>`).join('')}
+        ${cells}
+      </div>
+    </div>
+    <aside class="cal-day">
+      <h3>${esc(title)}</h3>
+      <div class="day-actions">
+        <button class="btn small" data-act="new-day">+ Lembrete neste dia</button>
+        <button class="btn small" data-act="daily-note">Nota do dia</button>
+      </div>
+      ${overdue.length ? `<div class="sec late">Atrasados</div>${overdue.map((o, i) => reminderRow(o, i)).join('')}` : ''}
+      ${overdue.length && dayList.length ? '<div class="sec">Hoje</div>' : ''}
+      ${dayList.map((o, i) => reminderRow(o, i + overdue.length)).join('') || '<p class="none">Nada marcado para este dia.<br>Clique duas vezes num dia para criar um lembrete.</p>'}
+      <p class="tip">Dica: qualquer tarefa com data numa nota vira lembrete, assim: <code>- [ ] Pagar a luz (@${esc(S.cal.selected)} 10:00)</code></p>
+    </aside>`;
+}
+
+const cal = $('#calendar');
+cal.addEventListener('click', async e => {
+  const nav = e.target.closest('[data-nav]');
+  if (nav) {
+    S.cal.month = new Date(S.cal.month.getFullYear(), S.cal.month.getMonth() + +nav.dataset.nav, 1);
+    renderCalendar();
+    return;
+  }
+  const act = e.target.closest('[data-act]');
+  const row = e.target.closest('.rem');
+  const item = row ? S.cal.rows[+row.dataset.idx] : null;
+  if (e.target.matches('.rem input[type=checkbox]') && item) { e.preventDefault(); toggleReminderDone(item); return; }
+  if (act) {
+    const a = act.dataset.act;
+    if (a === 'today') {
+      const n = new Date();
+      S.cal.month = new Date(n.getFullYear(), n.getMonth(), 1);
+      S.cal.selected = core.ymd(n);
+      renderCalendar();
+    } else if (a === 'new') reminderDialog({ date: S.cal.selected });
+    else if (a === 'new-day') reminderDialog({ date: S.cal.selected });
+    else if (a === 'daily-note') openDailyNote(S.cal.selected);
+    else if (a === 'settings') reminderSettings();
+    else if (a === 'open' && item) { await openFile(item.file, { line: item.line }); setView('notes'); }
+    else if (a === 'edit' && item) reminderDialog({ edit: item });
+    else if (a === 'del' && item) deleteReminder(item);
+    return;
+  }
+  const cell = e.target.closest('.cell');
+  if (cell) {
+    S.cal.selected = cell.dataset.day;
+    const d = parseYmd(cell.dataset.day);
+    if (d.getMonth() !== S.cal.month.getMonth()) S.cal.month = new Date(d.getFullYear(), d.getMonth(), 1);
+    renderCalendar();
+  }
+});
+cal.addEventListener('dblclick', e => {
+  const cell = e.target.closest('.cell');
+  if (cell) reminderDialog({ date: cell.dataset.day });
+});
+
+// ---- edição das linhas (pelo editor se a nota estiver aberta, para não brigar com o salvamento)
+async function editLine(file, line, expected, newText) {
+  if (samePath(file, S.file)) {
+    const doc = view.state.doc;
+    let n = line < doc.lines && doc.line(line + 1).text === expected ? line : -1;
+    if (n < 0) for (let i = 1; i <= doc.lines; i++) if (doc.line(i).text === expected) { n = i - 1; break; }
+    if (n < 0) return false;
+    const ln = doc.line(n + 1);
+    if (newText == null) {
+      const last = n + 1 === doc.lines;
+      view.dispatch({ changes: { from: last && n > 0 ? ln.from - 1 : ln.from, to: last ? ln.to : ln.to + 1 } });
+    } else {
+      view.dispatch({ changes: { from: ln.from, to: ln.to, insert: newText } });
+    }
+    await save();
+    return true;
+  }
+  try { return await api.editLine(file, line, expected, newText); } catch (err) { toast(errMsg(err)); return false; }
+}
+
+async function appendLine(file, text, header) {
+  if (samePath(file, S.file)) {
+    const doc = view.state.doc;
+    const lastText = doc.line(doc.lines).text;
+    const insert = (lastText === '' ? '' : '\n') + text + '\n';
+    view.dispatch({ changes: { from: doc.length, insert } });
+    await save();
+    return file;
+  }
+  return api.appendLine(file, text, header);
+}
+
+async function toggleReminderDone(it) {
+  const raw = it.raw.replace(/\[( |x|X)\]/, it.done ? '[ ]' : '[x]');
+  if (await editLine(it.file, it.line, it.raw, raw)) {
+    if (!it.done) api.dismiss(it.key);
+    toast(it.done ? 'Lembrete reaberto' : 'Lembrete concluído');
+  }
+  loadReminders();
+}
+
+async function deleteReminder(it) {
+  const ok = await api.confirm(`Apagar o lembrete “${it.title}”?`, `A linha sai da nota ${noteName(it.file)}.`, 'Apagar');
+  if (!ok) return;
+  if (await editLine(it.file, it.line, it.raw, null)) toast('Lembrete apagado');
+  loadReminders();
+}
+
+async function openDailyNote(day) {
+  if (!S.root) return;
+  const existing = flatFiles().find(f => stripExt(basename(f)) === day);
+  if (existing) { await openFile(existing); setView('notes'); return; }
+  try {
+    let dir = (S.tree.find(n => n.type === 'dir' && n.name.toLowerCase() === 'diário') || {}).path;
+    if (!dir) dir = await api.createDir(S.root, 'Diário');
+    const long = cap(parseYmd(day).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+    const p = await api.createFile(dir, day, `# ${long}\n\n`);
+    await refreshTree();
+    await openFile(p, { cursorEnd: true });
+    setView('notes');
+  } catch (err) { toast(errMsg(err)); }
+}
+
+async function reminderSettings() {
+  const s = await api.getSettings();
+  const a = await api.contextMenu([
+    { id: 'login', label: `${s.openAtLogin ? '✓ ' : '    '}Abrir junto com o Windows (para não perder avisos)`, enabled: s.packaged },
+    { id: 'tray', label: `${s.closeToTray ? '✓ ' : '    '}Fechar a janela deixa o app no ícone perto do relógio` },
+    '-',
+    { id: 'x', label: `Atalho de qualquer programa: ${s.quickKey}`, enabled: false },
+  ]);
+  if (a === 'login') await api.setSetting('openAtLogin', !s.openAtLogin);
+  if (a === 'tray') await api.setSetting('closeToTray', !s.closeToTray);
+  if (a === 'login' || a === 'tray') toast('Pronto');
+}
+
+// ---- caixa de novo lembrete
+function roundUp(date, minutes) {
+  const d = new Date(date);
+  d.setSeconds(0, 0);
+  const r = d.getMinutes() % minutes;
+  if (r) d.setMinutes(d.getMinutes() + (minutes - r));
+  return d;
+}
+const QUICK = [
+  { label: 'Em 15 min', at: () => roundUp(Date.now() + 15 * 60000, 1) },
+  { label: 'Em 1 hora', at: () => roundUp(Date.now() + 60 * 60000, 5) },
+  { label: 'Hoje 18:00', at: () => { const d = new Date(); d.setHours(18, 0, 0, 0); if (d < new Date()) d.setDate(d.getDate() + 1); return d; } },
+  { label: 'Amanhã 09:00', at: () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d; } },
+  { label: 'Segunda 09:00', at: () => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); d.setHours(9, 0, 0, 0); return d; } },
+];
+
+function reminderDialog({ edit = null, date = null, text = '' } = {}) {
+  if (!S.root) { showWelcome(true); toast('Escolha uma pasta de notas primeiro.'); return; }
+  let when;
+  if (edit) when = { date: edit.date, time: edit.time || '09:00' };
+  else if (date && date !== core.ymd(new Date())) when = { date, time: '09:00' };
+  else { const d = roundUp(Date.now() + 60 * 60000, 5); when = { date: core.ymd(d), time: core.hm(d) }; }
+
+  const box = document.createElement('div');
+  box.className = 'dialog rem-dialog';
+  box.innerHTML = `<h2>${edit ? 'Editar lembrete' : 'Novo lembrete'}</h2>
+    <input class="rem-text" placeholder="O que lembrar? Ex.: Ligar pro dentista" spellcheck="true">
+    <div class="quick">${QUICK.map((q, i) => `<button class="chip-btn" data-q="${i}">${q.label}</button>`).join('')}</div>
+    <div class="fields">
+      <label>Dia<input type="date" class="rem-date"></label>
+      <label>Hora<input type="time" class="rem-time"></label>
+      <label>Repetir<select class="rem-recur"><option value="">Não repete</option>${RECUR_ORDER.map(id => `<option value="${id}">${cap(core.recurLabel(id))}</option>`).join('')}</select></label>
+    </div>
+    <p class="where">${edit ? `Na nota <b>${esc(noteName(edit.file))}</b>.` : `Fica salvo em <b>${REMINDERS_FILE}</b>, como uma tarefa com data.`}</p>
+    <div class="actions"><button class="btn" data-a="no">Cancelar</button><button class="btn primary" data-a="ok">Salvar</button></div>`;
+  const $t = box.querySelector('.rem-text');
+  const $d = box.querySelector('.rem-date');
+  const $h = box.querySelector('.rem-time');
+  const $r = box.querySelector('.rem-recur');
+  $t.value = edit ? edit.title : text;
+  $d.value = when.date;
+  $h.value = when.time;
+  $r.value = edit && edit.recur ? edit.recur : '';
+  const close = overlay(box);
+
+  box.querySelector('.quick').addEventListener('click', e => {
+    const b = e.target.closest('[data-q]');
+    if (!b) return;
+    const d = QUICK[+b.dataset.q].at();
+    $d.value = core.ymd(d);
+    $h.value = core.hm(d);
+    for (const x of box.querySelectorAll('.chip-btn')) x.classList.toggle('on', x === b);
+  });
+
+  const ok = async () => {
+    const txt = $t.value.trim();
+    if (!txt) { $t.focus(); return; }
+    if (!$d.value) { $d.focus(); return; }
+    let line = core.buildLine({ text: txt, date: $d.value, time: $h.value || null, recur: $r.value || null, done: edit ? edit.done : false });
+    try {
+      if (edit) {
+        const prefix = /^(\s*(?:[-*+]|\d+[.)])\s+)/.exec(edit.raw);
+        if (prefix) line = prefix[1] + line.slice(2);
+        if (!(await editLine(edit.file, edit.line, edit.raw, line))) { toast('Não achei a linha desse lembrete. A nota mudou?'); return; }
+      } else {
+        await appendLine(S.root.replace(/[\\/]+$/, '') + '\\' + REMINDERS_FILE, line, '# Lembretes\n\n');
+        if (!S.tree.some(n => n.type === 'file' && n.name.toLowerCase() === REMINDERS_FILE.toLowerCase())) refreshTree();
+      }
+      close();
+      const [y, mo, d] = $d.value.split('-').map(Number);
+      const [hh, mi] = ($h.value || '09:00').split(':').map(Number);
+      toast(`Lembrete marcado para ${whenText(new Date(y, mo - 1, d, hh, mi).getTime(), $h.value || '09:00')}`);
+      S.cal.selected = $d.value;
+      loadReminders();
+    } catch (err) { toast(errMsg(err)); }
+  };
+  box.querySelector('[data-a=ok]').onclick = ok;
+  box.querySelector('[data-a=no]').onclick = () => close();
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.tagName !== 'SELECT') { e.preventDefault(); ok(); }
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+  });
+  $t.focus();
+  $t.select();
+}
+
+// ---- aviso que aparece ao clicar na notificação
+function reminderAlert(it) {
+  const box = document.createElement('div');
+  box.className = 'dialog rem-alert';
+  box.innerHTML = `<div class="alert-icon">⏰</div><h2></h2>
+    <p class="alert-meta"></p>
+    <div class="actions">
+      <button class="btn" data-a="open">Abrir nota</button>
+      <span class="grow"></span>
+      <button class="btn" data-a="s10">Adiar 10 min</button>
+      <button class="btn" data-a="s60">Adiar 1 h</button>
+      <button class="btn primary" data-a="done">${it.recur ? 'Ok' : 'Concluir'}</button>
+    </div>`;
+  box.querySelector('h2').textContent = it.title;
+  box.querySelector('.alert-meta').textContent = `${cap(whenText(it.at, it.time || '09:00'))}${it.recur ? ' · 🔁 ' + core.recurLabel(it.recur) : ''} · ${noteName(it.file)}`;
+  const close = overlay(box);
+  const snooze = async min => {
+    close();
+    const until = await api.snooze(it.key, min);
+    toast(`Vou lembrar de novo às ${core.hm(new Date(until))}`);
+    loadReminders();
+  };
+  box.addEventListener('click', async e => {
+    const a = e.target.closest('[data-a]');
+    if (!a) return;
+    const act = a.dataset.a;
+    if (act === 's10') snooze(10);
+    else if (act === 's60') snooze(60);
+    else if (act === 'open') { close(); await openFile(it.file, { line: it.line }); setView('notes'); }
+    else if (act === 'done') {
+      close();
+      api.dismiss(it.key);
+      if (!it.recur) {
+        const cur = S.reminders.find(r => r.key === it.key) || it;
+        if (!cur.done) await toggleReminderDone(cur);
+      }
+    }
+  });
+  box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); close(); } });
+  box.querySelector('[data-a=done]').focus();
+}
+
+api.onRemindersChanged(() => loadReminders());
+api.onReminderFired(it => {
+  loadReminders();
+  if (document.hasFocus() && $('#overlay').classList.contains('hidden')) reminderAlert(it);
+});
+api.onReminderAdvance((it, raw) => editLine(it.file, it.line, it.raw, raw).then(() => loadReminders()));
+api.onCommand((name, payload) => {
+  if (name === 'new-reminder') reminderDialog({});
+  else if (name === 'calendar') setView('calendar');
+  else if (name === 'reminder-alert' && payload) reminderAlert(payload);
+});
+
 // ---------------------------------------------------------------- tema, barra lateral, atalhos
 const THEMES = ['system', 'light', 'dark'];
 function applyTheme(th) {
@@ -1327,6 +1788,9 @@ document.addEventListener('keydown', e => {
   else if (mod && (e.key === '\\' || e.code === 'Backslash' || e.code === 'IntlBackslash')) toggleSidebar();
   else if (mod && !e.shiftKey && k === 's') save();
   else if (mod && !e.shiftKey && k === 'w') { if (S.file) save().then(closeFile); }
+  else if (mod && e.shiftKey && k === 'c') { if (S.root) setView(S.view === 'calendar' ? 'notes' : 'calendar'); }
+  else if (mod && e.shiftKey && k === 'l') reminderDialog({ date: S.view === 'calendar' ? S.cal.selected : null });
+  else if (e.key === 'Escape' && S.view === 'calendar' && S.file) setView('notes');
   else if (e.key === 'F2' && S.file) renamePath(S.file, false);
   else handled = false;
   if (handled) { e.preventDefault(); e.stopPropagation(); }
@@ -1352,6 +1816,8 @@ $('#btn-new-note').innerHTML = I.newNote;
 $('#btn-new-folder').innerHTML = I.newFolder;
 $('#btn-find .ico').innerHTML = I.search;
 $('#btn-search').innerHTML = I.textSearch;
+$('#btn-calendar').innerHTML = svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>');
+$('#btn-calendar').onclick = () => { if (S.root) setView(S.view === 'calendar' ? 'notes' : 'calendar'); };
 $('#btn-sidebar').innerHTML = I.sidebar;
 
 // arquivos soltos na janela
@@ -1386,9 +1852,12 @@ async function init() {
   if (S.config.sidebarHidden) document.body.classList.add('no-sidebar');
   setMode(S.config.mode || 'edit', false);
   applyPayload(data);
+  loadReminders();
+  // vira o dia sem reabrir o app: atualiza "hoje" e os atrasados
+  setInterval(() => { updateCalBadge(); if (S.view === 'calendar' && $('#overlay').classList.contains('hidden')) renderCalendar(); }, 60000);
 }
 
 init();
 
 // para os testes locais
-window.__notas = { S, view, openFile, setMode, toggleTask, newNote, quickOpen, searchAll, refreshTree, getContent };
+window.__notas = { S, view, openFile, setMode, setView, toggleTask, newNote, quickOpen, searchAll, refreshTree, getContent, reminderDialog, reminderAlert, loadReminders };

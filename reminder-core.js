@@ -1,0 +1,103 @@
+'use strict';
+// Lembretes são tarefas com data dentro das notas, no formato do plugin Reminder do Obsidian:
+//   - [ ] Ligar pro dentista (@2026-12-02 14:30)
+//   - [ ] Tomar remédio (@2026-12-02 08:00) 🔁 todo dia
+// Sem hora, o aviso sai às 09:00. Usado pelo processo principal e pela interface.
+
+const LINE_RE = /^(\s*(?:[-*+]|\d+[.)])\s+\[( |x|X)\]\s+)(.*?)\(@(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?\)(.*)$/;
+const RECUR_RE = /🔁\s*([^\n(]*)/u;
+const DEFAULT_HOUR = 9;
+
+const RECURS = [
+  { id: 'weekdays', label: 'dias úteis', re: /dias? [úu]te(is|l)/i },
+  { id: 'daily', label: 'todo dia', re: /todos? (os )?dias?|diári/i },
+  { id: 'weekly', label: 'toda semana', re: /toda semana|semanal/i },
+  { id: 'monthly', label: 'todo mês', re: /todo m[êe]s|mensal/i },
+  { id: 'yearly', label: 'todo ano', re: /todo ano|anual/i },
+];
+
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const recurLabel = id => (RECURS.find(r => r.id === id) || {}).label || '';
+
+function cleanTitle(s) {
+  return s
+    .replace(/\[\[([^\]|]+)\|?([^\]]*)\]\]/g, (_, a, b) => b || a)
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[*_`~]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function parseLine(raw, file, line) {
+  if (!raw || raw.indexOf('(@') < 0) return null;
+  const m = LINE_RE.exec(raw);
+  if (!m) return null;
+  const [, , mark, before, y, mo, d, hh, mm, after] = m;
+  const hasTime = hh != null;
+  const at = new Date(+y, +mo - 1, +d, hasTime ? +hh : DEFAULT_HOUR, hasTime ? +mm : 0);
+  if (isNaN(at.getTime()) || at.getMonth() !== +mo - 1) return null;
+  let rest = `${before} ${after}`;
+  let recur = null;
+  const rm = RECUR_RE.exec(rest);
+  if (rm) {
+    const r = RECURS.find(x => x.re.test(rm[1]));
+    if (r) recur = r.id;
+    rest = rest.replace(RECUR_RE, '');
+  }
+  const title = cleanTitle(rest) || '(sem título)';
+  const date = `${y}-${mo}-${d}`;
+  const time = hasTime ? `${pad(+hh)}:${mm}` : null;
+  return {
+    file, line, raw, title, date, time,
+    at: at.getTime(),
+    done: mark !== ' ',
+    recur,
+    key: `${String(file).toLowerCase()}|${title}|${date} ${time || ''}`,
+  };
+}
+
+function parseText(text, file) {
+  const out = [];
+  if (text.indexOf('(@') < 0) return out;
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const it = parseLine(lines[i], file, i);
+    if (it) out.push(it);
+  }
+  return out;
+}
+
+function addMonths(dt, n, day0) {
+  const t = new Date(dt.getFullYear(), dt.getMonth() + n, 1, dt.getHours(), dt.getMinutes());
+  const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+  t.setDate(Math.min(day0, last));
+  return t;
+}
+
+// Primeira ocorrência depois de `after` (ms), partindo da data da linha.
+function nextOccurrence(date, time, recur, after) {
+  const [y, m, d] = date.split('-').map(Number);
+  const [hh, mm] = (time || `${DEFAULT_HOUR}:00`).split(':').map(Number);
+  let dt = new Date(y, m - 1, d, hh, mm);
+  let guard = 0;
+  while (dt.getTime() <= after && guard++ < 20000) {
+    if (recur === 'daily') dt.setDate(dt.getDate() + 1);
+    else if (recur === 'weekdays') { do dt.setDate(dt.getDate() + 1); while (dt.getDay() === 0 || dt.getDay() === 6); }
+    else if (recur === 'weekly') dt.setDate(dt.getDate() + 7);
+    else if (recur === 'monthly') dt = addMonths(dt, 1, d);
+    else if (recur === 'yearly') dt = addMonths(dt, 12, d);
+    else break;
+  }
+  return dt;
+}
+
+const withDate = (raw, date) => raw.replace(/\(@\d{4}-\d{2}-\d{2}/, `(@${date}`);
+
+function buildLine({ text, date, time, recur, done }) {
+  const clean = String(text).replace(/[\r\n]+/g, ' ').replace(/\(@[^)]*\)/g, '').replace(/🔁.*$/u, '').replace(/\s+/g, ' ').trim() || 'Lembrete';
+  return `- [${done ? 'x' : ' '}] ${clean} (@${date}${time ? ' ' + time : ''})${recur ? ' 🔁 ' + recurLabel(recur) : ''}`;
+}
+
+module.exports = { parseLine, parseText, nextOccurrence, withDate, buildLine, recurLabel, RECURS, ymd, hm, pad };
