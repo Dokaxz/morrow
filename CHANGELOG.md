@@ -3,6 +3,11 @@
 Cada versão tem duas partes: **Novidades** (o que entrou) e **Correções** (bugs consertados).
 As notas de cada release no GitHub saem daqui.
 
+## 0.12.1 · 1 de dezembro de 2026
+
+### Novidades
+- Versão para testar a atualização automática: quem está na 0.12.0 deve ver "Atualizar para 0.12.1" no rodapé da barra lateral. O app em si não mudou.
+
 ## 0.12.0 · 1 de dezembro de 2026
 
 ### Novidades
