@@ -175,12 +175,57 @@ ipcMain.handle('areas:set', async (e, list) => {
     const folder = cleanName(a.folder || name);
     if (out.some(x => x.folder.toLowerCase() === folder.toLowerCase())) continue;
     await fsp.mkdir(path.join(root, folder), { recursive: true });
-    out.push({ name, folder, color: AREA_COLORS.includes(a.color) ? a.color : AREA_COLORS[out.length % AREA_COLORS.length] });
+    const item = { name, folder, color: AREA_COLORS.includes(a.color) ? a.color : AREA_COLORS[out.length % AREA_COLORS.length] };
+    if (validIcon(a.image)) item.image = a.image;
+    out.push(item);
   }
   await fsp.mkdir(path.dirname(areasPath()), { recursive: true });
   await fsp.writeFile(areasPath(), JSON.stringify({ areas: out }, null, 2), 'utf8');
   areas = out;
+  // apaga emblemas que nenhuma área usa mais
+  try {
+    const used = new Set(out.map(x => x.image).filter(Boolean).map(p => path.basename(p).toLowerCase()));
+    for (const f of await fsp.readdir(iconsDir())) if (!used.has(f.toLowerCase())) await fsp.unlink(path.join(iconsDir(), f)).catch(() => {});
+  } catch { /* sem pasta de emblemas */ }
   return areas;
+});
+
+// ---------- emblema da área (logo da empresa) ----------
+// Copiado para <pasta de notas>/.morrow/icons/, reduzido para no máximo 256 px.
+const ICON_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.ico', '.bmp']);
+const iconsDir = () => path.join(root, '.morrow', 'icons');
+function validIcon(rel) {
+  return typeof rel === 'string' && /^\.morrow\/icons\/[\w.-]+$/.test(rel) && fs.existsSync(path.join(root, rel));
+}
+async function importIcon(src) {
+  if (!root) throw new Error('Nenhuma pasta aberta');
+  const ext = path.extname(String(src)).toLowerCase();
+  if (!ICON_EXT.has(ext)) throw new Error('Use uma imagem PNG, JPG, WEBP, GIF, SVG ou ICO');
+  const st = await fsp.stat(src);
+  if (!st.isFile() || st.size > 15 * 1024 * 1024) throw new Error('Imagem grande demais (máximo 15 MB)');
+  await fsp.mkdir(iconsDir(), { recursive: true });
+  const base = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  let img = ext === '.svg' ? null : nativeImage.createFromPath(src);
+  if (img && !img.isEmpty()) {
+    const { width, height } = img.getSize();
+    const max = Math.max(width, height);
+    if (max > 256) img = img.resize({ width: Math.round((width * 256) / max), height: Math.round((height * 256) / max), quality: 'best' });
+    await fsp.writeFile(path.join(iconsDir(), `${base}.png`), img.toPNG());
+    return `.morrow/icons/${base}.png`;
+  }
+  // SVG, WEBP e outros que o Electron não decodifica: copia como está
+  await fsp.copyFile(src, path.join(iconsDir(), base + ext));
+  return `.morrow/icons/${base}${ext}`;
+}
+ipcMain.handle('areas:importImage', (e, src) => importIcon(path.resolve(String(src))));
+ipcMain.handle('areas:pickImage', async () => {
+  const r = await dialog.showOpenDialog(win, {
+    title: 'Escolha a imagem da área (logo da empresa)',
+    properties: ['openFile'],
+    filters: [{ name: 'Imagens', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'ico', 'bmp'] }],
+  });
+  if (r.canceled || !r.filePaths[0]) return null;
+  return importIcon(r.filePaths[0]);
 });
 
 ipcMain.handle('tasks:list', () => (reminders ? reminders.tasks() : []));

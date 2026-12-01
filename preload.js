@@ -41,6 +41,8 @@ contextBridge.exposeInMainWorld('notas', {
   dismiss: key => invoke('reminders:dismiss', key),
   getAreas: () => invoke('areas:get'),
   setAreas: list => invoke('areas:set', list),
+  pickAreaImage: () => invoke('areas:pickImage'),
+  importAreaImage: p => invoke('areas:importImage', p),
   tasks: () => invoke('tasks:list'),
   recent: () => invoke('notes:recent'),
   getSettings: () => invoke('settings:get'),

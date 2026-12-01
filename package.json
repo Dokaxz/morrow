@@ -1,7 +1,7 @@
 {
   "name": "morrow",
   "productName": "Morrow",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Organização do presente e planejamento do amanhã. Notas em Markdown, tarefas e lembretes separados por cliente, para devs PJ.",
   "author": "lucasfbb",
   "license": "MIT",

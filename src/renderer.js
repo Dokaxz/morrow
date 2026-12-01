@@ -802,7 +802,11 @@ function renderTree() {
         if (open) row.classList.add('open');
         row.innerHTML = `<span class="chev">${I.chev}</span><span class="ico">${I.folder}</span><span class="name"></span>`;
         const area = depth === 0 && !S.area ? S.areas.find(a => samePath(areaPath(a), n.path)) : null;
-        if (area) { row.classList.add('area'); row.style.setProperty('--c', area.color); }
+        if (area) {
+          row.classList.add('area');
+          row.style.setProperty('--c', area.color);
+          if (area.image) row.querySelector('.ico').innerHTML = areaMark(area, 'mark tree');
+        }
         row.querySelector('.name').textContent = area ? area.name : n.name;
         frag.appendChild(row);
         if (open) walk(n.children, depth + 1);
@@ -1858,11 +1862,18 @@ async function loadAreas() {
   updateRootLabel();
 }
 
+// emblema (logo) da área, guardado em .morrow/icons dentro da pasta de notas
+const areaImgUrl = a => (a && a.image && S.root ? toFileUrl(trimSep(S.root) + '\\' + a.image.replace(/\//g, '\\')) : '');
+const areaMark = (a, cls = 'mark') => {
+  const url = areaImgUrl(a);
+  return url ? `<img class="${cls}" src="${url}" alt="">` : `<i class="dot" style="--c:${a.color}"></i>`;
+};
+
 function updateRootLabel() {
   const el = $('#root-name span');
   if (!S.root) return;
   el.innerHTML = S.area
-    ? `<i class="dot" style="--c:${S.area.color}"></i>${esc(S.area.name)}`
+    ? `${areaMark(S.area)}${esc(S.area.name)}`
     : esc(basename(trimSep(S.root)) || S.root);
   $('#root-name').title = S.area ? `${S.area.name} · ${areaPath(S.area)}` : S.root;
 }
@@ -1893,7 +1904,9 @@ function renderRail() {
   if (!rail) return;
   const items = S.areas.map((a, i) => {
     const n = dueCount(a);
-    return `<button class="area-btn${S.area === a ? ' on' : ''}" data-i="${i}" style="--c:${a.color}" title="${esc(a.name)} (Alt+${i + 1})"><span>${esc(areaInitials(a.name))}</span>${n ? `<i class="cnt">${n > 9 ? '9+' : n}</i>` : ''}</button>`;
+    const url = areaImgUrl(a);
+    const face = url ? `<span class="emb"><img src="${url}" alt=""></span>` : `<span>${esc(areaInitials(a.name))}</span>`;
+    return `<button class="area-btn${url ? ' has-img' : ''}${S.area === a ? ' on' : ''}" data-i="${i}" style="--c:${a.color}" title="${esc(a.name)} (Alt+${i + 1})">${face}${n ? `<i class="cnt">${n > 9 ? '9+' : n}</i>` : ''}</button>`;
   }).join('');
   rail.innerHTML = `<button class="area-btn all${S.area ? '' : ' on'}" data-i="-1" title="Todas as áreas (Alt+0)">${svg('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>', 18)}</button>
     <div class="rail-sep"></div>${items}
@@ -1912,12 +1925,14 @@ rail.addEventListener('contextmenu', async e => {
   if (!b || +b.dataset.i < 0) return;
   const a = S.areas[+b.dataset.i];
   const act = await api.contextMenu([
-    { id: 'edit', label: 'Editar nome e cor…' },
+    { id: 'edit', label: 'Editar nome, cor e imagem…' },
+    ...(a.image ? [{ id: 'noimg', label: 'Tirar a imagem' }] : []),
     { id: 'reveal', label: 'Mostrar pasta no Explorer' },
     '-',
     { id: 'remove', label: 'Deixar de ser área (as notas ficam)' },
   ]);
   if (act === 'edit') areaDialog({ edit: a });
+  if (act === 'noimg') saveAreas(S.areas.map(x => (x === a ? { ...x, image: null } : x)));
   if (act === 'reveal') api.reveal(areaPath(a));
   if (act === 'remove') {
     const ok = await api.confirm(`Tirar “${a.name}” das áreas?`, 'A pasta e as notas continuam onde estão. Só deixa de aparecer como área separada.', 'Tirar');
@@ -1928,7 +1943,7 @@ rail.addEventListener('contextmenu', async e => {
 async function saveAreas(list, select) {
   try {
     const keep = S.area ? S.area.folder : null;
-    S.areas = await api.setAreas(list.map(a => ({ name: a.name, folder: a.folder, color: a.color })));
+    S.areas = await api.setAreas(list.map(a => ({ name: a.name, folder: a.folder, color: a.color, image: a.image || null })));
     S.area = S.areas.find(a => a.folder === (select || keep)) || null;
     S.config.areaSel = { ...(S.config.areaSel || {}), [S.root.toLowerCase()]: S.area ? S.area.folder : '' };
     api.setConfig('areaSel', S.config.areaSel);
@@ -1946,24 +1961,58 @@ function areaDialog({ edit = null, folder = null } = {}) {
   const used = new Set(S.areas.map(a => a.folder.toLowerCase()));
   const dirs = S.tree.filter(n => n.type === 'dir' && !used.has(n.name.toLowerCase()) && n.name.toLowerCase() !== 'diário');
   let color = edit ? edit.color : AREA_COLORS.find(c => !S.areas.some(a => a.color === c)) || AREA_COLORS[0];
+  let image = edit ? edit.image || null : null;
   const box = document.createElement('div');
   box.className = 'dialog area-dialog';
   box.innerHTML = `<h2>${edit ? 'Editar área' : 'Nova área'}</h2>
     <p class="where">${edit ? '' : 'Uma área por empresa (e uma para a vida pessoal). Cada uma é uma pasta, com as notas, tarefas e lembretes dela.'}</p>
     <input class="area-name" placeholder="Nome. Ex.: Empresa X, Pessoal" spellcheck="false">
     <div class="swatches">${AREA_COLORS.map(c => `<button class="sw" data-c="${c}" style="--c:${c}" title="${c}"></button>`).join('')}</div>
+    <div class="emblem-row">
+      <div class="emblem-box" title="Arraste uma imagem para cá"></div>
+      <div class="emblem-text">
+        <div><b>Imagem</b> <span class="opt">(opcional)</span></div>
+        <div class="hint">O logo da empresa, por exemplo. Aparece na barra da esquerda no lugar das iniciais.</div>
+        <div class="emblem-actions"><button class="btn small" data-a="img">Escolher imagem…</button><button class="btn small" data-a="noimg">Tirar</button></div>
+      </div>
+    </div>
     ${edit ? '' : `<div class="fields one"><label>Pasta<select class="area-folder"><option value="">Criar uma pasta nova com esse nome</option>${dirs.map(d => `<option value="${esc(d.name)}">Usar a pasta “${esc(d.name)}”</option>`).join('')}</select></label></div>`}
     <div class="actions"><button class="btn" data-a="no">Cancelar</button><button class="btn primary" data-a="ok">${edit ? 'Salvar' : 'Criar área'}</button></div>`;
   const $n = box.querySelector('.area-name');
   const $f = box.querySelector('.area-folder');
   $n.value = edit ? edit.name : (folder || '');
   if ($f && folder) $f.value = folder;
-  const paint = () => { for (const s of box.querySelectorAll('.sw')) s.classList.toggle('on', s.dataset.c === color); };
-  paint();
+  const $emb = box.querySelector('.emblem-box');
+  const paint = () => {
+    for (const s of box.querySelectorAll('.sw')) s.classList.toggle('on', s.dataset.c === color);
+    $emb.style.setProperty('--c', color);
+    const url = areaImgUrl({ image });
+    $emb.classList.toggle('has-img', !!url);
+    $emb.innerHTML = url ? `<img src="${url}" alt="">` : esc(areaInitials($n.value.trim() || '?'));
+    box.querySelector('[data-a=noimg]').style.display = image ? '' : 'none';
+  };
   box.querySelector('.swatches').addEventListener('click', e => {
     const s = e.target.closest('.sw');
     if (s) { color = s.dataset.c; paint(); }
   });
+  const useImage = async getter => {
+    try { const rel = await getter(); if (rel) { image = rel; paint(); } } catch (err) { toast(errMsg(err)); }
+  };
+  box.querySelector('[data-a=img]').onclick = () => useImage(() => api.pickAreaImage());
+  box.querySelector('[data-a=noimg]').onclick = () => { image = null; paint(); };
+  $emb.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); $emb.classList.add('drop'); });
+  $emb.addEventListener('dragleave', () => $emb.classList.remove('drop'));
+  $emb.addEventListener('drop', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    $emb.classList.remove('drop');
+    const file = [...(e.dataTransfer?.files || [])][0];
+    const p = file && api.pathForFile(file);
+    if (p) useImage(() => api.importAreaImage(p));
+  });
+  $emb.addEventListener('click', () => useImage(() => api.pickAreaImage()));
+  paint();
+  $n.addEventListener('input', () => { if (!image) paint(); });
   if ($f) $f.addEventListener('change', () => { if ($f.value && !$n.value.trim()) $n.value = $f.value; });
   const close = overlay(box);
   const ok = async () => {
@@ -1971,10 +2020,10 @@ function areaDialog({ edit = null, folder = null } = {}) {
     if (!name) { $n.focus(); return; }
     close();
     if (edit) {
-      await saveAreas(S.areas.map(a => (a === edit ? { ...a, name, color } : a)));
+      await saveAreas(S.areas.map(a => (a === edit ? { ...a, name, color, image } : a)));
     } else {
       const f = ($f && $f.value) || name.replace(/[<>:"/\\|?*]/g, '-');
-      await saveAreas([...S.areas, { name, folder: f, color }], f);
+      await saveAreas([...S.areas, { name, folder: f, color, image }], f);
       toast(`Área “${name}” criada`);
       if (S.view === 'notes' && !S.file) setView('today');
     }
@@ -2039,7 +2088,7 @@ function renderToday() {
     const color = g ? g.color : 'var(--faint)';
     const empty = !late.length && !today.length && !tasks.length;
     let html = `<section class="day-card" style="--c:${color}">
-      <header><i class="dot"></i><h3>${esc(name)}</h3>
+      <header>${g ? areaMark(g, 'mark card') : '<i class="dot"></i>'}<h3>${esc(name)}</h3>
         <span class="counts">${[today.length && `${today.length} hoje`, late.length && `${late.length} atrasado${late.length > 1 ? 's' : ''}`, tasks.length && `${tasks.length} tarefa${tasks.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ') || 'tudo em dia'}</span>
         ${g && !S.area ? `<button class="icon-btn" data-area="${S.areas.indexOf(g)}" title="Ver só ${esc(g.name)}">${svg('<path d="m9 6 6 6-6 6"/>', 15)}</button>` : ''}
       </header>`;
