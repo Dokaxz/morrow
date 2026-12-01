@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data: https: http:; media-src 'self' file: https:; font-src 'self' data:">
+<title>Notas</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="mode-edit no-file">
+<div id="app">
+  <aside id="sidebar">
+    <header class="side-head">
+      <button id="root-name" class="root-name" title="Trocar de pasta"><span></span></button>
+      <div class="side-actions">
+        <button class="icon-btn" id="btn-new-note" title="Nova nota (Ctrl+N)"></button>
+        <button class="icon-btn" id="btn-new-folder" title="Nova pasta (Ctrl+Shift+N)"></button>
+      </div>
+    </header>
+    <button id="btn-find" class="find-btn"><span class="ico"></span><span>Abrir nota</span><kbd>Ctrl P</kbd></button>
+    <nav id="tree" tabindex="-1"></nav>
+    <footer class="side-foot">
+      <button class="icon-btn" id="btn-search" title="Buscar em todas as notas (Ctrl+Shift+F)"></button>
+      <button class="icon-btn" id="btn-theme" title="Tema"></button>
+      <span id="note-count"></span>
+    </footer>
+  </aside>
+  <div id="resizer" title="Arraste para mudar a largura"></div>
+  <main id="main">
+    <header id="toolbar">
+      <button class="icon-btn" id="btn-sidebar" title="Barra lateral (Ctrl+\)"></button>
+      <div id="title-wrap" title="Clique duas vezes para renomear (F2)"><span id="crumb"></span><span id="title"></span></div>
+      <span id="status"></span>
+      <div class="seg" id="modes">
+        <button data-mode="edit" title="Editar">Editar</button>
+        <button data-mode="split" title="Lado a lado (Ctrl+Shift+E)">Lado a lado</button>
+        <button data-mode="read" title="Ler (Ctrl+E)">Ler</button>
+      </div>
+    </header>
+    <section id="panes">
+      <div id="editor"></div>
+      <article id="preview" class="md"></article>
+      <div id="empty">
+        <div class="empty-card">
+          <p class="empty-title">Nenhuma nota aberta</p>
+          <div class="empty-actions">
+            <button class="btn primary" id="empty-new">Nova nota <kbd>Ctrl N</kbd></button>
+            <button class="btn" id="empty-find">Abrir nota <kbd>Ctrl P</kbd></button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <footer id="statusbar"><span id="words"></span></footer>
+  </main>
+</div>
+
+<div id="welcome" class="hidden">
+  <div class="welcome-card">
+    <div class="logo">M↓</div>
+    <h1>Notas</h1>
+    <p>Suas notas ficam numa pasta comum do computador, como arquivos <code>.md</code>. Escolha qual.</p>
+    <div class="welcome-actions">
+      <button class="btn primary" id="welcome-default">Criar pasta “Notas” em Documentos</button>
+      <button class="btn" id="welcome-pick">Usar uma pasta que já existe…</button>
+    </div>
+  </div>
+</div>
+
+<div id="overlay" class="hidden"></div>
+<div id="toast"></div>
+<script src="dist/renderer.js"></script>
+</body>
+</html>

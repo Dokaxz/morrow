@@ -1,0 +1,1394 @@
+import { EditorView, keymap, drawSelection, dropCursor, placeholder, ViewPlugin, Decoration } from '@codemirror/view';
+import { EditorState, EditorSelection, Annotation, Transaction, RangeSetBuilder } from '@codemirror/state';
+import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { search, searchKeymap, highlightSelectionMatches } from '@codemirror/search';
+import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
+import { languages } from '@codemirror/language-data';
+import { syntaxHighlighting, HighlightStyle, indentOnInput, syntaxTree } from '@codemirror/language';
+import { tags as t } from '@lezer/highlight';
+import MarkdownIt from 'markdown-it';
+import DOMPurify from 'dompurify';
+import hljs from 'highlight.js/lib/common';
+
+const api = window.notas;
+const $ = sel => document.querySelector(sel);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---------------------------------------------------------------- ícones
+const svg = (body, size = 16) =>
+  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const I = {
+  newNote: svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14h6"/>'),
+  newFolder: svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13h6"/>'),
+  folder: svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', 15),
+  file: svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>', 15),
+  chev: svg('<path d="m9 6 6 6-6 6"/>', 13),
+  search: svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', 15),
+  textSearch: svg('<path d="M4 6h10M4 12h6M4 18h6"/><circle cx="16.5" cy="15.5" r="3.5"/><path d="m21 20-2-2"/>'),
+  sidebar: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>'),
+  sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+  moon: svg('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
+  auto: svg('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'),
+};
+
+// ---------------------------------------------------------------- caminhos (Windows)
+const lastSep = p => Math.max(p.lastIndexOf('\\'), p.lastIndexOf('/'));
+const dirname = p => p.slice(0, lastSep(p));
+const basename = p => p.slice(lastSep(p) + 1);
+const stripExt = n => n.replace(/\.(md|markdown|mdx)$/i, '');
+const isNote = p => /\.(md|markdown|mdx|txt)$/i.test(p);
+const trimSep = p => p.replace(/[\\/]+$/, '');
+const samePath = (a, b) => !!a && !!b && trimSep(a).toLowerCase() === trimSep(b).toLowerCase();
+const isInside = (child, parent) => !!child && !!parent && child.toLowerCase().startsWith(trimSep(parent).toLowerCase() + '\\');
+const relPath = p => (S.root && isInside(p, S.root) ? p.slice(trimSep(S.root).length + 1) : basename(p));
+function resolvePath(baseDir, rel) {
+  const out = [];
+  for (const seg of (baseDir + '\\' + rel).split(/[\\/]+/)) {
+    if (seg === '..') out.pop();
+    else if (seg && seg !== '.') out.push(seg);
+  }
+  return out.join('\\');
+}
+function toFileUrl(p) {
+  return 'file:///' + p.split(/[\\/]+/).map((seg, i) => (i === 0 && /^[a-z]:$/i.test(seg) ? seg : encodeURIComponent(seg))).join('/');
+}
+const tryDecode = s => { try { return decodeURI(s); } catch { return s; } };
+
+// ---------------------------------------------------------------- estado
+const S = {
+  root: null,
+  tree: [],
+  file: null,
+  eol: '\n',
+  saved: '',
+  dirty: false,
+  mode: 'edit',
+  expanded: new Set(),
+  memory: new Map(),
+  config: {},
+};
+
+// ---------------------------------------------------------------- markdown -> HTML
+const md = new MarkdownIt({
+  html: true,
+  linkify: true,
+  highlight(code, lang) {
+    if (lang && hljs.getLanguage(lang)) {
+      try { return hljs.highlight(code, { language: lang, ignoreIllegals: true }).value; } catch { /* sem cor */ }
+    }
+    return '';
+  },
+});
+
+// [[Nota]], [[Nota|apelido]], ![[imagem.png]] (estilo Obsidian)
+md.inline.ruler.before('link', 'wikilink', (state, silent) => {
+  const src = state.src;
+  const embed = src.charCodeAt(state.pos) === 0x21;
+  const start = embed ? state.pos + 1 : state.pos;
+  if (src.charCodeAt(start) !== 0x5b || src.charCodeAt(start + 1) !== 0x5b) return false;
+  const end = src.indexOf(']]', start + 2);
+  if (end < 0) return false;
+  const inner = src.slice(start + 2, end);
+  if (!inner.trim() || inner.includes('\n') || inner.includes('[')) return false;
+  if (!silent) {
+    const [target, alias = ''] = inner.split('|');
+    const tok = state.push(embed ? 'wiki_embed' : 'wiki_link', '', 0);
+    tok.meta = { target: target.trim(), alias: alias.trim() };
+  }
+  state.pos = end + 2;
+  return true;
+});
+md.renderer.rules.wiki_link = (toks, i) => {
+  const { target, alias } = toks[i].meta;
+  return `<a class="wikilink" data-wikilink="${esc(target)}">${esc(alias || target.split('#')[0])}</a>`;
+};
+md.renderer.rules.wiki_embed = (toks, i) => {
+  const { target, alias } = toks[i].meta;
+  if (/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(target)) {
+    const width = /^\d+$/.test(alias) ? ` width="${alias}"` : '';
+    return `<img data-wiki-src="${esc(target)}" alt="${esc(/^\d+$/.test(alias) ? target : alias || target)}"${width}>`;
+  }
+  return `<a class="wikilink" data-wikilink="${esc(target)}">${esc(alias || target)}</a>`;
+};
+
+// - [ ] e - [x] viram caixinhas clicáveis
+md.core.ruler.after('inline', 'task_lists', state => {
+  const toks = state.tokens;
+  for (let i = 2; i < toks.length; i++) {
+    const inline = toks[i];
+    if (inline.type !== 'inline' || toks[i - 1].type !== 'paragraph_open' || toks[i - 2].type !== 'list_item_open') continue;
+    const first = inline.children && inline.children[0];
+    const m = first && first.type === 'text' && /^\[([ xX])\](?:\s|$)/.exec(first.content);
+    if (!m) continue;
+    first.content = first.content.slice(m[0].length);
+    const box = new state.Token('html_inline', '', 0);
+    const line = toks[i - 2].map ? toks[i - 2].map[0] : -1;
+    box.content = `<input type="checkbox" class="task" data-task-line="${line}"${m[1] === ' ' ? '' : ' checked'}>`;
+    inline.children.unshift(box);
+    toks[i - 2].attrJoin('class', 'task-item');
+  }
+});
+
+// linha de origem em cada bloco, para sincronizar a rolagem
+md.core.ruler.push('source_lines', state => {
+  for (const tok of state.tokens) {
+    if (tok.map && (tok.nesting === 1 || tok.type === 'fence' || tok.type === 'hr' || tok.type === 'code_block')) {
+      tok.attrSet('data-line', String(tok.map[0]));
+    }
+  }
+});
+
+// ---------------------------------------------------------------- editor
+const External = Annotation.define();
+
+const highlight = HighlightStyle.define([
+  { tag: t.heading1, fontSize: '1.6em', fontWeight: '700' },
+  { tag: t.heading2, fontSize: '1.35em', fontWeight: '700' },
+  { tag: t.heading3, fontSize: '1.15em', fontWeight: '700' },
+  { tag: [t.heading4, t.heading5, t.heading6], fontWeight: '700' },
+  { tag: t.strong, fontWeight: '700' },
+  { tag: t.emphasis, fontStyle: 'italic' },
+  { tag: t.strikethrough, textDecoration: 'line-through', opacity: '.7' },
+  { tag: t.link, color: 'var(--accent)' },
+  { tag: t.url, color: 'var(--muted)', textDecoration: 'underline' },
+  { tag: t.monospace, fontFamily: 'var(--mono)', fontSize: '.9em', color: 'var(--code)' },
+  { tag: t.quote, color: 'var(--muted)', fontStyle: 'italic' },
+  { tag: [t.processingInstruction, t.meta, t.contentSeparator], color: 'var(--faint)' },
+  { tag: t.keyword, color: 'var(--syn-keyword)' },
+  { tag: [t.string, t.special(t.string)], color: 'var(--syn-string)' },
+  { tag: t.comment, color: 'var(--faint)', fontStyle: 'italic' },
+  { tag: [t.number, t.bool, t.null], color: 'var(--syn-number)' },
+  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: 'var(--syn-func)' },
+  { tag: [t.typeName, t.className], color: 'var(--syn-type)' },
+]);
+
+const theme = EditorView.theme({
+  '&': { height: '100%', fontSize: 'var(--editor-size)', color: 'var(--text)', backgroundColor: 'transparent' },
+  '.cm-scroller': { fontFamily: 'var(--prose)', lineHeight: '1.7', overflow: 'auto' },
+  '.cm-content': { maxWidth: '760px', margin: '0 auto', padding: '32px 28px 40vh', caretColor: 'var(--accent)' },
+  '.cm-line': { padding: '0' },
+  '&.cm-focused': { outline: 'none' },
+  '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--accent)', borderLeftWidth: '2px' },
+  '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': { backgroundColor: 'var(--selection) !important' },
+  '.cm-selectionMatch': { backgroundColor: 'var(--hover)' },
+  '.cm-searchMatch': { backgroundColor: 'rgba(250, 204, 21, .3)', outline: '1px solid rgba(250, 204, 21, .6)' },
+  '.cm-searchMatch-selected': { backgroundColor: 'rgba(250, 204, 21, .6)' },
+  '.cm-panels': { backgroundColor: 'var(--side)', color: 'var(--text)' },
+  '.cm-panels.cm-panels-top': { borderBottom: '1px solid var(--border)' },
+  '.cm-panel.cm-search': { fontFamily: 'var(--ui)', padding: '6px 10px' },
+  '.cm-panel.cm-search input, .cm-panel.cm-search button': { fontFamily: 'var(--ui)', fontSize: '12.5px' },
+  '.cm-textfield': { border: '1px solid var(--border)', borderRadius: '5px', background: 'var(--panel)', color: 'var(--text)', padding: '3px 6px' },
+  '.cm-button': { backgroundImage: 'none', background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: '5px', color: 'var(--text)' },
+  '.cm-placeholder': { color: 'var(--faint)' },
+  '.cm-line.cm-codeline': { fontFamily: 'var(--mono)', fontSize: '.86em', lineHeight: '1.6', backgroundColor: 'var(--code-bg)', padding: '0 14px' },
+  '.cm-line.cm-codeline-first': { borderRadius: '8px 8px 0 0', paddingTop: '4px' },
+  '.cm-line.cm-codeline-last': { borderRadius: '0 0 8px 8px', paddingBottom: '4px' },
+});
+
+// blocos de código (``` e indentados) ganham fonte monoespaçada e fundo no editor
+const codeLine = Decoration.line({ class: 'cm-codeline' });
+const codeFirst = Decoration.line({ class: 'cm-codeline cm-codeline-first' });
+const codeLast = Decoration.line({ class: 'cm-codeline cm-codeline-last' });
+function codeBlockDecos(v) {
+  const b = new RangeSetBuilder();
+  const doc = v.state.doc;
+  for (const { from, to } of v.visibleRanges) {
+    syntaxTree(v.state).iterate({
+      from, to,
+      enter(node) {
+        if (node.name !== 'FencedCode' && node.name !== 'CodeBlock') return;
+        const first = doc.lineAt(node.from).number;
+        const last = doc.lineAt(node.to).number;
+        for (let n = first; n <= last; n++) {
+          const ln = doc.line(n);
+          if (ln.to < from || ln.from > to) continue;
+          b.add(ln.from, ln.from, n === first ? codeFirst : n === last ? codeLast : codeLine);
+        }
+        return false;
+      },
+    });
+  }
+  return b.finish();
+}
+const codeBlocks = ViewPlugin.fromClass(class {
+  constructor(v) { this.decorations = codeBlockDecos(v); }
+  update(u) {
+    if (u.docChanged || u.viewportChanged || syntaxTree(u.startState) !== syntaxTree(u.state)) this.decorations = codeBlockDecos(u.view);
+  }
+}, { decorations: p => p.decorations });
+
+function wrapWith(mark) {
+  return v => {
+    const tr = v.state.changeByRange(range => {
+      const doc = v.state.doc;
+      const before = doc.sliceString(range.from - mark.length, range.from);
+      const after = doc.sliceString(range.to, range.to + mark.length);
+      if (before === mark && after === mark) {
+        return {
+          changes: [{ from: range.from - mark.length, to: range.from }, { from: range.to, to: range.to + mark.length }],
+          range: EditorSelection.range(range.from - mark.length, range.to - mark.length),
+        };
+      }
+      return {
+        changes: [{ from: range.from, insert: mark }, { from: range.to, insert: mark }],
+        range: EditorSelection.range(range.from + mark.length, range.to + mark.length),
+      };
+    });
+    v.dispatch(v.state.update(tr, { scrollIntoView: true, userEvent: 'input' }));
+    return true;
+  };
+}
+
+function insertLink(v) {
+  const r = v.state.selection.main;
+  const text = v.state.sliceDoc(r.from, r.to);
+  if (/^https?:\/\/\S+$/.test(text)) {
+    v.dispatch({ changes: { from: r.from, to: r.to, insert: `[](${text})` }, selection: { anchor: r.from + 1 } });
+  } else {
+    const at = r.from + text.length + 3;
+    v.dispatch({ changes: { from: r.from, to: r.to, insert: `[${text}](url)` }, selection: text ? { anchor: at, head: at + 3 } : { anchor: r.from + 1 } });
+  }
+  return true;
+}
+
+const URL_RE = /^https?:\/\/\S+$/;
+const editorEvents = EditorView.domEventHandlers({
+  paste(e, v) {
+    const items = [...(e.clipboardData?.items || [])];
+    const img = items.find(i => i.kind === 'file' && i.type.startsWith('image/'));
+    if (img && S.file) {
+      e.preventDefault();
+      insertImage(img.getAsFile(), null);
+      return true;
+    }
+    const text = (e.clipboardData?.getData('text/plain') || '').trim();
+    const r = v.state.selection.main;
+    if (!r.empty && URL_RE.test(text) && !v.state.sliceDoc(r.from, r.to).includes('\n')) {
+      e.preventDefault();
+      v.dispatch({ changes: { from: r.from, to: r.to, insert: `[${v.state.sliceDoc(r.from, r.to)}](${text})` }, userEvent: 'input.paste' });
+      return true;
+    }
+    return false;
+  },
+  drop(e, v) {
+    const files = [...(e.dataTransfer?.files || [])];
+    if (!files.length) return false;
+    const note = files.map(f => api.pathForFile(f)).find(p => p && isNote(p));
+    if (note) { e.preventDefault(); openAnyFile(note); return true; }
+    const imgs = files.filter(f => f.type.startsWith('image/'));
+    if (imgs.length && S.file) {
+      e.preventDefault();
+      const pos = v.posAtCoords({ x: e.clientX, y: e.clientY }) ?? v.state.selection.main.head;
+      (async () => { for (const f of imgs.reverse()) await insertImage(f, pos); })();
+      return true;
+    }
+    return false;
+  },
+});
+
+const extensions = [
+  history(),
+  drawSelection(),
+  dropCursor(),
+  indentOnInput(),
+  highlightSelectionMatches(),
+  search({ top: true }),
+  markdown({ base: markdownLanguage, codeLanguages: languages }),
+  syntaxHighlighting(highlight),
+  codeBlocks,
+  EditorView.lineWrapping,
+  theme,
+  placeholder('Comece a escrever…'),
+  EditorView.contentAttributes.of({ spellcheck: 'true', autocorrect: 'on', autocapitalize: 'on' }),
+  keymap.of([
+    { key: 'Mod-b', run: wrapWith('**') },
+    { key: 'Mod-i', run: wrapWith('*') },
+    { key: 'Mod-Shift-x', run: wrapWith('~~') },
+    { key: 'Mod-`', run: wrapWith('`') },
+    { key: 'Mod-k', run: insertLink },
+    { key: 'Mod-s', run: () => { save(); return true; } },
+    ...searchKeymap,
+    ...historyKeymap,
+    indentWithTab,
+    ...defaultKeymap,
+  ]),
+  editorEvents,
+  EditorView.updateListener.of(u => {
+    if (!u.docChanged || !S.file) return;
+    if (u.transactions.some(tr => tr.annotation(External))) return;
+    S.dirty = true;
+    setStatus('dirty');
+    scheduleSave();
+    schedulePreview();
+    scheduleWords();
+  }),
+];
+
+const view = new EditorView({ parent: $('#editor'), state: EditorState.create({ doc: '', extensions }) });
+
+// clicar nas margens laterais também posiciona o cursor
+view.scrollDOM.addEventListener('mousedown', e => {
+  if (e.target !== view.scrollDOM || e.button !== 0) return;
+  const rect = view.contentDOM.getBoundingClientRect();
+  const x = Math.min(Math.max(e.clientX, rect.left + 30), rect.right - 30);
+  const pos = view.posAtCoords({ x, y: e.clientY }) ?? view.state.doc.length;
+  e.preventDefault();
+  view.dispatch({ selection: { anchor: pos } });
+  view.focus();
+});
+view.scrollDOM.addEventListener('scroll', () => {
+  if (S.mode === 'split') requestAnimationFrame(() => syncPreviewTo(editorTopLine()));
+});
+
+const getContent = () => {
+  const text = view.state.doc.toString();
+  return S.eol === '\r\n' ? text.replace(/\n/g, '\r\n') : text;
+};
+
+async function insertImage(file, at) {
+  if (!file || !S.file) return;
+  const ext = (file.type.split('/')[1] || 'png').replace('jpeg', 'jpg').replace('svg+xml', 'svg');
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const rel = await api.saveImage(S.file, ext, bytes);
+    const text = `![](${rel.replace(/ /g, '%20')})`;
+    const sel = view.state.selection.main;
+    const from = at ?? sel.from;
+    const to = at ?? sel.to;
+    view.dispatch({ changes: { from, to, insert: text }, selection: { anchor: from + text.length }, userEvent: 'input.paste' });
+    view.focus();
+  } catch (err) {
+    toast('Não consegui salvar a imagem: ' + errMsg(err));
+  }
+}
+
+// ---------------------------------------------------------------- salvar
+let saveTimer = null;
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 600);
+}
+async function save() {
+  clearTimeout(saveTimer);
+  if (!S.file || !S.dirty) return;
+  const file = S.file;
+  const content = getContent();
+  setStatus('saving');
+  try {
+    await api.write(file, content);
+    if (S.file !== file) return;
+    S.saved = content;
+    S.dirty = getContent() !== content;
+    setStatus(S.dirty ? 'dirty' : 'saved');
+  } catch (err) {
+    setStatus('error');
+    toast('Erro ao salvar: ' + errMsg(err));
+  }
+}
+window.addEventListener('beforeunload', () => {
+  if (S.file && S.dirty) api.writeSync(S.file, getContent());
+});
+window.addEventListener('blur', () => save());
+
+function setStatus(kind) {
+  const el = $('#status');
+  el.className = kind;
+  el.textContent = { saved: 'Salvo', dirty: 'Editando', saving: 'Salvando…', error: 'Não salvou' }[kind] || '';
+}
+
+let wordsTimer = null;
+function scheduleWords() {
+  clearTimeout(wordsTimer);
+  wordsTimer = setTimeout(updateWords, 250);
+}
+function updateWords() {
+  if (!S.file) { $('#words').textContent = ''; return; }
+  const text = view.state.doc.toString();
+  const words = (text.match(/[^\s#*_>`~\-|[\]()]+/g) || []).length;
+  const mins = Math.max(1, Math.round(words / 220));
+  $('#words').textContent = `${words.toLocaleString('pt-BR')} palavras · ${text.length.toLocaleString('pt-BR')} caracteres · ${mins} min de leitura`;
+}
+
+// ---------------------------------------------------------------- abrir / fechar
+const detectEol = s => (s.includes('\r\n') ? '\r\n' : '\n');
+
+function rememberView() {
+  if (!S.file) return;
+  S.memory.set(S.file.toLowerCase(), { anchor: view.state.selection.main.anchor, head: view.state.selection.main.head, top: view.scrollDOM.scrollTop });
+}
+
+async function openFile(p, opts = {}) {
+  if (!p) return;
+  if (samePath(p, S.file)) {
+    if (opts.line != null) gotoLine(opts.line, opts.query);
+    return;
+  }
+  await save();
+  let content;
+  try { content = await api.read(p); } catch (err) {
+    toast('Não consegui abrir: ' + errMsg(err));
+    return;
+  }
+  rememberView();
+  S.file = p;
+  S.eol = detectEol(content);
+  S.saved = content;
+  S.dirty = false;
+  view.setState(EditorState.create({ doc: content.replace(/\r\n/g, '\n'), extensions }));
+  document.body.classList.remove('no-file');
+  setStatus('saved');
+  updateTitle();
+  expandTo(p);
+  renderTree();
+  updateWords();
+  renderPreview();
+  rememberLastFile();
+
+  const mem = S.memory.get(p.toLowerCase());
+  if (opts.line != null) {
+    gotoLine(opts.line, opts.query);
+  } else if (mem) {
+    const len = view.state.doc.length;
+    view.dispatch({ selection: { anchor: Math.min(mem.anchor, len), head: Math.min(mem.head, len) } });
+    requestAnimationFrame(() => { view.scrollDOM.scrollTop = mem.top; });
+  } else if (opts.cursorEnd) {
+    view.dispatch({ selection: { anchor: view.state.doc.length } });
+  }
+  $('#preview').scrollTop = 0;
+  if (S.mode !== 'read') view.focus();
+}
+
+function closeFile() {
+  rememberView();
+  S.file = null;
+  S.dirty = false;
+  view.setState(EditorState.create({ doc: '', extensions }));
+  document.body.classList.add('no-file');
+  setStatus('');
+  updateTitle();
+  renderTree();
+  updateWords();
+  $('#preview').innerHTML = '';
+}
+
+function rememberLastFile() {
+  if (!S.root) return;
+  S.config.lastFiles = { ...(S.config.lastFiles || {}), [S.root.toLowerCase()]: S.file };
+  api.setConfig('lastFiles', S.config.lastFiles);
+}
+
+async function openAnyFile(p) {
+  if (S.root && isInside(p, S.root)) return openFile(p);
+  await save();
+  await api.openOutside(p);
+}
+
+function gotoLine(line0, query) {
+  if (S.mode === 'read') setMode('edit');
+  const doc = view.state.doc;
+  const line = doc.line(Math.min(Math.max(1, line0 + 1), doc.lines));
+  let from = line.from;
+  let to = line.from;
+  if (query) {
+    const i = line.text.toLowerCase().indexOf(query.toLowerCase());
+    if (i >= 0) { from = line.from + i; to = from + query.length; }
+  }
+  view.dispatch({ selection: { anchor: from, head: to }, effects: EditorView.scrollIntoView(from, { y: 'center' }) });
+  view.focus();
+}
+
+function updateTitle() {
+  if (!S.file) {
+    $('#crumb').textContent = '';
+    $('#title').textContent = '';
+    document.title = 'Notas';
+    return;
+  }
+  const parts = relPath(S.file).split('\\');
+  const name = stripExt(parts.pop());
+  $('#crumb').textContent = parts.length ? parts.join(' / ') + ' / ' : '';
+  $('#title').textContent = name;
+  document.title = `${name} — Notas`;
+}
+
+// ---------------------------------------------------------------- leitura
+let previewTimer = null;
+function schedulePreview() {
+  if (S.mode === 'edit') return;
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(renderPreview, 120);
+}
+
+function renderPreview() {
+  clearTimeout(previewTimer);
+  const pv = $('#preview');
+  if (!S.file || S.mode === 'edit') return;
+  const top = pv.scrollTop;
+  const html = DOMPurify.sanitize(md.render(view.state.doc.toString()), { FORBID_TAGS: ['style', 'form'] });
+  pv.innerHTML = `<div class="md-inner">${html}</div>`;
+  const baseDir = dirname(S.file);
+  for (const img of pv.querySelectorAll('img[src]')) {
+    const src = img.getAttribute('src');
+    setImage(img, /^(https?:|data:|file:|blob:)/i.test(src) ? src : toFileUrl(resolvePath(baseDir, tryDecode(src.split('#')[0]))));
+  }
+  for (const img of pv.querySelectorAll('img[data-wiki-src]')) {
+    const name = img.dataset.wikiSrc;
+    const known = wikiImages.get(name.toLowerCase() + '|' + baseDir);
+    if (known) { setImage(img, known); continue; }
+    api.findFile(name, baseDir).then(p => {
+      if (!p) { img.alt = `Imagem não encontrada: ${name}`; return; }
+      wikiImages.set(name.toLowerCase() + '|' + baseDir, toFileUrl(p));
+      setImage(img, toFileUrl(p));
+    });
+  }
+  for (const a of pv.querySelectorAll('a.wikilink')) {
+    if (!findNoteByLink(a.dataset.wikilink)) a.classList.add('missing');
+  }
+  pv.scrollTop = top;
+  if (S.mode === 'split') syncPreviewTo(editorTopLine());
+}
+
+// o tamanho de cada imagem fica guardado para a leitura não pular a cada tecla
+const imgSizes = new Map();
+const wikiImages = new Map();
+function setImage(img, url) {
+  const size = imgSizes.get(url);
+  if (size && !img.hasAttribute('width')) {
+    img.setAttribute('width', size.w);
+    img.setAttribute('height', size.h);
+  }
+  if (!size) img.addEventListener('load', () => imgSizes.set(url, { w: img.naturalWidth, h: img.naturalHeight }), { once: true });
+  if (img.src !== url) img.src = url;
+}
+
+function editorTopLine() {
+  const h = view.scrollDOM.getBoundingClientRect().top - view.documentTop;
+  if (h <= 0) return 0;
+  const block = view.lineBlockAtHeight(h);
+  const line = view.state.doc.lineAt(block.from).number - 1;
+  return line + Math.min(1, Math.max(0, (h - block.top) / Math.max(1, block.height)));
+}
+
+function syncPreviewTo(lineF) {
+  const pv = $('#preview');
+  if (lineF <= 0) { pv.scrollTop = 0; return; }
+  const els = pv.querySelectorAll('[data-line]');
+  if (!els.length) return;
+  const base = pv.getBoundingClientRect().top - pv.scrollTop;
+  const y = el => el.getBoundingClientRect().top - base;
+  let prev = null;
+  let next = null;
+  for (const el of els) {
+    if (+el.dataset.line <= lineF) prev = el;
+    else { next = el; break; }
+  }
+  if (!prev) { pv.scrollTop = 0; return; }
+  const l0 = +prev.dataset.line;
+  const y0 = y(prev);
+  const l1 = next ? +next.dataset.line : view.state.doc.lines;
+  const y1 = next ? y(next) : pv.scrollHeight;
+  pv.scrollTop = y0 + (y1 - y0) * ((lineF - l0) / Math.max(1, l1 - l0)) - 32;
+}
+
+function previewTopLine() {
+  const pv = $('#preview');
+  const top = pv.getBoundingClientRect().top + 8;
+  for (const el of pv.querySelectorAll('[data-line]')) {
+    if (el.getBoundingClientRect().bottom > top) return +el.dataset.line;
+  }
+  return 0;
+}
+
+function toggleTask(line0) {
+  if (line0 < 0 || line0 >= view.state.doc.lines) return;
+  const ln = view.state.doc.line(line0 + 1);
+  const m = /^((?:\s*>)*\s*(?:[-*+]|\d+[.)])\s+)\[( |x|X)\]/.exec(ln.text);
+  if (!m) return;
+  const pos = ln.from + m[1].length + 1;
+  view.dispatch({ changes: { from: pos, to: pos + 1, insert: m[2] === ' ' ? 'x' : ' ' } });
+  renderPreview();
+}
+
+function findNoteByLink(target) {
+  const name = target.split('#')[0].trim().replace(/\\/g, '/').toLowerCase();
+  if (!name) return S.file;
+  const files = flatFiles();
+  const withExt = isNote(name) ? name : null;
+  return files.find(f => {
+    const r = relPath(f).replace(/\\/g, '/').toLowerCase();
+    const cand = withExt ? r : stripExt(r);
+    return cand === name || cand.endsWith('/' + name);
+  }) || null;
+}
+
+async function openWikiLink(target) {
+  const found = findNoteByLink(target);
+  if (found) return openFile(found);
+  const name = target.split('#')[0].trim();
+  if (!name || !S.root) return;
+  try {
+    const p = await api.createFile(S.root, name, `# ${basename(name)}\n\n`);
+    await refreshTree();
+    await openFile(p, { cursorEnd: true });
+    toast('Nota criada: ' + basename(name));
+  } catch (err) { toast(errMsg(err)); }
+}
+
+$('#preview').addEventListener('click', e => {
+  const box = e.target.closest('input.task');
+  if (box) { e.preventDefault(); toggleTask(+box.dataset.taskLine); return; }
+  const a = e.target.closest('a');
+  if (!a) return;
+  e.preventDefault();
+  if (a.dataset.wikilink) { openWikiLink(a.dataset.wikilink); return; }
+  const href = a.getAttribute('href') || '';
+  if (/^(https?:|mailto:)/i.test(href)) { api.openLink(href); return; }
+  if (href.startsWith('#')) {
+    const id = tryDecode(href.slice(1)).toLowerCase();
+    const h = [...$('#preview').querySelectorAll('h1,h2,h3,h4,h5,h6')].find(x => slug(x.textContent) === slug(id));
+    if (h) h.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    return;
+  }
+  const path = tryDecode(href.split('#')[0]);
+  if (!path || !S.file) return;
+  const target = /^[a-z]:[\\/]/i.test(path) ? path : resolvePath(dirname(S.file), path);
+  if (isNote(target)) openAnyFile(target);
+  else api.openPath(target).catch(err => toast(errMsg(err)));
+});
+$('#preview').addEventListener('dblclick', e => {
+  if (S.mode !== 'read') return;
+  const el = e.target.closest('[data-line]');
+  if (el) gotoLine(+el.dataset.line);
+});
+const slug = s => s.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
+
+// ---------------------------------------------------------------- modos
+function setMode(m, persist = true) {
+  const prev = S.mode;
+  const fromLine = prev === 'read' ? previewTopLine() : (S.file ? editorTopLine() : 0);
+  S.mode = m;
+  document.body.classList.remove('mode-edit', 'mode-split', 'mode-read');
+  document.body.classList.add('mode-' + m);
+  for (const b of document.querySelectorAll('#modes button')) b.classList.toggle('on', b.dataset.mode === m);
+  if (persist) api.setConfig('mode', m);
+  if (!S.file) return;
+  if (m !== 'edit') renderPreview();
+  requestAnimationFrame(() => {
+    view.requestMeasure();
+    if (m !== 'edit') syncPreviewTo(fromLine);
+    if (prev === 'read' && m !== 'read') {
+      const ln = view.state.doc.line(Math.min(Math.floor(fromLine) + 1, view.state.doc.lines));
+      view.dispatch({ effects: EditorView.scrollIntoView(ln.from, { y: 'start', yMargin: 32 }) });
+    }
+    if (m !== 'read') view.focus();
+  });
+}
+
+// ---------------------------------------------------------------- árvore
+function flatFiles(nodes = S.tree, out = []) {
+  for (const n of nodes) {
+    if (n.type === 'dir') flatFiles(n.children, out);
+    else out.push(n.path);
+  }
+  return out;
+}
+
+function expandTo(p) {
+  if (!S.root) return;
+  let d = dirname(p);
+  let changed = false;
+  while (isInside(d, S.root)) {
+    if (!S.expanded.has(d.toLowerCase())) { S.expanded.add(d.toLowerCase()); changed = true; }
+    d = dirname(d);
+  }
+  if (changed) saveExpanded();
+}
+
+let expandedTimer = null;
+function saveExpanded() {
+  clearTimeout(expandedTimer);
+  expandedTimer = setTimeout(() => {
+    if (!S.root) return;
+    S.config.expanded = { ...(S.config.expanded || {}), [S.root.toLowerCase()]: [...S.expanded] };
+    api.setConfig('expanded', S.config.expanded);
+  }, 400);
+}
+
+function renderTree() {
+  const el = $('#tree');
+  el.innerHTML = '';
+  if (!S.root) return;
+  const total = flatFiles().length;
+  $('#note-count').textContent = total === 1 ? '1 nota' : `${total} notas`;
+  if (!S.tree.length) {
+    el.innerHTML = '<div class="tree-empty">Pasta vazia.<br>Crie a primeira nota com Ctrl+N.</div>';
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  const walk = (nodes, depth) => {
+    for (const n of nodes) {
+      const row = document.createElement('div');
+      row.className = 'row ' + n.type;
+      row.dataset.path = n.path;
+      row.dataset.type = n.type;
+      row.draggable = true;
+      row.style.paddingLeft = 8 + depth * 14 + 'px';
+      if (n.type === 'dir') {
+        const open = S.expanded.has(n.path.toLowerCase());
+        if (open) row.classList.add('open');
+        row.innerHTML = `<span class="chev">${I.chev}</span><span class="ico">${I.folder}</span><span class="name"></span>`;
+        row.querySelector('.name').textContent = n.name;
+        frag.appendChild(row);
+        if (open) walk(n.children, depth + 1);
+      } else {
+        const ext = /\.(md|markdown|mdx)$/i.test(n.name) ? '' : n.name.slice(n.name.lastIndexOf('.'));
+        row.innerHTML = `<span class="chev"></span><span class="ico">${I.file}</span><span class="name"></span>${ext ? `<span class="ext">${esc(ext)}</span>` : ''}`;
+        row.querySelector('.name').textContent = ext ? n.name.slice(0, -ext.length) : stripExt(n.name);
+        if (samePath(n.path, S.file)) row.classList.add('active');
+        frag.appendChild(row);
+      }
+    }
+  };
+  walk(S.tree, 0);
+  el.appendChild(frag);
+  const active = el.querySelector('.row.active');
+  if (active) active.scrollIntoView({ block: 'nearest' });
+}
+
+async function refreshTree() {
+  if (!S.root) return;
+  try { S.tree = await api.tree(); } catch { S.tree = []; }
+  renderTree();
+}
+
+const tree = $('#tree');
+tree.addEventListener('click', e => {
+  const row = e.target.closest('.row');
+  if (!row) return;
+  if (row.dataset.type === 'dir') {
+    const k = row.dataset.path.toLowerCase();
+    if (S.expanded.has(k)) S.expanded.delete(k); else S.expanded.add(k);
+    saveExpanded();
+    renderTree();
+  } else {
+    openFile(row.dataset.path);
+  }
+});
+
+tree.addEventListener('contextmenu', async e => {
+  e.preventDefault();
+  if (!S.root) return;
+  const row = e.target.closest('.row');
+  if (!row) {
+    const a = await api.contextMenu([
+      { id: 'note', label: 'Nova nota' },
+      { id: 'folder', label: 'Nova pasta' },
+      '-',
+      { id: 'reveal', label: 'Abrir pasta no Explorer' },
+    ]);
+    if (a === 'note') newNote(S.root);
+    if (a === 'folder') newFolder(S.root);
+    if (a === 'reveal') api.reveal(S.root);
+    return;
+  }
+  const p = row.dataset.path;
+  const isDir = row.dataset.type === 'dir';
+  const items = isDir
+    ? [
+      { id: 'note', label: 'Nova nota aqui' },
+      { id: 'folder', label: 'Nova pasta aqui' },
+      '-',
+      { id: 'rename', label: 'Renomear' },
+      { id: 'trash', label: 'Mover para a Lixeira' },
+      '-',
+      { id: 'reveal', label: 'Mostrar no Explorer' },
+    ]
+    : [
+      { id: 'rename', label: 'Renomear' },
+      { id: 'dup', label: 'Duplicar' },
+      { id: 'trash', label: 'Mover para a Lixeira' },
+      '-',
+      { id: 'copylink', label: 'Copiar link [[ ]]' },
+      { id: 'reveal', label: 'Mostrar no Explorer' },
+    ];
+  const a = await api.contextMenu(items);
+  if (a === 'note') newNote(p);
+  if (a === 'folder') newFolder(p);
+  if (a === 'rename') renamePath(p, isDir);
+  if (a === 'trash') trashPath(p, isDir);
+  if (a === 'reveal') api.reveal(p);
+  if (a === 'copylink') { navigator.clipboard.writeText(`[[${stripExt(basename(p))}]]`); toast('Link copiado'); }
+  if (a === 'dup') {
+    try {
+      await save();
+      const np = await api.duplicate(p);
+      await refreshTree();
+      openFile(np);
+    } catch (err) { toast(errMsg(err)); }
+  }
+});
+
+// arrastar para mover
+let dragSrc = null;
+tree.addEventListener('dragstart', e => {
+  const row = e.target.closest('.row');
+  if (!row) return;
+  dragSrc = row.dataset.path;
+  e.dataTransfer.setData('text/x-notas', dragSrc);
+  e.dataTransfer.effectAllowed = 'move';
+});
+const clearDrop = () => {
+  tree.classList.remove('drop-root');
+  for (const r of tree.querySelectorAll('.row.drop')) r.classList.remove('drop');
+};
+function dropTarget(e) {
+  const row = e.target.closest('.row');
+  if (!row) return { dir: S.root, row: null };
+  if (row.dataset.type === 'dir') return { dir: row.dataset.path, row };
+  return { dir: dirname(row.dataset.path), row: tree.querySelector(`.row.dir[data-path="${CSS.escape(dirname(row.dataset.path))}"]`) };
+}
+tree.addEventListener('dragover', e => {
+  if (!dragSrc) return;
+  e.preventDefault();
+  clearDrop();
+  const { row } = dropTarget(e);
+  if (row) row.classList.add('drop'); else tree.classList.add('drop-root');
+});
+tree.addEventListener('dragleave', e => { if (!tree.contains(e.relatedTarget)) clearDrop(); });
+tree.addEventListener('dragend', () => { dragSrc = null; clearDrop(); });
+tree.addEventListener('drop', async e => {
+  if (!dragSrc) return;
+  e.preventDefault();
+  e.stopPropagation();
+  clearDrop();
+  const src = dragSrc;
+  dragSrc = null;
+  const { dir } = dropTarget(e);
+  if (!dir || samePath(dirname(src), dir) || samePath(src, dir) || isInside(dir, src)) return;
+  await save();
+  try {
+    const np = await api.move(src, dir);
+    remapPath(src, np);
+    S.expanded.add(dir.toLowerCase());
+    saveExpanded();
+    await refreshTree();
+  } catch (err) { toast(errMsg(err)); }
+});
+
+function remapPath(oldP, newP) {
+  if (S.file && (samePath(S.file, oldP) || isInside(S.file, oldP))) {
+    const nf = newP + S.file.slice(oldP.length);
+    const mem = S.memory.get(S.file.toLowerCase());
+    if (mem) S.memory.set(nf.toLowerCase(), mem);
+    S.file = nf;
+    updateTitle();
+    rememberLastFile();
+  }
+  const o = oldP.toLowerCase();
+  for (const k of [...S.expanded]) {
+    if (k === o || k.startsWith(o + '\\')) {
+      S.expanded.delete(k);
+      S.expanded.add(newP.toLowerCase() + k.slice(o.length));
+    }
+  }
+  saveExpanded();
+}
+
+// ---------------------------------------------------------------- criar / renomear / apagar
+function targetDir() {
+  return S.file ? dirname(S.file) : S.root;
+}
+
+async function newNote(dir) {
+  dir = dir || targetDir();
+  if (!dir) return;
+  const name = await askText('Nova nota', 'Nome da nota', '');
+  if (name == null) return;
+  const title = name.trim() || 'Sem título';
+  try {
+    await save();
+    const p = await api.createFile(dir, title, `# ${stripExt(title)}\n\n`);
+    await refreshTree();
+    await openFile(p, { cursorEnd: true });
+    if (S.mode === 'read') setMode('edit');
+  } catch (err) { toast(errMsg(err)); }
+}
+
+async function newFolder(dir) {
+  dir = dir || S.root;
+  if (!dir) return;
+  const name = await askText('Nova pasta', 'Nome da pasta', '');
+  if (!name || !name.trim()) return;
+  try {
+    const p = await api.createDir(dir, name.trim());
+    S.expanded.add(dir.toLowerCase());
+    S.expanded.add(p.toLowerCase());
+    saveExpanded();
+    await refreshTree();
+  } catch (err) { toast(errMsg(err)); }
+}
+
+async function renamePath(p, isDir) {
+  const current = isDir ? basename(p) : stripExt(basename(p));
+  const name = await askText('Renomear', isDir ? 'Nome da pasta' : 'Nome da nota', current);
+  if (!name || !name.trim() || name.trim() === current) return;
+  try {
+    await save();
+    const np = await api.rename(p, name.trim());
+    remapPath(p, np);
+    await refreshTree();
+  } catch (err) { toast(errMsg(err)); }
+}
+
+async function trashPath(p, isDir) {
+  const what = isDir ? `a pasta “${basename(p)}” e tudo dentro dela` : `“${stripExt(basename(p))}”`;
+  const ok = await api.confirm(`Mover ${what} para a Lixeira?`, 'Dá para recuperar pela Lixeira do Windows.', 'Mover para a Lixeira');
+  if (!ok) return;
+  try {
+    if (S.file && (samePath(S.file, p) || isInside(S.file, p))) { await save(); closeFile(); }
+    await api.trash(p);
+    await refreshTree();
+  } catch (err) { toast(errMsg(err)); }
+}
+
+// ---------------------------------------------------------------- pasta principal
+function applyPayload(payload) {
+  if (!payload) return;
+  S.config = payload.config || S.config;
+  if (!payload.root) { showWelcome(true); return; }
+  showWelcome(false);
+  S.root = payload.root;
+  S.tree = payload.tree || [];
+  S.expanded = new Set((S.config.expanded || {})[S.root.toLowerCase()] || []);
+  $('#root-name span').textContent = basename(trimSep(S.root)) || S.root;
+  $('#root-name').title = S.root;
+  closeFile();
+  if (payload.file) openFile(payload.file);
+}
+
+async function switchRoot(fn) {
+  await save();
+  try { applyPayload(await fn()); } catch (err) { toast(errMsg(err)); }
+}
+
+function showWelcome(on) {
+  $('#welcome').classList.toggle('hidden', !on);
+}
+
+$('#welcome-default').onclick = () => switchRoot(api.defaultRoot);
+$('#welcome-pick').onclick = () => switchRoot(api.pickRoot);
+$('#root-name').onclick = async () => {
+  const recents = (S.config.recentRoots || []).filter(r => !samePath(r, S.root));
+  const items = [{ id: 'pick', label: 'Abrir outra pasta…' }, { id: 'reveal', label: 'Mostrar esta pasta no Explorer' }];
+  if (recents.length) {
+    items.push('-');
+    recents.forEach((r, i) => items.push({ id: 'r' + i, label: r }));
+  }
+  const a = await api.contextMenu(items);
+  if (a === 'pick') switchRoot(api.pickRoot);
+  if (a === 'reveal') api.reveal(S.root);
+  if (a && a.startsWith('r') && a !== 'reveal') switchRoot(() => api.setRoot(recents[+a.slice(1)]));
+};
+
+api.onRootChanged(payload => {
+  applyPayload(payload);
+});
+
+api.onFsChanged(async (files, structural) => {
+  if (structural) await refreshTree();
+  if (S.file && files.some(f => samePath(f, S.file))) checkExternal();
+});
+
+function minimalChange(a, b) {
+  let s = 0;
+  const max = Math.min(a.length, b.length);
+  while (s < max && a.charCodeAt(s) === b.charCodeAt(s)) s++;
+  let e = 0;
+  while (e < max - s && a.charCodeAt(a.length - 1 - e) === b.charCodeAt(b.length - 1 - e)) e++;
+  return { from: s, to: a.length - e, insert: b.slice(s, b.length - e) };
+}
+
+async function checkExternal() {
+  const file = S.file;
+  let disk;
+  try { disk = await api.read(file); } catch {
+    if (file === S.file && !S.dirty) {
+      toast('Essa nota foi movida ou apagada fora do app.');
+      closeFile();
+    }
+    return;
+  }
+  if (file !== S.file || S.dirty || disk === S.saved) return;
+  const cur = view.state.doc.toString();
+  const next = disk.replace(/\r\n/g, '\n');
+  S.saved = disk;
+  S.eol = detectEol(disk);
+  if (next === cur) return;
+  view.dispatch({ changes: minimalChange(cur, next), annotations: [External.of(true), Transaction.addToHistory.of(false)] });
+  renderPreview();
+  updateWords();
+}
+
+// ---------------------------------------------------------------- paleta (abrir nota / buscar)
+let closeOverlay = null;
+function overlay(el, onClose) {
+  const ov = $('#overlay');
+  if (closeOverlay) closeOverlay();
+  ov.innerHTML = '';
+  ov.appendChild(el);
+  ov.classList.remove('hidden');
+  const prevFocus = document.activeElement;
+  const close = () => {
+    ov.classList.add('hidden');
+    ov.innerHTML = '';
+    closeOverlay = null;
+    ov.onmousedown = null;
+    if (onClose) onClose();
+    if (prevFocus && prevFocus.focus && document.body.contains(prevFocus)) prevFocus.focus();
+  };
+  ov.onmousedown = e => { if (e.target === ov) close(); };
+  closeOverlay = close;
+  return close;
+}
+
+function palette({ placeholder: ph, items, hint }) {
+  const box = document.createElement('div');
+  box.className = 'palette';
+  box.innerHTML = `<input spellcheck="false"><div class="list"></div>${hint ? `<div class="hint">${hint}</div>` : ''}`;
+  const input = box.querySelector('input');
+  const list = box.querySelector('.list');
+  input.placeholder = ph;
+  let current = [];
+  let sel = 0;
+  let token = 0;
+  const close = overlay(box);
+
+  const draw = () => {
+    list.innerHTML = '';
+    if (!current.length) {
+      list.innerHTML = `<div class="none">${input.value.trim() ? 'Nada encontrado' : 'Digite para buscar'}</div>`;
+      return;
+    }
+    current.forEach((it, i) => {
+      if (it.group) {
+        const g = document.createElement('div');
+        g.className = 'group';
+        g.textContent = it.group;
+        list.appendChild(g);
+        return;
+      }
+      const d = document.createElement('div');
+      d.className = 'item' + (i === sel ? ' sel' : '') + (it.cls ? ' ' + it.cls : '');
+      d.innerHTML = `<span class="label">${it.label}</span>${it.detail ? `<span class="detail">${it.detail}</span>` : ''}`;
+      d.onmousemove = () => { if (sel !== i) { sel = i; mark(); } };
+      d.onclick = () => run(i);
+      list.appendChild(d);
+    });
+  };
+  const mark = () => {
+    const els = list.querySelectorAll('.item');
+    let k = 0;
+    current.forEach((it, i) => {
+      if (it.group) return;
+      const el = els[k++];
+      el.classList.toggle('sel', i === sel);
+      if (i === sel) el.scrollIntoView({ block: 'nearest' });
+    });
+  };
+  const firstSelectable = () => Math.max(0, current.findIndex(it => !it.group));
+  const move = d => {
+    if (!current.length) return;
+    let i = sel;
+    do { i = (i + d + current.length) % current.length; } while (current[i].group && i !== sel);
+    sel = i;
+    mark();
+  };
+  const run = i => {
+    const it = current[i];
+    if (!it || it.group) return;
+    close();
+    it.action();
+  };
+  const update = async () => {
+    const my = ++token;
+    const pending = items(input.value);
+    let loading = null;
+    if (pending instanceof Promise && input.value.trim()) {
+      loading = setTimeout(() => { if (my === token) list.innerHTML = '<div class="none">Buscando…</div>'; }, 120);
+    }
+    const res = await pending;
+    clearTimeout(loading);
+    if (my !== token) return;
+    current = res;
+    sel = firstSelectable();
+    draw();
+  };
+  input.addEventListener('input', update);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+    else if (e.key === 'Enter') { e.preventDefault(); run(sel); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(); }
+  });
+  update();
+  input.focus();
+}
+
+function highlightMatch(text, q) {
+  if (!q) return esc(text);
+  const i = text.toLowerCase().indexOf(q.toLowerCase());
+  if (i < 0) return esc(text);
+  return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
+}
+
+function fuzzy(q, s) {
+  q = q.toLowerCase();
+  s = s.toLowerCase();
+  const idx = s.indexOf(q);
+  if (idx >= 0) return 1000 - idx * 2 - s.length * 0.1;
+  let si = 0;
+  let score = 0;
+  let last = -2;
+  for (const ch of q) {
+    if (ch === ' ') continue;
+    const f = s.indexOf(ch, si);
+    if (f < 0) return -1;
+    score += f === last + 1 ? 6 : 1;
+    last = f;
+    si = f + 1;
+  }
+  return score;
+}
+
+function quickOpen() {
+  if (!S.root) return;
+  palette({
+    placeholder: 'Nome da nota…',
+    hint: '<span>↑↓ escolher</span><span>Enter abrir</span><span>Esc fechar</span>',
+    items: q => {
+      const query = q.trim();
+      const files = flatFiles();
+      let res;
+      if (!query) {
+        const recent = [...S.memory.keys()].reverse();
+        res = files.slice().sort((a, b) => {
+          const ia = recent.indexOf(a.toLowerCase());
+          const ib = recent.indexOf(b.toLowerCase());
+          return (ia < 0 ? 1e9 : ia) - (ib < 0 ? 1e9 : ib);
+        }).slice(0, 60);
+      } else {
+        res = files
+          .map(f => {
+            const r = relPath(f);
+            const name = stripExt(basename(f));
+            const s = Math.max(fuzzy(query, name) + 50, fuzzy(query, r));
+            return { f, s };
+          })
+          .filter(x => x.s > 0)
+          .sort((a, b) => b.s - a.s)
+          .slice(0, 60)
+          .map(x => x.f);
+      }
+      const out = res.map(f => {
+        const r = relPath(f);
+        const folder = r.includes('\\') ? r.slice(0, r.lastIndexOf('\\')).replace(/\\/g, ' / ') : '';
+        return { label: highlightMatch(stripExt(basename(f)), query), detail: esc(folder), action: () => openFile(f) };
+      });
+      if (query && !files.some(f => stripExt(basename(f)).toLowerCase() === query.toLowerCase())) {
+        out.push({
+          label: `+ Criar nota “${esc(query)}”`,
+          cls: 'create',
+          action: async () => {
+            try {
+              await save();
+              const p = await api.createFile(targetDir(), query, `# ${query}\n\n`);
+              await refreshTree();
+              await openFile(p, { cursorEnd: true });
+            } catch (err) { toast(errMsg(err)); }
+          },
+        });
+      }
+      return out;
+    },
+  });
+}
+
+let searchTimer = null;
+function searchAll() {
+  if (!S.root) return;
+  palette({
+    placeholder: 'Buscar texto em todas as notas…',
+    hint: '<span>↑↓ escolher</span><span>Enter abrir na linha</span><span>Esc fechar</span>',
+    items: q => new Promise(resolve => {
+      clearTimeout(searchTimer);
+      const query = q.trim();
+      if (query.length < 2) { resolve([]); return; }
+      searchTimer = setTimeout(async () => {
+        await save();
+        const results = await api.search(query);
+        const out = [];
+        for (const r of results) {
+          const name = stripExt(r.rel).replace(/\\/g, ' / ');
+          if (!r.hits.length) {
+            out.push({ label: highlightMatch(name, query), detail: 'nome da nota', action: () => openFile(r.path) });
+            continue;
+          }
+          out.push({ group: name });
+          for (const h of r.hits) {
+            out.push({
+              label: highlightMatch(h.text || ' ', query),
+              detail: `linha ${h.line + 1}`,
+              action: () => openFile(r.path, { line: h.line, query }),
+            });
+          }
+        }
+        resolve(out);
+      }, 180);
+    }),
+  });
+}
+
+function askText(title, label, value) {
+  return new Promise(resolve => {
+    const box = document.createElement('div');
+    box.className = 'dialog';
+    box.innerHTML = `<h2></h2><input spellcheck="false"><div class="actions"><button class="btn" data-a="no">Cancelar</button><button class="btn primary" data-a="ok">OK</button></div>`;
+    box.querySelector('h2').textContent = title;
+    const input = box.querySelector('input');
+    input.placeholder = label;
+    input.value = value || '';
+    let result = null;
+    const close = overlay(box, () => resolve(result));
+    const ok = () => { result = input.value; close(); };
+    box.querySelector('[data-a=ok]').onclick = ok;
+    box.querySelector('[data-a=no]').onclick = () => close();
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); ok(); }
+      if (e.key === 'Escape') { e.preventDefault(); close(); }
+    });
+    input.focus();
+    input.select();
+  });
+}
+
+// ---------------------------------------------------------------- tema, barra lateral, atalhos
+const THEMES = ['system', 'light', 'dark'];
+function applyTheme(th) {
+  S.config.theme = th;
+  if (th === 'system') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = th;
+  const b = $('#btn-theme');
+  b.innerHTML = th === 'light' ? I.sun : th === 'dark' ? I.moon : I.auto;
+  b.title = `Tema: ${{ system: 'igual ao Windows', light: 'claro', dark: 'escuro' }[th]}`;
+}
+$('#btn-theme').onclick = () => {
+  const next = THEMES[(THEMES.indexOf(S.config.theme || 'system') + 1) % THEMES.length];
+  applyTheme(next);
+  api.setConfig('theme', next);
+};
+
+function toggleSidebar() {
+  const hidden = document.body.classList.toggle('no-sidebar');
+  api.setConfig('sidebarHidden', hidden);
+  view.requestMeasure();
+}
+
+const resizer = $('#resizer');
+resizer.addEventListener('mousedown', e => {
+  e.preventDefault();
+  resizer.classList.add('dragging');
+  const move = ev => {
+    const w = Math.min(520, Math.max(180, ev.clientX));
+    document.documentElement.style.setProperty('--side-w', w + 'px');
+  };
+  const up = () => {
+    resizer.classList.remove('dragging');
+    window.removeEventListener('mousemove', move);
+    window.removeEventListener('mouseup', up);
+    api.setConfig('sidebarWidth', $('#sidebar').getBoundingClientRect().width);
+    view.requestMeasure();
+  };
+  window.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', up);
+});
+
+document.addEventListener('keydown', e => {
+  if (!$('#overlay').classList.contains('hidden')) return;
+  const mod = e.ctrlKey || e.metaKey;
+  const k = e.key.toLowerCase();
+  let handled = true;
+  if (mod && !e.shiftKey && k === 'n') newNote();
+  else if (mod && e.shiftKey && k === 'n') newFolder(targetDir());
+  else if (mod && !e.shiftKey && k === 'o') switchRoot(api.pickRoot);
+  else if (mod && !e.shiftKey && k === 'p') quickOpen();
+  else if (mod && e.shiftKey && k === 'f') searchAll();
+  else if (mod && !e.shiftKey && k === 'e') { if (S.file) setMode(S.mode === 'read' ? (S.config.lastEditMode || 'edit') : 'read'); }
+  else if (mod && e.shiftKey && k === 'e') { if (S.file) setMode(S.mode === 'split' ? 'edit' : 'split'); }
+  else if (mod && (e.key === '\\' || e.code === 'Backslash' || e.code === 'IntlBackslash')) toggleSidebar();
+  else if (mod && !e.shiftKey && k === 's') save();
+  else if (mod && !e.shiftKey && k === 'w') { if (S.file) save().then(closeFile); }
+  else if (e.key === 'F2' && S.file) renamePath(S.file, false);
+  else handled = false;
+  if (handled) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+
+for (const b of document.querySelectorAll('#modes button')) {
+  b.onclick = () => {
+    const m = b.dataset.mode;
+    if (m !== 'read') { S.config.lastEditMode = m; api.setConfig('lastEditMode', m); }
+    setMode(m);
+  };
+}
+$('#title-wrap').ondblclick = () => { if (S.file) renamePath(S.file, false); };
+$('#btn-new-note').onclick = () => newNote();
+$('#btn-new-folder').onclick = () => newFolder(targetDir());
+$('#btn-find').onclick = quickOpen;
+$('#btn-search').onclick = searchAll;
+$('#btn-sidebar').onclick = toggleSidebar;
+$('#empty-new').onclick = () => newNote();
+$('#empty-find').onclick = quickOpen;
+
+$('#btn-new-note').innerHTML = I.newNote;
+$('#btn-new-folder').innerHTML = I.newFolder;
+$('#btn-find .ico').innerHTML = I.search;
+$('#btn-search').innerHTML = I.textSearch;
+$('#btn-sidebar').innerHTML = I.sidebar;
+
+// arquivos soltos na janela
+document.addEventListener('dragover', e => { if (e.dataTransfer?.types?.includes('Files')) e.preventDefault(); });
+document.addEventListener('drop', e => {
+  const files = [...(e.dataTransfer?.files || [])];
+  if (!files.length) return;
+  e.preventDefault();
+  const note = files.map(f => api.pathForFile(f)).find(p => p && isNote(p));
+  if (note) openAnyFile(note);
+});
+
+// ---------------------------------------------------------------- avisos
+let toastTimer = null;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+function errMsg(err) {
+  return String(err && err.message ? err.message : err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+}
+
+// ---------------------------------------------------------------- início
+async function init() {
+  const data = await api.init();
+  S.config = data.config || {};
+  applyTheme(S.config.theme || 'system');
+  if (S.config.sidebarWidth) document.documentElement.style.setProperty('--side-w', S.config.sidebarWidth + 'px');
+  if (S.config.sidebarHidden) document.body.classList.add('no-sidebar');
+  setMode(S.config.mode || 'edit', false);
+  applyPayload(data);
+}
+
+init();
+
+// para os testes locais
+window.__notas = { S, view, openFile, setMode, toggleTask, newNote, quickOpen, searchAll, refreshTree, getContent };

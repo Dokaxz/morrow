@@ -1,0 +1,87 @@
+{
+  "name": "notas-md",
+  "productName": "Notas",
+  "version": "0.1.0",
+  "description": "Bloco de notas de Markdown para Windows, simples e gratuito",
+  "author": "lucasfbb",
+  "license": "MIT",
+  "homepage": "https://github.com/lucasfbb/notas-md#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lucasfbb/notas-md.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lucasfbb/notas-md/issues"
+  },
+  "keywords": [
+    "markdown",
+    "notes",
+    "editor",
+    "electron",
+    "codemirror",
+    "notas"
+  ],
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && electron .",
+    "icon": "electron scripts/make-icon.js",
+    "dist": "node build.mjs && electron-builder --win"
+  },
+  "build": {
+    "appId": "local.notas.md",
+    "productName": "Notas",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "style.css",
+      "dist/**",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Notas",
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "md",
+          "markdown"
+        ],
+        "name": "Markdown",
+        "description": "Nota em Markdown",
+        "role": "Editor"
+      }
+    ]
+  },
+  "devDependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/language-data": "^6.5.2",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@lezer/highlight": "^1.2.5",
+    "dompurify": "^3.5.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "highlight.js": "^11.12.0",
+    "markdown-it": "^15.0.3"
+  }
+}
