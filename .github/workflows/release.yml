@@ -16,6 +16,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # as notas do release saem do CHANGELOG.md; sem a seção da versão, o release não sai
+      - name: Notas do release
+        shell: bash
+        run: node scripts/release-notes.mjs "${GITHUB_REF_NAME}" > release-notes.md
       - run: npm ci
       - run: npm run dist -- --publish never
       - uses: softprops/action-gh-release@v2
@@ -24,4 +28,5 @@ jobs:
             release/*.exe
             release/*.exe.blockmap
             release/latest.yml
+          body_path: release-notes.md
           generate_release_notes: true

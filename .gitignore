@@ -4,3 +4,4 @@ release/
 .test/
 *.log
 dev-app-update.yml
+release-notes.md

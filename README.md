@@ -16,7 +16,7 @@ Inspirado no Obsidian e simplificado para o que importa no dia a dia de quem ate
 
 <a href="https://github.com/lucasfbb/morrow/releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20Baixar%20para%20Windows-gr%C3%A1tis-5b5bd6?style=for-the-badge" alt="Baixar para Windows" height="44"></a>
 
-[Recursos](#o-que-ele-faz) · [ChatGPT e Codex](#-assistente-com-o-seu-chatgpt-e-o-codex) · [Para devs PJ](#para-devs-pj-com-vários-clientes) · [Perguntas frequentes](#perguntas-frequentes) · [Compilar](#compilar-a-partir-do-código)
+[Recursos](#o-que-ele-faz) · [Novidades](CHANGELOG.md) · [ChatGPT e Codex](#-assistente-com-o-seu-chatgpt-e-o-codex) · [Para devs PJ](#para-devs-pj-com-vários-clientes) · [Perguntas frequentes](#perguntas-frequentes) · [Compilar](#compilar-a-partir-do-código)
 
 <br>
 
