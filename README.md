@@ -101,7 +101,7 @@ O app nasceu deste problema: trabalhar para três empresas ao mesmo tempo, cada 
 
 ### 1. Uma área por cliente, mais uma pessoal
 
-Crie uma área para cada empresa pelo **+** da barra à esquerda, e uma área **Pessoal** para a vida fora do trabalho e a parte de PJ: impostos, notas fiscais e contas. Se você já tem uma pasta por cliente, clique nela com o botão direito → **Transformar em área**.
+Crie uma área para cada empresa pelo **+** da barra à esquerda, e uma área **Pessoal** para a vida fora do trabalho e a parte de PJ: impostos, notas fiscais e contas. Se você já tem uma pasta por cliente, clique nela com o botão direito → **Transformar em área**. Cada área pode ter uma imagem, como o logo da empresa, que aparece na barra no lugar das iniciais: botão direito na área → **Editar nome, cor e imagem…**.
 
 ```text
 Notas/
@@ -248,6 +248,7 @@ Qualquer linha de tarefa com `(@data hora)`, em qualquer nota:
 - **Notas do dia:** em `Diário/AAAA-MM-DD.md` dentro da área.
 - **Imagens coladas:** numa pasta `anexos/` ao lado da nota.
 - **Lista de áreas:** em `.morrow/areas.json`, dentro da pasta de notas, para ir junto se você sincronizar.
+- **Imagens das áreas:** em `.morrow/icons/`, reduzidas para no máximo 256 px.
 - **Preferências do app** (tema, tamanho da janela, estado dos avisos): em `%APPDATA%\Morrow`.
 </details>
 
