@@ -10,6 +10,7 @@ import MarkdownIt from 'markdown-it';
 import DOMPurify from 'dompurify';
 import hljs from 'highlight.js/lib/common';
 import core from '../reminder-core.js';
+import { THEMES as THEME_LIST, themeById, themeVars } from './themes.js';
 
 const api = window.notas;
 const $ = sel => document.querySelector(sel);
@@ -2997,20 +2998,73 @@ function aiDialog() {
 api.onAiStatus(s => { S.ai = s; renderAiNav(); if (aiBox) aiBox.paint(); });
 
 // ---------------------------------------------------------------- tema, barra lateral, atalhos
-const THEMES = ['system', 'light', 'dark'];
-function applyTheme(th) {
-  S.config.theme = th;
-  if (th === 'system') delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = th;
+// ---------- temas (Morrow, e paletas conhecidas como Dracula, One Dark, Catppuccin...) ----------
+let appliedVars = [];
+function applyTheme(id, { preview = false } = {}) {
+  const t = themeById(id || 'system');
+  const root = document.documentElement;
+  for (const k of appliedVars) root.style.removeProperty(k);
+  appliedVars = [];
+  if (t.type === 'auto') delete root.dataset.theme;
+  else root.dataset.theme = t.type;
+  const vars = themeVars(t);
+  if (vars) for (const [k, v] of Object.entries(vars)) { root.style.setProperty(k, v); appliedVars.push(k); }
+  root.dataset.palette = t.id;
+  if (preview) return;
+  S.config.theme = t.id;
   const b = $('#btn-theme');
-  b.innerHTML = th === 'light' ? I.sun : th === 'dark' ? I.moon : I.auto;
-  b.title = `Tema: ${{ system: 'igual ao Windows', light: 'claro', dark: 'escuro' }[th]}`;
+  const dark = t.type === 'dark' || (t.type === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  b.innerHTML = t.type === 'auto' ? I.auto : dark ? I.moon : I.sun;
+  b.title = `Tema: ${t.name}${t.note ? ' (' + t.note.toLowerCase() + ')' : ''}`;
 }
-$('#btn-theme').onclick = () => {
-  const next = THEMES[(THEMES.indexOf(S.config.theme || 'system') + 1) % THEMES.length];
-  applyTheme(next);
-  api.setConfig('theme', next);
+
+// cores da miniatura de cada tema
+const MORROW_PREVIEW = {
+  light: { bg: '#fbfaf8', side: '#f2f0ec', panel: '#ffffff', text: '#1f1d1a', muted: '#6b665e', accent: '#5b5bd6', kw: '#8a3ffc', str: '#1f7a4d', fn: '#1d64c8' },
+  dark: { bg: '#1b1b1f', side: '#151518', panel: '#24242a', text: '#e7e5e0', muted: '#a29e97', accent: '#8b8bff', kw: '#c5a8ff', str: '#84d6a5', fn: '#7fb5ff' },
 };
+function themeThumb(t) {
+  const one = c => `<div class="tp" style="--b:${c.bg};--s:${c.side};--p:${c.panel};--t:${c.text};--m:${c.muted};--a:${c.accent};--k:${c.kw};--g:${c.str};--f:${c.fn}">
+      <i class="tp-side"><b></b><b></b><b></b></i>
+      <div class="tp-main"><i class="tp-l w1"></i><i class="tp-l m w2"></i><div class="tp-card"><i class="tp-k"></i><i class="tp-g"></i><i class="tp-f"></i></div><span class="tp-btn"></span></div>
+    </div>`;
+  if (t.type === 'auto') return `<div class="tp-split">${one(MORROW_PREVIEW.light)}${one(MORROW_PREVIEW.dark)}</div>`;
+  return one(t.c || MORROW_PREVIEW[t.type]);
+}
+
+function themeDialog() {
+  const box = document.createElement('div');
+  box.className = 'dialog theme-dialog';
+  let current = S.config.theme || 'system';
+  const groups = ['Morrow', 'Escuros', 'Claros'];
+  const paint = () => {
+    box.innerHTML = `<h2>${svg('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>', 18)} Tema</h2>
+      <p class="g-lead">Passe o mouse para ver o tema no app; clique para usar. Os temas seguem as paletas oficiais de cada projeto.</p>
+      <div class="theme-list">${groups.map(g => `<div class="theme-group"><div class="theme-group-t">${g}</div><div class="theme-grid">${THEME_LIST.filter(t => t.group === g).map(t => `
+        <button class="theme-card${t.id === current ? ' on' : ''}" data-theme-id="${t.id}">${themeThumb(t)}<span class="theme-name"><b>${esc(t.name)}</b><em>${esc(t.note || t.by || (t.type === 'dark' ? 'Escuro' : 'Claro'))}</em></span></button>`).join('')}</div></div>`).join('')}</div>
+      <div class="actions"><span class="src-legal">Nomes e paletas pertencem aos seus autores; o Morrow só usa as cores publicadas.</span><button class="btn primary" data-act="close">Pronto</button></div>`;
+  };
+  paint();
+  const close = overlay(box, () => applyTheme(current));
+  box.addEventListener('mouseover', e => { const c = e.target.closest('[data-theme-id]'); if (c) applyTheme(c.dataset.themeId, { preview: true }); });
+  box.addEventListener('mouseleave', () => applyTheme(current, { preview: true }));
+  box.addEventListener('focusin', e => { const c = e.target.closest('[data-theme-id]'); if (c) applyTheme(c.dataset.themeId, { preview: true }); });
+  box.addEventListener('click', e => {
+    const c = e.target.closest('[data-theme-id]');
+    if (c) {
+      current = c.dataset.themeId;
+      applyTheme(current);
+      api.setConfig('theme', current);
+      const t = themeById(current);
+      api.setConfig('themeBg', t.c ? t.c.bg : null);
+      api.setConfig('themeType', t.type);
+      box.querySelectorAll('.theme-card').forEach(x => x.classList.toggle('on', x.dataset.themeId === current));
+      return;
+    }
+    if (e.target.closest('[data-act=close]')) close();
+  });
+}
+$('#btn-theme').onclick = () => themeDialog();
 
 function toggleSidebar() {
   const hidden = document.body.classList.toggle('no-sidebar');

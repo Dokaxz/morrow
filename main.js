@@ -729,14 +729,14 @@ function visibleBounds(b) {
 
 function createWindow() {
   const theme = config.theme || 'system';
-  const dark = theme === 'dark' || (theme === 'system' && nativeTheme.shouldUseDarkColors);
+  const dark = theme === 'dark' || (theme === 'system' && nativeTheme.shouldUseDarkColors) || (config.themeType === 'dark');
   win = new BrowserWindow({
     ...(visibleBounds(config.bounds) || { width: 1200, height: 800 }),
     minWidth: 560,
     minHeight: 360,
     show: false,
     title: 'Morrow',
-    backgroundColor: dark ? '#1b1b1f' : '#fbfaf8',
+    backgroundColor: config.themeBg || (dark ? '#1b1b1f' : '#fbfaf8'),
     icon: path.join(__dirname, 'build', 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
