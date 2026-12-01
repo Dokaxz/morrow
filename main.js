@@ -8,7 +8,22 @@ const { recurLabel } = require('./reminder-core');
 
 if (!app.isPackaged && process.env.NOTAS_USERDATA) app.setPath('userData', process.env.NOTAS_USERDATA);
 // Instalado, o atalho do menu Iniciar usa este id e as notificações aparecem com o nome do app.
-app.setAppUserModelId(app.isPackaged ? 'local.notas.md' : process.execPath);
+app.setAppUserModelId(app.isPackaged ? 'local.morrow.app' : process.execPath);
+
+// O app se chamava "Notas": na primeira abertura como Morrow, traz as configurações e o estado dos lembretes.
+function migrateFromNotas() {
+  if (process.env.NOTAS_USERDATA) return; // testes usam uma pasta própria
+  try {
+    const dest = app.getPath('userData');
+    if (fs.existsSync(path.join(dest, 'config.json'))) return;
+    const old = path.join(app.getPath('appData'), 'Notas');
+    if (!fs.existsSync(path.join(old, 'config.json'))) return;
+    fs.mkdirSync(dest, { recursive: true });
+    for (const f of ['config.json', 'lembretes-estado.json']) {
+      if (fs.existsSync(path.join(old, f))) fs.copyFileSync(path.join(old, f), path.join(dest, f));
+    }
+  } catch (e) { console.error('migração', e); }
+}
 
 const SMOKE = !app.isPackaged && !!process.env.NOTAS_SMOKE;
 const startHidden = process.argv.includes('--hidden');
@@ -127,16 +142,19 @@ function setRoot(p) {
 }
 
 // ---------- áreas (uma por empresa, mais a pessoal): pastas principais com nome e cor ----------
-// Ficam em <pasta de notas>/.notas/areas.json para irem junto com as notas.
+// Ficam em <pasta de notas>/.morrow/areas.json para irem junto com as notas
+// (versões antigas, ainda com o nome Notas, usavam .notas/; ela continua sendo lida).
 const AREA_COLORS = ['#5b5bd6', '#e5484d', '#30a46c', '#f76b15', '#0090ff', '#d6409f', '#12a594', '#e2a336'];
 let areas = [];
-const areasPath = () => path.join(root, '.notas', 'areas.json');
+const areasPath = () => path.join(root, '.morrow', 'areas.json');
+const legacyAreasPath = () => path.join(root, '.notas', 'areas.json');
 
 function loadAreas() {
   areas = [];
   if (!root) return;
   try {
-    const data = JSON.parse(fs.readFileSync(areasPath(), 'utf8'));
+    const file = fs.existsSync(areasPath()) ? areasPath() : legacyAreasPath();
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
     areas = (data.areas || []).filter(a => a && a.folder && fs.existsSync(path.join(root, a.folder)));
   } catch { /* sem áreas ainda */ }
 }
@@ -278,7 +296,9 @@ async function openOutside(file) {
   if (win && !win.isDestroyed()) win.webContents.send('root:changed', payload);
 }
 
-const WELCOME_MD = `# Bem-vindo às Notas
+const WELCOME_MD = `# Bem-vindo ao Morrow
+
+*Organização do presente e planejamento do amanhã.*
 
 Tudo aqui é arquivo \`.md\` comum, nesta pasta. Dá para abrir em qualquer outro editor.
 
@@ -570,7 +590,7 @@ function createWindow() {
     minWidth: 560,
     minHeight: 360,
     show: false,
-    title: 'Notas',
+    title: 'Morrow',
     backgroundColor: dark ? '#1b1b1f' : '#fbfaf8',
     icon: path.join(__dirname, 'build', 'icon.png'),
     autoHideMenuBar: true,
@@ -602,7 +622,7 @@ function createWindow() {
       win.hide();
       if (!config.trayHintShown && Notification.isSupported()) {
         new Notification({
-          title: 'O Notas continua aberto',
+          title: 'O Morrow continua aberto',
           body: 'Ele fica no ícone perto do relógio para avisar dos lembretes. Para fechar de vez, clique nele com o botão direito e escolha Sair.',
           icon: ICON,
         }).show();
@@ -708,7 +728,7 @@ function trayImage() {
 function updateTrayMenu() {
   if (!tray) return;
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Abrir o Notas', click: showWindow },
+    { label: 'Abrir o Morrow', click: showWindow },
     { label: 'Hoje', click: () => command('today') },
     { label: `Novo lembrete…  (${QUICK_KEY.replace('CommandOrControl', 'Ctrl')})`, click: () => command('new-reminder') },
     { label: 'Calendário', click: () => command('calendar') },
@@ -722,7 +742,7 @@ function updateTrayMenu() {
 
 function createTray() {
   tray = new Tray(trayImage());
-  tray.setToolTip('Notas');
+  tray.setToolTip('Morrow');
   tray.on('click', showWindow);
   updateTrayMenu();
 }
@@ -769,6 +789,7 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(() => {
+    migrateFromNotas();
     loadConfig();
     reminders = new Reminders({
       statePath: path.join(app.getPath('userData'), 'lembretes-estado.json'),

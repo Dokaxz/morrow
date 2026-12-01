@@ -552,20 +552,20 @@ function updateTitle() {
     const t = S.view === 'today' ? 'Hoje' : 'Calendário';
     $('#crumb').textContent = S.area ? S.area.name + ' / ' : '';
     $('#title').textContent = t;
-    document.title = `${t} — Notas`;
+    document.title = `${t} — Morrow`;
     return;
   }
   if (!S.file) {
     $('#crumb').textContent = '';
     $('#title').textContent = '';
-    document.title = 'Notas';
+    document.title = 'Morrow';
     return;
   }
   const parts = relPath(S.file).split('\\');
   const name = stripExt(parts.pop());
   $('#crumb').textContent = parts.length ? parts.join(' / ') + ' / ' : '';
   $('#title').textContent = name;
-  document.title = `${name} — Notas`;
+  document.title = `${name} — Morrow`;
 }
 
 // ---------------------------------------------------------------- leitura

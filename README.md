@@ -1,20 +1,20 @@
 <div align="center">
 
-<img src="build/icon.png" width="88" alt="Ícone do Notas">
+<img src="build/icon.png" width="88" alt="Ícone do Morrow">
 
-# Notas
+# Morrow
 
-### Suas notas, tarefas e lembretes de cada cliente num lugar só.
+### Organização do presente e planejamento do amanhã.
 
-Bloco de notas em Markdown para Windows, com calendário, lembretes que aparecem na hora certa e uma tela que mostra o seu dia separado por empresa.<br>
-**Grátis, código aberto, sem conta e sem nuvem.**
+Inspirado no Obsidian e simplificado para o que importa no dia a dia de quem atende vários clientes: notas em Markdown, tarefas, lembretes que aparecem na hora certa e uma tela que mostra o seu dia separado por empresa.<br>
+**Grátis, código aberto, sem conta e sem nuvem. Para Windows.**
 
-[![Última versão](https://img.shields.io/github/v/release/lucasfbb/notas-md?label=vers%C3%A3o&color=5b5bd6)](https://github.com/lucasfbb/notas-md/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/lucasfbb/notas-md/total?label=downloads&color=30a46c)](https://github.com/lucasfbb/notas-md/releases)
-[![Licença MIT](https://img.shields.io/github/license/lucasfbb/notas-md?label=licen%C3%A7a&color=f76b15)](LICENSE)
+[![Última versão](https://img.shields.io/github/v/release/lucasfbb/morrow?label=vers%C3%A3o&color=5b5bd6)](https://github.com/lucasfbb/morrow/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/lucasfbb/morrow/total?label=downloads&color=30a46c)](https://github.com/lucasfbb/morrow/releases)
+[![Licença MIT](https://img.shields.io/github/license/lucasfbb/morrow?label=licen%C3%A7a&color=f76b15)](LICENSE)
 ![Windows 10 e 11](https://img.shields.io/badge/Windows-10%20e%2011-0090ff)
 
-<a href="https://github.com/lucasfbb/notas-md/releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20Baixar%20para%20Windows-gr%C3%A1tis-5b5bd6?style=for-the-badge" alt="Baixar para Windows" height="44"></a>
+<a href="https://github.com/lucasfbb/morrow/releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20Baixar%20para%20Windows-gr%C3%A1tis-5b5bd6?style=for-the-badge" alt="Baixar para Windows" height="44"></a>
 
 [Recursos](#o-que-ele-faz) · [Para devs PJ](#para-devs-pj-com-vários-clientes) · [Perguntas frequentes](#perguntas-frequentes) · [Compilar](#compilar-a-partir-do-código)
 
@@ -33,9 +33,9 @@ Bloco de notas em Markdown para Windows, com calendário, lembretes que aparecem
 
 ## Por que mais um app de notas?
 
-Porque quem atende várias empresas ao mesmo tempo perde coisas no meio do caminho: a tarefa combinada numa call, o "depois eu vejo isso", o dia de emitir a nota fiscal. Os apps de notas guardam tudo, mas não te lembram de nada. Os apps de tarefas lembram, mas ficam longe das suas anotações.
+Porque quem atende várias empresas ao mesmo tempo perde coisas no meio do caminho: a tarefa combinada numa call, o "depois eu vejo isso", o dia de emitir a nota fiscal. Os apps de notas guardam tudo, mas não te lembram de nada. Os apps de tarefas lembram, mas ficam longe das suas anotações. E ferramentas poderosas como o Obsidian fazem tudo isso com plugins, desde que você monte e mantenha o seu próprio sistema.
 
-O **Notas** junta as duas coisas, com três ideias:
+O **Morrow** junta as duas coisas, com três ideias:
 
 | | |
 | :--- | :--- |
@@ -189,10 +189,10 @@ Notas/
 
 ## Instalar
 
-1. Baixe o `Notas-Setup-x.y.z.exe` na [página de versões](https://github.com/lucasfbb/notas-md/releases/latest).
+1. Baixe o `Morrow-Setup-x.y.z.exe` na [página de versões](https://github.com/lucasfbb/morrow/releases/latest).
 2. Abra o instalador. Como ele ainda não tem assinatura digital, o Windows mostra **"O Windows protegeu o computador"**: clique em **Mais informações → Executar assim mesmo**.
 3. Na primeira abertura, escolha a pasta das notas. Pode ser uma nova ("Criar pasta Notas em Documentos") ou uma que você já usa.
-4. Opcional: clique no ícone do Notas perto do relógio com o botão direito e ligue **Abrir junto com o Windows**, para não perder nenhum aviso.
+4. Opcional: clique no ícone do Morrow perto do relógio com o botão direito e ligue **Abrir junto com o Windows**, para não perder nenhum aviso.
 
 Para atualizar, instale a versão nova por cima. As notas e as configurações continuam onde estão.
 
@@ -247,8 +247,8 @@ Qualquer linha de tarefa com `(@data hora)`, em qualquer nota:
 - **Lembretes criados pelo app:** no `Lembretes.md` da área escolhida.
 - **Notas do dia:** em `Diário/AAAA-MM-DD.md` dentro da área.
 - **Imagens coladas:** numa pasta `anexos/` ao lado da nota.
-- **Lista de áreas:** em `.notas/areas.json`, dentro da pasta de notas, para ir junto se você sincronizar.
-- **Preferências do app** (tema, tamanho da janela, estado dos avisos): em `%APPDATA%\Notas`.
+- **Lista de áreas:** em `.morrow/areas.json`, dentro da pasta de notas, para ir junto se você sincronizar.
+- **Preferências do app** (tema, tamanho da janela, estado dos avisos): em `%APPDATA%\Morrow`.
 </details>
 
 <br>
@@ -298,8 +298,8 @@ Porque o instalador não tem assinatura digital, que é paga. O código está to
 Precisa do [Node.js](https://nodejs.org/) 20 ou mais novo.
 
 ```powershell
-git clone https://github.com/lucasfbb/notas-md.git
-cd notas-md
+git clone https://github.com/lucasfbb/morrow.git
+cd morrow
 npm install
 npm start          # roda o app
 npm run dist       # gera o instalador em release/
@@ -325,8 +325,10 @@ npm run dist       # gera o instalador em release/
 
 ## Contribuir
 
-Issues e pull requests são bem-vindos. Encontrou um problema ou tem uma ideia? [Abra uma issue](https://github.com/lucasfbb/notas-md/issues). Para mudanças grandes, converse numa issue antes de começar.
+Issues e pull requests são bem-vindos. Encontrou um problema ou tem uma ideia? [Abra uma issue](https://github.com/lucasfbb/morrow/issues). Para mudanças grandes, converse numa issue antes de começar.
 
 ## Licença
+
+Morrow não tem vínculo com o Obsidian; o nome Obsidian aparece só como comparação.
 
 [MIT](LICENSE). Use, modifique e distribua à vontade.

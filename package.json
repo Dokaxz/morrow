@@ -1,25 +1,27 @@
 {
-  "name": "notas-md",
-  "productName": "Notas",
-  "version": "0.3.0",
-  "description": "Bloco de notas de Markdown para Windows, simples e gratuito",
+  "name": "morrow",
+  "productName": "Morrow",
+  "version": "0.4.0",
+  "description": "Organização do presente e planejamento do amanhã. Notas em Markdown, tarefas e lembretes separados por cliente, para devs PJ.",
   "author": "lucasfbb",
   "license": "MIT",
-  "homepage": "https://github.com/lucasfbb/notas-md#readme",
+  "homepage": "https://github.com/lucasfbb/morrow#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/lucasfbb/notas-md.git"
+    "url": "git+https://github.com/lucasfbb/morrow.git"
   },
   "bugs": {
-    "url": "https://github.com/lucasfbb/notas-md/issues"
+    "url": "https://github.com/lucasfbb/morrow/issues"
   },
   "keywords": [
     "markdown",
     "notes",
-    "editor",
+    "tasks",
+    "reminders",
+    "freelancer",
     "electron",
     "codemirror",
-    "notas"
+    "obsidian-alternative"
   ],
   "main": "main.js",
   "private": true,
@@ -30,8 +32,8 @@
     "dist": "node build.mjs && electron-builder --win"
   },
   "build": {
-    "appId": "local.notas.md",
-    "productName": "Notas",
+    "appId": "local.morrow.app",
+    "productName": "Morrow",
     "files": [
       "main.js",
       "preload.js",
@@ -55,7 +57,7 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "shortcutName": "Notas",
+      "shortcutName": "Morrow",
       "artifactName": "${productName}-Setup-${version}.${ext}"
     },
     "fileAssociations": [

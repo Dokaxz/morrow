@@ -468,3 +468,4 @@ body.view-today #today { display: block; }
 .recent em { color: var(--faint); font-style: normal; font-size: 11px; }
 .rem.task .icon-btn { opacity: 0; }
 .rem.task:hover .icon-btn { opacity: 1; }
+.welcome-card .tagline { color: var(--accent); font-weight: 600; margin: -2px 0 14px; }
