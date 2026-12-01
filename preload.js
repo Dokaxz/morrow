@@ -62,7 +62,7 @@ contextBridge.exposeInMainWorld('notas', {
   onGranolaLearned: cb => on('granola:learned', cb),
   issuesStatus: () => invoke('issues:status'),
   issuesList: () => invoke('issues:list'),
-  issuesConnect: (service, area) => invoke('issues:connect', service, area),
+  issuesConnect: (service, area, opts) => invoke('issues:connect', service, area, opts),
   issuesSync: () => invoke('issues:sync'),
   issuesUpdate: (id, patch) => invoke('issues:update', id, patch),
   issuesDisconnect: id => invoke('issues:disconnect', id),

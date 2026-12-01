@@ -1,4 +1,4 @@
-// Issues do Jira e do Linear e pull requests do GitHub no Morrow. Cada conexão tem o próprio login e
+// Issues do Jira e do Linear, pull requests do GitHub e alertas de produção (Sentry, Datadog) no Morrow. Cada conexão tem o próprio login e
 // fica ligada a uma área (uma empresa), então dá para ter dois Jiras de empresas diferentes. Só leitura:
 // o Morrow mostra o que é seu e nunca muda nada no Jira, no Linear ou no GitHub.
 import fs from 'node:fs';
@@ -8,6 +8,7 @@ import core from './issues-core.js';
 import { createMcpConnection, secretStore, friendly } from './mcp-connection.js';
 import gh from './github-core.js';
 import { createGithubConnection, GITHUB_CLIENT_ID } from './github.js';
+import al from './alerts-core.js';
 
 // MORROW_JIRA_MCP e MORROW_LINEAR_MCP só são usados nos testes locais (servidor falso)
 export const SERVICES = {
@@ -25,11 +26,29 @@ export const SERVICES = {
     askScope: true,
   },
   github: { name: 'GitHub' },
+  // alertas de produção
+  sentry: {
+    name: 'Sentry',
+    alerts: true,
+    servers: process.env.MORROW_SENTRY_MCP ? [process.env.MORROW_SENTRY_MCP] : ['https://mcp.sentry.dev/mcp'],
+    scopes: null,
+    askScope: false,
+  },
+  datadog: {
+    name: 'Datadog',
+    alerts: true,
+    // o servidor muda com a região da conta (US1, US5, EU...)
+    serversFor: site => (process.env.MORROW_DATADOG_MCP ? [process.env.MORROW_DATADOG_MCP] : [al.datadogMcp(site || 'datadoghq.com')]),
+    scopes: null,
+    askScope: false,
+  },
 };
+const isAlert = service => !!(SERVICES[service] && SERVICES[service].alerts);
+const DD_TELEMETRY = { intent: 'Morrow desktop app: list triggered monitors and live incidents for the user (read-only)' };
 export const githubReady = () => !!GITHUB_CLIENT_ID;
 const MAX_PAGES = 3;
 
-export function createIssues({ userData, getRoot, getAreas, safeStorage, openExternal, copyText = () => {}, onStatus, onChanged, version = '0' }) {
+export function createIssues({ userData, getRoot, getAreas, safeStorage, openExternal, copyText = () => {}, onStatus, onChanged, onAlerts = () => {}, version = '0' }) {
   const conns = new Map(); // id -> conexão MCP (com o login)
   const live = {}; // id -> { busy, error, step }
   let syncing = null;
@@ -49,7 +68,7 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
       const store = secretStore(path.join(userData, 'connections', `${rec.id}.bin`), safeStorage);
       if (rec.service === 'github') { conns.set(rec.id, createGithubConnection({ store, openExternal, version })); return conns.get(rec.id); }
       conns.set(rec.id, createMcpConnection({
-        service: svc.name, servers: svc.servers, scopes: svc.scopes, askScope: svc.askScope, openExternal, version,
+        service: svc.name, servers: svc.serversFor ? svc.serversFor(rec.region) : svc.servers, scopes: svc.scopes, askScope: svc.askScope, openExternal, version,
         store: secretStore(path.join(userData, 'connections', `${rec.id}.bin`), safeStorage),
       }));
     }
@@ -61,12 +80,14 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
     const areas = getAreas();
     return {
       githubReady: githubReady(),
+      datadogSites: al.DATADOG_SITES,
       connections: loadList().map(rec => {
         const c = cache.byConn[rec.id] || {};
         const area = areas.find(a => a.folder === rec.area);
         return {
           id: rec.id, service: rec.service, name: SERVICES[rec.service].name, label: rec.label || '', area: rec.area || null, areaName: area ? area.name : null,
-          site: rec.site || null, sites: rec.service === 'jira' ? rec.sites || [] : [], needsSite: rec.service === 'jira' && !rec.site && (rec.sites || []).length > 1,
+          site: rec.site || null, sites: rec.sites || [], needsSite: (rec.service === 'jira' || rec.service === 'sentry') && !rec.site && (rec.sites || []).length > 1,
+          alerts: isAlert(rec.service), region: rec.region || null, filter: rec.filter || '',
           owners: rec.owners || [], ownersSeen: rec.ownersSeen || [], warning: c.warning || null,
           connected: connFor(rec).hasTokens(), lastSync: c.lastSync || null, count: (c.items || []).length, ...(live[rec.id] || {}),
         };
@@ -101,6 +122,20 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
       if (sites.length === 1) rec.site = sites[0];
       else if (rec.site && !sites.some(s => s.id === rec.site.id)) rec.site = null;
       rec.label = who.email || who.person || rec.label || '';
+    } else if (rec.service === 'sentry') {
+      if (!has('search_issues')) throw new Error('O Sentry mudou a forma de buscar erros. Atualize o Morrow para a versão mais nova.');
+      const wt = has('whoami') ? (await conn.callFull(client, 'whoami')).text : '';
+      const who = { ...core.parseWho(wt) };
+      if (!who.email) who.email = (String(wt).match(/[\w.+-]+@[\w-]+\.[\w.-]+/) || [])[0] || null;
+      const orgs = has('find_organizations') ? al.parseSentryOrgs(await conn.callFull(client, 'find_organizations')) : [];
+      rec.sites = orgs;
+      if (orgs.length === 1) rec.site = orgs[0];
+      else if (rec.site && !orgs.some(o => o.id === rec.site.id)) rec.site = null;
+      rec.label = who.email || who.person || rec.label || '';
+    } else if (rec.service === 'datadog') {
+      if (!has('search_datadog_monitors')) throw new Error('O Datadog mudou a forma de listar monitores. Atualize o Morrow para a versão mais nova.');
+      rec.label = rec.label || `Datadog ${(al.DATADOG_SITES.find(x => x.id === (rec.region || 'datadoghq.com')) || {}).name || ''}`.trim();
+      rec.sites = [];
     } else {
       if (!has('list_issues')) throw new Error('O Linear mudou a forma de listar issues. Atualize o Morrow para a versão mais nova.');
       const who = has('whoami') ? core.parseWho(await conn.call(client, 'whoami')) : {};
@@ -145,6 +180,32 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
     return items.filter(i => i.stage !== 'done' && !seen.has(i.key) && seen.add(i.key));
   }
 
+  // Sentry: erros sem resolver atribuídos a você e os novos das últimas 24 h, na organização da área
+  async function fetchSentry(rec, conn, client) {
+    if (!rec.site) return [];
+    const extra = (rec.filter || '').trim();
+    const ask = async (query, why, limit) => al.parseSentryIssues(await conn.callFull(client, 'search_issues', {
+      organizationSlug: rec.site.id, regionUrl: rec.site.regionUrl || null, query: `${query}${extra ? ' ' + extra : ''}`, sort: 'date', limit, period: '14d',
+    }), why);
+    const mine = await ask('is:unresolved assigned:me', 'mine', 25);
+    const fresh = await ask('is:unresolved firstSeen:-24h', 'new', 15);
+    return al.sortAlerts(al.mergeAlerts(mine, fresh));
+  }
+
+  // Datadog: monitores em alerta ou aviso (sem os silenciados) e incidentes em andamento
+  async function fetchDatadog(rec, conn, client) {
+    const site = rec.region || 'datadoghq.com';
+    const extra = (rec.filter || '').trim();
+    const mons = al.parseDatadogMonitors(await conn.call(client, 'search_datadog_monitors', {
+      query: `status:(alert OR warn)${extra ? ' ' + extra : ''}`, sort: '-status', max_tokens: 6000, telemetry: DD_TELEMETRY,
+    }), site);
+    let incs = [];
+    try {
+      incs = al.parseDatadogIncidents(await conn.call(client, 'search_datadog_incidents', { query: 'state_category:live', max_tokens: 3000, telemetry: DD_TELEMETRY }), site);
+    } catch { /* conta sem incidentes habilitados */ }
+    return al.sortAlerts(al.mergeAlerts(incs, mons)).slice(0, 40);
+  }
+
   // PRs abertos seus e os que pedem o seu review; filtra pelas organizações escolhidas para a área
   async function fetchGithub(rec, conn) {
     const r = gh.parsePulls(await conn.graphql(gh.PULLS_QUERY, gh.PULLS_VARS));
@@ -171,15 +232,25 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
       if (rec.service === 'github') ({ items, warning } = await fetchGithub(rec, conn));
       else {
         client = await conn.client();
-        if (rec.service === 'jira' && !rec.sites) { await whoAndSites(rec, conn, client); updateRec(rec); }
-        items = rec.service === 'jira' ? await fetchJira(rec, conn, client) : await fetchLinear(rec, conn, client);
+        if ((rec.service === 'jira' || rec.service === 'sentry') && !rec.sites) { await whoAndSites(rec, conn, client); updateRec(rec); }
+        items = rec.service === 'jira' ? await fetchJira(rec, conn, client)
+          : rec.service === 'sentry' ? await fetchSentry(rec, conn, client)
+            : rec.service === 'datadog' ? await fetchDatadog(rec, conn, client)
+              : await fetchLinear(rec, conn, client);
       }
       const cache = loadCache();
-      const before = new Set(((cache.byConn[rec.id] || {}).items || []).map(i => i.key));
+      const prev = cache.byConn[rec.id] || {};
+      const before = new Set((prev.items || []).map(i => i.key));
       cache.byConn[rec.id] = { items, warning, lastSync: new Date().toISOString() };
       saveCache(cache);
       setLive(rec.id, { busy: false, step: null, error: null });
-      return items.filter(i => !before.has(i.key)).length;
+      const fresh = items.filter(i => !before.has(i.key));
+      // alerta novo vira notificação (na primeira sincronização só registra o que já existia)
+      if (isAlert(rec.service) && prev.lastSync && fresh.length) {
+        const area = getAreas().find(a => a.folder === rec.area);
+        try { onAlerts({ service: SERVICES[rec.service].name, area: area ? area.name : null, items: fresh }); } catch { /* aviso é extra */ }
+      }
+      return fresh.length;
     } catch (e) {
       setLive(rec.id, { busy: false, step: null, error: friendly(e, SERVICES[rec.service].name) });
       throw e;
@@ -194,12 +265,14 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
     if (i >= 0) { listNow[i] = rec; saveList(listNow); }
   }
 
-  async function sync() {
+  // only: 'alerts' sincroniza só os alertas de produção (rodam mais vezes que as issues)
+  async function sync({ only = null } = {}) {
     if (!getRoot()) return { added: 0 };
     if (syncing) return syncing;
     syncing = (async () => {
       let added = 0;
       for (const rec of loadList()) {
+        if (only === 'alerts' && !isAlert(rec.service)) continue;
         try { added += await syncOne(rec); } catch { /* o erro fica no cartão daquela conexão */ }
       }
       onChanged && onChanged();
@@ -209,10 +282,11 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
   }
 
   // ---------- conectar, trocar área/site, desconectar ----------
-  async function connect(service, area) {
+  async function connect(service, area, opts = {}) {
     if (!SERVICES[service]) throw new Error('Serviço desconhecido');
     if (!getRoot()) throw new Error('Escolha a pasta de notas primeiro');
     const rec = { id: crypto.randomBytes(6).toString('hex'), service, area: area || null, label: '' };
+    if (service === 'datadog') rec.region = al.DATADOG_SITES.some(x => x.id === opts.region) ? opts.region : 'datadoghq.com';
     const conn = connFor(rec);
     live[rec.id] = { busy: true, step: 'login' };
     // aparece na lista já durante o login, para o cartão mostrar "esperando o navegador"
@@ -227,8 +301,9 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
       }
       updateRec(rec);
       setLive(rec.id, { busy: false, step: null, error: null });
-      if (!(rec.service === 'jira' && !rec.site)) { await syncOne(rec).catch(() => {}); onChanged && onChanged(); }
-      return { ok: true, id: rec.id, needsSite: rec.service === 'jira' && !rec.site, sites: rec.sites || [] };
+      const needsSite = (rec.service === 'jira' || rec.service === 'sentry') && !rec.site;
+      if (!needsSite) { await syncOne(rec).catch(() => {}); onChanged && onChanged(); }
+      return { ok: true, id: rec.id, needsSite, sites: rec.sites || [] };
     } catch (e) {
       // login não concluído: some da lista
       saveList(loadList().filter(x => x.id !== rec.id));
@@ -246,8 +321,9 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
     if ('area' in patch) rec.area = patch.area || null;
     if ('site' in patch) rec.site = (rec.sites || []).find(s => s.id === patch.site) || null;
     if ('owners' in patch) rec.owners = Array.isArray(patch.owners) ? patch.owners : [];
+    if ('filter' in patch) rec.filter = String(patch.filter || '').slice(0, 300);
     updateRec(rec);
-    if ('site' in patch || 'owners' in patch) { await syncOne(rec).catch(() => {}); onChanged && onChanged(); }
+    if ('site' in patch || 'owners' in patch || 'filter' in patch) { await syncOne(rec).catch(() => {}); onChanged && onChanged(); }
     emit();
     return status();
   }

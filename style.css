@@ -592,3 +592,15 @@ img.mark.card { width: 22px; height: 22px; border-radius: 6px; margin-right: 8px
 .iss-st.pr-good { background: rgba(48, 164, 108, .18); color: #30a46c; font-weight: 600; }
 .iss-st.pr-mute { opacity: .75; }
 .rem.issue.pr .iss-logo { background: #fff; }
+
+/* ---------- Produção (Sentry e Datadog) ---------- */
+.iss-st.al-alert { background: rgba(229, 72, 77, .16); color: #e5484d; font-weight: 600; }
+.iss-st.al-error { background: rgba(229, 72, 77, .12); color: #e5484d; }
+.iss-st.al-warn { background: rgba(229, 163, 58, .18); color: #c98a1e; font-weight: 600; }
+.rem.issue.alert.lv-alert { border-left: 3px solid #e5484d; }
+.rem.issue.alert.lv-warn { border-left: 3px solid #e5a33a; }
+.rem.issue.alert .al-title { color: var(--text); cursor: pointer; }
+.rem.issue.alert .al-title:hover { text-decoration: underline; }
+.conn-filter { flex: 1; min-width: 220px; }
+.conn-filter input { flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font: inherit; font-size: 12.5px; font-family: var(--mono); }
+.conn-pick select[data-pick-region] { min-width: 170px; }

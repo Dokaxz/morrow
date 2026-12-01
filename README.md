@@ -6,7 +6,7 @@
 
 ### Organização do presente e planejamento do amanhã.
 
-Inspirado no Obsidian e simplificado para o que importa no dia a dia de quem atende vários clientes: notas em Markdown, tarefas, lembretes que aparecem na hora certa e uma tela que mostra o seu dia separado por empresa. Se quiser, ela também traz as reuniões do Granola, as issues do Jira e do Linear e os PRs do GitHub de cada cliente.<br>
+Inspirado no Obsidian e simplificado para o que importa no dia a dia de quem atende vários clientes: notas em Markdown, tarefas, lembretes que aparecem na hora certa e uma tela que mostra o seu dia separado por empresa. Se quiser, ela também traz as reuniões do Granola, as issues do Jira e do Linear, os PRs do GitHub e os alertas de produção do Sentry e do Datadog de cada cliente.<br>
 **Grátis, código aberto, sem conta e sem nuvem. Para Windows.**
 
 [![Última versão](https://img.shields.io/github/v/release/lucasfbb/morrow?label=vers%C3%A3o&color=5b5bd6)](https://github.com/lucasfbb/morrow/releases/latest)
@@ -42,7 +42,7 @@ O **Morrow** junta as duas coisas, com quatro ideias:
 | 🗂️ **Cada cliente no seu canto** | Uma área por empresa, com cor e atalho próprios. Trocou de cliente, trocou tudo: notas, busca, calendário e pendências. |
 | ⏰ **Ele te avisa** | Escreveu uma tarefa com data em qualquer nota? Vira lembrete, com notificação do Windows na hora marcada. |
 | 📄 **Seus arquivos são seus** | Tudo é `.md` puro numa pasta do seu computador. Abre no VS Code, no Obsidian, no Git. Nada vai para a nuvem. |
-| 🔌 **Puxa o resto para o mesmo lugar** | Reuniões do Granola, issues do Jira e do Linear e PRs do GitHub aparecem no card de cada cliente. Conecta com um login, sem chave de API. |
+| 🔌 **Puxa o resto para o mesmo lugar** | Reuniões do Granola, issues do Jira e do Linear, PRs do GitHub e alertas do Sentry e do Datadog aparecem no card de cada cliente. Conecta com um login, sem chave de API. |
 
 <br>
 
@@ -116,6 +116,18 @@ E os pull requests do **GitHub**, também por cliente:
 
 Só leitura: o Morrow nunca muda nada no Jira, no Linear ou no GitHub. Usa os conectores oficiais (MCP) da Atlassian e do Linear e o login por código do GitHub, sempre no site deles, e o acesso fica guardado criptografado pelo Windows. Morrow não tem vínculo com a Atlassian, o Linear nem o GitHub.
 
+### 🚨 Alertas de produção, por cliente
+
+Cada empresa usa uma ferramenta de monitoramento? Clique em **Produção** na barra lateral, escolha a área e entre no **Sentry** ou no **Datadog**. Dá para ter um Sentry numa empresa e um Datadog em outra, ou dois de cada.
+
+- Os alertas aparecem **no topo** do card daquele cliente na tela Hoje, antes de tudo: incidentes e monitores em alerta do Datadog, erros do Sentry atribuídos a você e os novos das últimas 24 horas.
+- **Alerta novo vira notificação do Windows** ("Nimbus Logística · Datadog: em alerta"). O Morrow confere a cada 5 minutos, e clicar na notificação abre o alerta.
+- Monitores silenciados no Datadog ficam de fora.
+- Cada conta tem um **filtro** com a busca da própria ferramenta, para ver só o que é seu: `team:pagamentos` no Datadog, `project:api environment:production` no Sentry.
+- No Datadog, escolha a região da conta (US1, US5, EU...) antes de entrar. No Sentry, se a conta enxerga mais de uma organização, o Morrow pergunta qual é de qual área.
+
+Só leitura: o Morrow nunca resolve, silencia nem muda nada. Usa os conectores oficiais (MCP) do Sentry e do Datadog, com login no site deles, e o acesso fica guardado criptografado pelo Windows. Morrow não tem vínculo com o Sentry nem com o Datadog.
+
 ### ✍️ Um editor que não atrapalha
 
 Markdown com cor enquanto você escreve, e a leitura formatada ao lado, com a rolagem sincronizada. Caixinhas que se marcam com um clique, blocos de código com cor, tabelas, imagens coladas com Ctrl+V e links `[[entre notas]]` no estilo do Obsidian.
@@ -158,7 +170,7 @@ Notas/
 
 | Quando | O que fazer |
 | :--- | :--- |
-| **De manhã** | Abra a tela Hoje (ou clique na notificação das 08:00). Veja o que venceu em cada cliente, as issues com prazo e os PRs que pedem o seu review, e clique em **Começar o dia**. |
+| **De manhã** | Abra a tela Hoje (ou clique na notificação das 08:00). Veja os alertas de produção, o que venceu em cada cliente, as issues com prazo e os PRs que pedem o seu review, e clique em **Começar o dia**. |
 | **Ao trocar de cliente** | **Alt+número**. A árvore, a busca e o calendário passam a mostrar só aquela empresa. |
 | **No meio de outra coisa** | **Ctrl+Alt+L**, escreva e escolha o horário. Dez segundos e você volta ao que estava fazendo. |
 | **Numa reunião** | Anote as tarefas como `- [ ] ...` na própria nota. Elas aparecem no card daquele cliente na tela Hoje. Usa o Granola? A ata chega sozinha na pasta do cliente, com os próximos passos como tarefas. |
@@ -222,7 +234,7 @@ Notas/
 
 - **Não guarde senhas, tokens nem chaves nas notas.** São arquivos de texto puro, que vão junto em qualquer backup ou sincronização. Use um gerenciador de senhas e anote só *onde* está o acesso.
 - **Confira o contrato antes de sincronizar a pasta numa nuvem.** Muitos clientes têm cláusula de confidencialidade. O app em si não manda nada para fora do seu computador.
-- **As integrações guardam uma cópia local.** As atas do Granola viram notas, e a lista de issues e PRs fica em `.morrow/issues.json`, dentro da pasta de notas. Se a pasta vai para alguma nuvem, isso vai junto. Os logins ficam fora dela, criptografados pelo Windows.
+- **As integrações guardam uma cópia local.** As atas do Granola viram notas, e a lista de issues, PRs e alertas fica em `.morrow/issues.json`, dentro da pasta de notas. Se a pasta vai para alguma nuvem, isso vai junto. Os logins ficam fora dela, criptografados pelo Windows.
 
 <br>
 
@@ -306,7 +318,7 @@ Sim. É código aberto sob a licença MIT: pode usar, modificar e distribuir. N�
 
 As suas notas, não. O app só lê e escreve arquivos na pasta que você escolheu, e não existe servidor do Morrow. Se quiser as notas em outro computador, sincronize a pasta com o serviço que preferir (OneDrive, Google Drive, Syncthing, Git).
 
-A única conversa com a internet é com as integrações que você mesmo conectar (Granola, Jira, Linear, GitHub): o Morrow busca nelas as suas reuniões, issues e PRs, direto do seu computador, e nunca envia as suas notas para elas.
+A única conversa com a internet é com as integrações que você mesmo conectar (Granola, Jira, Linear, GitHub, Sentry, Datadog): o Morrow busca nelas as suas reuniões, issues, PRs e alertas, direto do seu computador, e nunca envia as suas notas para elas.
 </details>
 
 <details>

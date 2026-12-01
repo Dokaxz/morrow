@@ -2086,7 +2086,7 @@ function renderToday() {
   const groups = S.area ? [S.area] : [...S.areas, null];
   const rows = [];
   const add = (item, kind) => { rows.push({ ...item, kind }); return rows.length - 1; };
-  let total = { today: 0, late: 0, tasks: 0, issues: 0, prs: 0 };
+  let total = { today: 0, late: 0, tasks: 0, issues: 0, prs: 0, alerts: 0 };
 
   const cards = groups.map(g => {
     const inG = p => (S.area ? true : (g ? areaOf(p) === g : !areaOf(p)));
@@ -2096,22 +2096,29 @@ function renderToday() {
     const tasks = S.tasks.filter(t => inArea(t.file) && inG(t.file));
     const recent = S.recent.filter(r => inArea(r.file) && inG(r.file)).slice(0, 5);
     const inCard = i => issueInArea(i) && (S.area ? true : (g ? i.area === g.folder : !areaByFolder(i.area)));
-    const iss = sortedIssues(S.issues.filter(i => !isPR(i) && inCard(i)));
+    const iss = sortedIssues(S.issues.filter(i => !isPR(i) && !isAlertItem(i) && inCard(i)));
     const prs = S.issues.filter(i => isPR(i) && inCard(i));
+    const alerts = S.issues.filter(i => isAlertItem(i) && inCard(i));
+    total.alerts += alerts.length;
     total.issues += iss.length;
     total.prs += prs.length;
     total.today += today.length;
     total.late += late.length;
     total.tasks += tasks.length;
-    if (!g && !S.area && !late.length && !today.length && !next.length && !tasks.length && !recent.length && !iss.length && !prs.length) return '';
+    if (!g && !S.area && !late.length && !today.length && !next.length && !tasks.length && !recent.length && !iss.length && !prs.length && !alerts.length) return '';
     const name = g ? g.name : (S.areas.length ? 'Geral' : 'Tudo');
     const color = g ? g.color : 'var(--faint)';
-    const empty = !late.length && !today.length && !tasks.length && !iss.length && !prs.length;
+    const empty = !late.length && !today.length && !tasks.length && !iss.length && !prs.length && !alerts.length;
     let html = `<section class="day-card" style="--c:${color}">
       <header>${g ? areaMark(g, 'mark card') : '<i class="dot"></i>'}<h3>${esc(name)}</h3>
-        <span class="counts">${[today.length && `${today.length} hoje`, late.length && `${late.length} atrasado${late.length > 1 ? 's' : ''}`, tasks.length && `${tasks.length} tarefa${tasks.length > 1 ? 's' : ''}`, iss.length && `${iss.length} issue${iss.length > 1 ? 's' : ''}`, prs.length && `${prs.length} PR${prs.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ') || 'tudo em dia'}</span>
+        <span class="counts">${[today.length && `${today.length} hoje`, late.length && `${late.length} atrasado${late.length > 1 ? 's' : ''}`, tasks.length && `${tasks.length} tarefa${tasks.length > 1 ? 's' : ''}`, iss.length && `${iss.length} issue${iss.length > 1 ? 's' : ''}`, prs.length && `${prs.length} PR${prs.length > 1 ? 's' : ''}`, alerts.length && `${alerts.length} alerta${alerts.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ') || 'tudo em dia'}</span>
         ${g && !S.area ? `<button class="icon-btn" data-area="${S.areas.indexOf(g)}" title="Ver só ${esc(g.name)}">${svg('<path d="m9 6 6 6-6 6"/>', 15)}</button>` : ''}
       </header>`;
+    if (alerts.length) {
+      const shown = alerts.slice(0, 5);
+      html += `<div class="sec late">Produção</div>${shown.map(alertRow).join('')}`;
+      if (alerts.length > shown.length) html += `<p class="more-line"><a data-act="alerts">e mais ${alerts.length - shown.length}</a></p>`;
+    }
     if (late.length) html += `<div class="sec late">Atrasados</div>${late.map(r => reminderRow(r, add(r, 'rem'))).join('')}`;
     if (today.length) html += `<div class="sec">Hoje</div>${today.map(o => reminderRow(o, add(o, 'rem'))).join('')}`;
     if (iss.length) {
@@ -2145,6 +2152,7 @@ function renderToday() {
     total.tasks && `${total.tasks} tarefa${total.tasks > 1 ? 's' : ''} aberta${total.tasks > 1 ? 's' : ''}`,
     total.issues && `${total.issues} issue${total.issues > 1 ? 's' : ''}`,
     total.prs && `${total.prs} PR${total.prs > 1 ? 's' : ''}`,
+    total.alerts && `${total.alerts} alerta${total.alerts > 1 ? 's' : ''} de produção`,
   ].filter(Boolean).join(' · ');
   const setup = !S.areas.length
     ? `<div class="setup-card"><div><b>Trabalha para mais de uma empresa?</b><br>Crie uma área para cada uma (e uma pessoal). Cada área tem as próprias notas, tarefas e lembretes, e você vê tudo separado aqui.</div><button class="btn primary small" data-act="area">Criar a primeira área</button></div>`
@@ -2178,6 +2186,7 @@ $('#today').addEventListener('click', async e => {
   else if (a === 'new-rem') reminderDialog({});
   else if (a === 'area') areaDialog({});
   else if (a === 'issues') issuesDialog();
+  else if (a === 'alerts') alertsDialog();
 });
 
 // abre a tela Hoje na primeira vez do dia que o app aparece
@@ -2338,6 +2347,24 @@ const ISSUE_SOURCES = [
   { id: 'linear', name: 'Linear', logo: 'assets/integrations/linear.png', hint: 'Na tela do Linear, escolha o workspace da empresa. Para outro workspace, conecte de novo.' },
   { id: 'github', name: 'GitHub', logo: 'assets/integrations/github.svg', hint: 'Mostra os seus PRs abertos e os que pedem o seu review. Usa outra conta do GitHub em outra empresa? Conecte de novo e entre com ela. Se uma conta serve a mais de uma empresa, marque as organizações de cada área.' },
 ];
+const ALERT_SOURCES = [
+  { id: 'sentry', name: 'Sentry', logo: 'assets/integrations/sentry.svg', hint: 'Mostra os erros sem resolver atribuídos a você e os novos das últimas 24 horas, na organização de cada área. Para outra empresa, conecte de novo. O filtro aceita a busca do Sentry, por exemplo project:api environment:production.' },
+  { id: 'datadog', name: 'Datadog', logo: 'assets/integrations/datadog.svg', hint: 'Mostra os monitores em alerta ou aviso (os silenciados ficam de fora) e os incidentes em andamento. Para outra empresa, conecte de novo. O filtro aceita a busca de monitores do Datadog, por exemplo team:pagamentos ou service:api.' },
+];
+const ALL_SOURCES = () => [...ISSUE_SOURCES, ...ALERT_SOURCES];
+const isAlertItem = i => i.service === 'sentry' || i.service === 'datadog';
+const ICO_ALERT = '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.5"/>';
+function alertRow(a) {
+  const when = a.when ? ago(new Date(a.when).getTime()) : '';
+  const meta = [a.detail && esc(a.detail), a.count ? `${a.count} ${a.count === 1 ? 'evento' : 'eventos'}` : '', a.users ? `${a.users} ${a.users === 1 ? 'usuário' : 'usuários'}` : '', when && esc(when)].filter(Boolean).join(' · ');
+  return `<div class="rem issue alert lv-${esc(a.level)}" data-issue="${esc(a.conn)}|${esc(a.key)}">
+    <img class="iss-logo" src="${issueLogo(a.service)}" alt="" title="${esc(a.serviceName)}">
+    <div class="rem-body">
+      <div class="rem-title">${a.kind === 'issue' ? `<a class="iss-key" data-act="iss-open" title="Abrir no ${esc(a.serviceName)}">${esc(a.key)}</a> ` : ''}<a class="al-title" data-act="iss-open" title="Abrir no ${esc(a.serviceName)}">${esc(a.title)}</a></div>
+      <div class="rem-meta"><span class="iss-st al-${esc(a.level)}">${esc(a.status)}</span>${meta ? ' · ' + meta : ''}</div>
+    </div>
+  </div>`;
+}
 const isPR = i => i.service === 'github';
 // PRs que citam a issue (pela chave no branch ou no título)
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, c => '\\' + c);
@@ -2358,7 +2385,7 @@ function prRow(p) {
 }
 const ICO_ISSUES = '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/>';
 const icoNote = svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', 15);
-const issueLogo = svc => (ISSUE_SOURCES.find(s => s.id === svc) || {}).logo || '';
+const issueLogo = svc => (ALL_SOURCES().find(s => s.id === svc) || {}).logo || '';
 const areaByFolder = f => (f ? S.areas.find(a => a.folder === f) || null : null);
 const issueInArea = i => !S.area || i.area === S.area.folder;
 const fmtDue = d => d.split('-').reverse().slice(0, 2).join('/');
@@ -2409,15 +2436,31 @@ function renderIssuesNav() {
   const c = $('#cnt-issues');
   if (!c) return;
   c.classList.remove('hot', 'soft', 'warn');
-  const cs = S.issuesStatus.connections || [];
+  const cs = (S.issuesStatus.connections || []).filter(x => !x.alerts);
   const t = core.ymd(new Date());
+  renderAlertsNav();
   if (cs.some(x => x.busy)) { c.textContent = '…'; c.classList.add('soft'); }
   else if (cs.some(x => x.error || x.needsSite || !x.connected)) { c.textContent = '!'; c.classList.add('warn'); }
   else if (!cs.length) { c.textContent = 'conectar'; c.classList.add('soft'); }
   else {
-    const mine = S.issues.filter(i => issueInArea(i) && (!isPR(i) || i.kind === 'review' || PR_TONE[i.status] === 'bad'));
+    const mine = S.issues.filter(i => issueInArea(i) && !isAlertItem(i) && (!isPR(i) || i.kind === 'review' || PR_TONE[i.status] === 'bad'));
     c.textContent = mine.length ? String(mine.length) : '';
     if (mine.some(i => (i.due && i.due <= t) || (isPR(i) && i.kind === 'review'))) c.classList.add('hot');
+  }
+}
+
+function renderAlertsNav() {
+  const c = $('#cnt-alerts');
+  if (!c) return;
+  c.classList.remove('hot', 'soft', 'warn');
+  const cs = (S.issuesStatus.connections || []).filter(x => x.alerts);
+  if (cs.some(x => x.busy)) { c.textContent = '…'; c.classList.add('soft'); }
+  else if (cs.some(x => x.error || x.needsSite || !x.connected)) { c.textContent = '!'; c.classList.add('warn'); }
+  else if (!cs.length) { c.textContent = 'conectar'; c.classList.add('soft'); }
+  else {
+    const mine = S.issues.filter(i => isAlertItem(i) && issueInArea(i));
+    c.textContent = mine.length ? String(mine.length) : '';
+    if (mine.some(i => i.level === 'alert' || i.mine)) c.classList.add('hot');
   }
 }
 
@@ -2436,14 +2479,17 @@ function connRow(c) {
   }
   const line = !c.connected ? 'O acesso expirou'
     : c.busy ? 'Sincronizando…'
-      : c.needsSite ? 'Escolha o site do Jira desta empresa'
-        : `${c.count} ${c.service === 'github' ? (c.count === 1 ? 'PR aberto' : 'PRs abertos') : (c.count === 1 ? 'issue aberta' : 'issues abertas')} · ${c.lastSync ? ago(new Date(c.lastSync).getTime()) : 'ainda não sincronizou'}`;
+      : c.needsSite ? (c.service === 'sentry' ? 'Escolha a organização do Sentry desta empresa' : 'Escolha o site do Jira desta empresa')
+        : `${c.count} ${c.alerts ? (c.count === 1 ? 'alerta agora' : 'alertas agora') : c.service === 'github' ? (c.count === 1 ? 'PR aberto' : 'PRs abertos') : (c.count === 1 ? 'issue aberta' : 'issues abertas')} · ${c.lastSync ? ago(new Date(c.lastSync).getTime()) : 'ainda não sincronizou'}`;
   const areaSel = S.areas.length
     ? `<label class="conn-field">Área <select data-act="area"><option value="">Geral (sem área)</option>${S.areas.map(a => `<option value="${esc(a.folder)}"${a.folder === c.area ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>`
     : '';
   const site = c.sites.length > 1
-    ? `<label class="conn-field">Site <select data-act="site"><option value="">Escolha…</option>${c.sites.map(s => `<option value="${esc(s.id)}"${c.site && c.site.id === s.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>`
-    : c.site ? `<span class="conn-site">${esc(c.site.name)}</span>` : '';
+    ? `<label class="conn-field">${c.service === 'sentry' ? 'Organização' : 'Site'} <select data-act="site"><option value="">Escolha…</option>${c.sites.map(s => `<option value="${esc(s.id)}"${c.site && c.site.id === s.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>`
+    : c.site ? `<span class="conn-site">${esc(c.site.name)}</span>` : c.region ? `<span class="conn-site">${esc(((S.issuesStatus.datadogSites || []).find(x => x.id === c.region) || {}).name || c.region)}</span>` : '';
+  const filter = c.alerts
+    ? `<label class="conn-field conn-filter">Filtro <input type="text" data-act="filter" value="${esc(c.filter || '')}" placeholder="${c.service === 'sentry' ? 'ex.: project:api environment:production' : 'ex.: team:pagamentos service:api'}" spellcheck="false"></label>`
+    : '';
   const owners = c.service === 'github'
     ? (c.ownersSeen.length
       ? `<div class="conn-owners"><span>Organizações desta área</span>${c.ownersSeen.map(o => `<label class="own"><input type="checkbox" data-act="owner" value="${esc(o)}"${c.owners.includes(o) ? ' checked' : ''}>${esc(o)}</label>`).join('')}<em>${c.owners.length ? '' : 'Nenhuma marcada: mostra os PRs de todas.'}</em></div>`
@@ -2458,6 +2504,7 @@ function connRow(c) {
       <button class="icon-btn" data-act="remove" title="Desconectar esta conta">${icoTrash}</button>
     </div>
     ${areaSel || site ? `<div class="conn-fields">${areaSel}${site}</div>` : ''}
+    ${filter ? `<div class="conn-fields">${filter}</div>` : ''}
     ${owners}
     ${c.warning ? `<p class="g-note">${esc(c.warning)}</p>` : ''}
     ${c.error ? `<p class="g-error">${esc(c.error)}</p>` : ''}
@@ -2471,8 +2518,9 @@ function issueSourceCard(src) {
   const unavailable = src.id === 'github' && !S.issuesStatus.githubReady;
   const picking = issuesPick === src.id;
   const picker = picking
-    ? `<div class="conn-pick"><span>Essas issues são de qual empresa?</span>
-        <select data-pick-area>${S.areas.map(a => `<option value="${esc(a.folder)}"${S.area && S.area.folder === a.folder ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}<option value="">Nenhuma (Geral)</option></select>
+    ? `<div class="conn-pick"><span>${src.id === 'sentry' || src.id === 'datadog' ? 'Esses alertas são de qual empresa?' : 'Essas issues são de qual empresa?'}</span>
+        ${S.areas.length ? `<select data-pick-area>${S.areas.map(a => `<option value="${esc(a.folder)}"${S.area && S.area.folder === a.folder ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}<option value="">Nenhuma (Geral)</option></select>` : ''}
+        ${src.id === 'datadog' ? `<select data-pick-region title="Região da conta no Datadog (está no endereço que você usa: app.datadoghq.com, us5.datadoghq.com...)">${(S.issuesStatus.datadogSites || []).map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select>` : ''}
         <button class="btn primary small" data-act="go">Entrar no ${esc(src.name)}</button><button class="btn small" data-act="cancel">Cancelar</button></div>`
     : '';
   return `<section class="src-card${any ? ' on' : ''}" data-src="${src.id}">
@@ -2483,31 +2531,44 @@ function issueSourceCard(src) {
     </header>
     ${picker}
     ${list.length ? `<div class="conn-list">${list.map(connRow).join('')}</div>` : ''}
-    <p class="src-foot">${any ? esc(src.hint) : src.id === 'github' ? 'Login por código no próprio GitHub, só para ler os seus PRs e os reviews pedidos a você. A senha fica no GitHub.' : `Usa o conector oficial do ${esc(src.name)}, só para ler as issues atribuídas a você. A senha fica no ${esc(src.name)}.`}</p>
+    <p class="src-foot">${any ? esc(src.hint) : src.id === 'sentry' ? 'Usa o conector oficial do Sentry, só para ler os erros. A senha fica no Sentry.' : src.id === 'datadog' ? 'Usa o conector oficial do Datadog, só para ler monitores e incidentes. A senha fica no Datadog. Escolha a região da conta antes de entrar.' : src.id === 'github' ? 'Login por código no próprio GitHub, só para ler os seus PRs e os reviews pedidos a você. A senha fica no GitHub.' : `Usa o conector oficial do ${esc(src.name)}, só para ler as issues atribuídas a você. A senha fica no ${esc(src.name)}.`}</p>
   </section>`;
 }
 
-async function connectIssues(service, area) {
-  const r = await api.issuesConnect(service, area);
+async function connectIssues(service, area, opts) {
+  const r = await api.issuesConnect(service, area, opts);
+  const alerts = service === 'sentry' || service === 'datadog';
   if (!r.ok) toast(r.error || 'Não deu para conectar');
-  else if (r.needsSite) toast('Escolha qual site do Jira é desta empresa');
-  else toast('Conectado! As issues aparecem na tela Hoje');
+  else if (r.needsSite) toast(service === 'sentry' ? 'Escolha qual organização do Sentry é desta empresa' : 'Escolha qual site do Jira é desta empresa');
+  else toast(alerts ? 'Conectado! Os alertas aparecem na tela Hoje' : 'Conectado! As issues aparecem na tela Hoje');
   loadReminders();
   return r;
 }
 
-function issuesDialog() {
+const ISSUES_DIALOG = {
+  cls: 'issues-dialog', icon: ICO_ISSUES, title: 'Issues e PRs', sources: () => ISSUE_SOURCES,
+  lead: 'Veja no Morrow as issues atribuídas a você e os seus pull requests, separados por empresa. Aparecem na tela Hoje e, quando têm prazo, no calendário. Cada issue pode ganhar uma nota “Onde parei”.',
+  legal: 'Só leitura: o Morrow nunca muda nada no Jira, no Linear ou no GitHub. Os nomes e logos identificam as integrações; o Morrow não tem vínculo com esses apps.',
+};
+const ALERTS_DIALOG = {
+  cls: 'alerts-dialog', icon: ICO_ALERT, title: 'Produção', sources: () => ALERT_SOURCES,
+  lead: 'Veja no Morrow os alertas de produção de cada empresa: erros do Sentry e monitores e incidentes do Datadog. Aparecem no topo da tela Hoje daquele cliente, e alerta novo vira notificação do Windows (o Morrow confere a cada 5 minutos).',
+  legal: 'Só leitura: o Morrow nunca muda nada no Sentry ou no Datadog. Os nomes e logos identificam as integrações; o Morrow não tem vínculo com esses apps.',
+};
+const alertsDialog = () => issuesDialog(ALERTS_DIALOG);
+function issuesDialog(cfg = ISSUES_DIALOG) {
   if (!S.root) return;
   const box = document.createElement('div');
-  box.className = 'dialog meetings-dialog issues-dialog';
+  box.className = `dialog meetings-dialog ${cfg.cls}`;
   const paint = () => {
-    // não redesenha com uma lista aberta na mão do usuário
-    if (box.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return;
-    const cs = S.issuesStatus.connections || [];
-    box.innerHTML = `<h2>${svg(ICO_ISSUES, 18)} Issues e PRs</h2>
-      <p class="g-lead">Veja no Morrow as issues atribuídas a você e os seus pull requests, separados por empresa. Aparecem na tela Hoje e, quando têm prazo, no calendário. Cada issue pode ganhar uma nota “Onde parei”.</p>
-      <div class="src-list">${ISSUE_SOURCES.map(issueSourceCard).join('')}</div>
-      <div class="actions"><span class="src-legal">Só leitura: o Morrow nunca muda nada no Jira, no Linear ou no GitHub. Os nomes e logos identificam as integrações; o Morrow não tem vínculo com esses apps.</span>${cs.length ? '<button class="btn" data-act="sync">Sincronizar</button>' : ''}<button class="btn" data-act="close">Fechar</button></div>`;
+    // não redesenha com uma lista aberta ou um campo em edição
+    if (box.contains(document.activeElement) && /^(SELECT|INPUT)$/.test(document.activeElement.tagName)) return;
+    const ids = cfg.sources().map(x => x.id);
+    const cs = (S.issuesStatus.connections || []).filter(c => ids.includes(c.service));
+    box.innerHTML = `<h2>${svg(cfg.icon, 18)} ${esc(cfg.title)}</h2>
+      <p class="g-lead">${esc(cfg.lead)}</p>
+      <div class="src-list">${cfg.sources().map(issueSourceCard).join('')}</div>
+      <div class="actions"><span class="src-legal">${esc(cfg.legal)}</span>${cs.length ? '<button class="btn" data-act="sync">Sincronizar</button>' : ''}<button class="btn" data-act="close">Fechar</button></div>`;
   };
   paint();
   issuesBox = { paint };
@@ -2521,6 +2582,7 @@ function issuesDialog() {
     if (sel.matches('[data-act=area]')) S.issuesStatus = await api.issuesUpdate(id, { area: sel.value || null });
     else if (sel.matches('[data-act=site]') && sel.value) S.issuesStatus = await api.issuesUpdate(id, { site: sel.value });
     else if (sel.matches('[data-act=owner]')) S.issuesStatus = await api.issuesUpdate(id, { owners: [...row.querySelectorAll('[data-act=owner]:checked')].map(x => x.value) });
+    else if (sel.matches('[data-act=filter]')) S.issuesStatus = await api.issuesUpdate(id, { filter: sel.value.trim() });
     paint();
     loadReminders();
   });
@@ -2541,22 +2603,24 @@ function issuesDialog() {
     const row = b.closest('[data-id]');
     const c = row && (S.issuesStatus.connections || []).find(x => x.id === row.dataset.id);
     if (act === 'add') {
-      if (!S.areas.length) connectIssues(svc, null);
+      if (!S.areas.length && svc !== 'datadog') connectIssues(svc, null);
       else { issuesPick = svc; paint(); }
     } else if (act === 'cancel') { issuesPick = null; paint(); }
     else if (act === 'go') {
-      const area = card.querySelector('[data-pick-area]').value || null;
+      const areaSel = card.querySelector('[data-pick-area]');
+      const regionSel = card.querySelector('[data-pick-region]');
+      const area = areaSel ? areaSel.value || null : null;
       issuesPick = null;
       paint();
-      connectIssues(svc, area);
+      connectIssues(svc, area, regionSel ? { region: regionSel.value } : {});
     } else if (act === 'remove' && c) {
-      const ok = await api.confirm(`Desconectar ${c.label || c.name}?`, 'As issues desta conta somem do Morrow. As notas “Onde parei” continuam nas suas pastas.', 'Desconectar');
+      const ok = await api.confirm(`Desconectar ${c.label || c.name}?`, c.alerts ? 'Os alertas desta conta somem do Morrow.' : 'As issues desta conta somem do Morrow. As notas “Onde parei” continuam nas suas pastas.', 'Desconectar');
       if (ok) { await api.issuesDisconnect(c.id); loadReminders(); }
     } else if (act === 'copy-code' && c) { navigator.clipboard.writeText(c.userCode || '').then(() => toast('Código copiado'), () => {}); }
     else if (act === 'open-code' && c) api.openLink(c.verifyUrl || 'https://github.com/login/device');
     else if (act === 'remove-now' && c) { await api.issuesDisconnect(c.id); loadReminders(); }
     else if (act === 'reconnect' && c) {
-      const r = await connectIssues(c.service, c.area);
+      const r = await connectIssues(c.service, c.area, c.region ? { region: c.region } : {});
       if (r && r.ok) { await api.issuesDisconnect(c.id); loadReminders(); }
     }
   });
@@ -2667,6 +2731,8 @@ $('#nav-meetings').onclick = () => meetingsDialog();
 api.granolaStatus().then(s => { S.granola = s; renderGranolaNav(); }).catch(() => {});
 $('#nav-issues .ico').innerHTML = svg(ICO_ISSUES, 15);
 $('#nav-issues').onclick = () => issuesDialog();
+$('#nav-alerts .ico').innerHTML = svg(ICO_ALERT, 15);
+$('#nav-alerts').onclick = () => alertsDialog();
 api.issuesStatus().then(s => { S.issuesStatus = s; renderIssuesNav(); }).catch(() => {});
 $('#btn-sidebar').innerHTML = I.sidebar;
 

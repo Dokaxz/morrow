@@ -334,11 +334,30 @@ function syncIssues(force = true) {
   issuesLast = Date.now();
   issues.sync().catch(() => {});
 }
+function syncAlerts() {
+  if (!issues || SMOKE || !root) return;
+  issues.sync({ only: 'alerts' }).catch(() => {});
+}
+// alerta de produção novo: notificação do Windows (clicar abre o alerta no Sentry/Datadog)
+function notifyAlerts({ service, area, items }) {
+  if (!Notification.isSupported() || !items.length) return;
+  if (SMOKE) { console.log('[alerta]', service, area, items.map(i => i.title).join(' | ')); return; }
+  const first = items[0];
+  const n = new Notification({
+    title: `${area ? area + ' · ' : ''}${service}: ${items.length === 1 ? first.status : items.length + ' alertas novos'}`,
+    body: items.slice(0, 3).map(i => i.title).join('\n'),
+    icon: ICON,
+  });
+  liveNotes.add(n);
+  n.on('click', () => { if (first.url) shell.openExternal(first.url); liveNotes.delete(n); });
+  n.on('close', () => liveNotes.delete(n));
+  n.show();
+}
 const issuesChanged = () => { if (win && !win.isDestroyed()) win.webContents.send('issues:changed'); };
 ipcMain.handle('issues:status', () => (issues ? issues.status() : { connections: [] }));
 ipcMain.handle('issues:list', () => (issues && root ? issues.list() : []));
-ipcMain.handle('issues:connect', async (e, service, area) => {
-  try { return await issues.connect(service, area); } catch (err) { return { ok: false, error: String(err.message || err) }; }
+ipcMain.handle('issues:connect', async (e, service, area, opts) => {
+  try { return await issues.connect(service, area, opts || {}); } catch (err) { return { ok: false, error: String(err.message || err) }; }
 });
 ipcMain.handle('issues:sync', async () => {
   try { issuesLast = Date.now(); const r = await issues.sync(); return { ok: true, ...r }; } catch (err) { return { ok: false, error: String(err.message || err) }; }
@@ -921,9 +940,11 @@ if (!app.requestSingleInstanceLock()) {
       copyText: t => clipboard.writeText(String(t)),
       onStatus: s => { if (win && !win.isDestroyed()) win.webContents.send('issues:status', s); },
       onChanged: issuesChanged,
+      onAlerts: notifyAlerts,
       version: app.getVersion(),
     });
     setInterval(() => syncIssues(true), 20 * 60 * 1000);
+    setInterval(syncAlerts, 5 * 60 * 1000);
     powerMonitor.on('resume', () => setTimeout(() => syncIssues(true), 20000));
     setInterval(syncGranola, 20 * 60 * 1000);
     powerMonitor.on('resume', () => setTimeout(syncGranola, 15000));

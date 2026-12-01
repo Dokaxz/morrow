@@ -184,12 +184,13 @@ export function createMcpConnection({ service, servers, store, openExternal, ver
     }
   }
 
-  async function call(c, name, args = {}) {
+  async function callFull(c, name, args = {}) {
     const r = await c.callTool({ name, arguments: args });
     const text = (r.content || []).filter(x => x.type === 'text').map(x => x.text).join('\n');
     if (r.isError) throw new Error(text || `Falha em ${name}`);
-    return text;
+    return { text, structured: r.structuredContent || null };
   }
+  const call = async (c, name, args = {}) => (await callFull(c, name, args)).text;
 
   return {
     get auth() { return auth; },
@@ -198,6 +199,7 @@ export function createMcpConnection({ service, servers, store, openExternal, ver
     login,
     client,
     call,
+    callFull,
     forget() { auth = {}; if (!testAuth) store.remove(); },
   };
 }
