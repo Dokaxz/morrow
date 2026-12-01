@@ -126,6 +126,13 @@ Cada empresa usa uma ferramenta de monitoramento? Clique em **Produção** na ba
 - Cada conta tem um **filtro** com a busca da própria ferramenta, para ver só o que é seu: `team:pagamentos` no Datadog, `project:api environment:production` no Sentry.
 - No Datadog, escolha a região da conta (US1, US5, EU...) antes de entrar. No Sentry, se a conta enxerga mais de uma organização, o Morrow pergunta qual é de qual área.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/producao-escuro.png">
+  <img src="docs/producao.png" alt="Tela Hoje com a seção Produção no topo de cada cliente: erros do Sentry e incidente e monitores do Datadog" width="100%">
+</picture>
+
+<p align="center"><img src="docs/producao-conexoes.png" alt="Caixa Produção: uma conta do Sentry e uma do Datadog, cada uma numa área, com filtro" width="100%"></p>
+
 Só leitura: o Morrow nunca resolve, silencia nem muda nada. Usa os conectores oficiais (MCP) do Sentry e do Datadog, com login no site deles, e o acesso fica guardado criptografado pelo Windows. Morrow não tem vínculo com o Sentry nem com o Datadog.
 
 ### ✍️ Um editor que não atrapalha
