@@ -17,3 +17,4 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: node --check main.js && node --check preload.js
+      - run: node scripts/i18n-check.mjs

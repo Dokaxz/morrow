@@ -1,6 +1,7 @@
 'use strict';
 // Parte "pura" da integração com o Granola: entende as respostas do servidor MCP,
 // monta a nota em Markdown e decide em que área (cliente) ela entra. Sem rede, sem Electron.
+const { t, fmtDate } = require('./i18n.js');
 
 const PERSONAL_DOMAINS = new Set([
   'gmail.com', 'googlemail.com', 'hotmail.com', 'outlook.com', 'live.com', 'msn.com', 'yahoo.com', 'yahoo.com.br',
@@ -22,11 +23,11 @@ const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLow
 
 // <pagination has_more="true" next_cursor="..."/> e <meeting ...>...</meeting>
 function parseMeetings(text) {
-  const t = String(text || '');
-  const pag = /<pagination\b([^>]*)\/?>/.exec(t);
+  const src = String(text || '');
+  const pag = /<pagination\b([^>]*)\/?>/.exec(src);
   const p = pag ? attrs(pag[1]) : {};
   const meetings = [];
-  for (const m of t.matchAll(/<meeting\b([^>]*?)(\/>|>([\s\S]*?)<\/meeting>)/g)) {
+  for (const m of src.matchAll(/<meeting\b([^>]*?)(\/>|>([\s\S]*?)<\/meeting>)/g)) {
     const a = attrs(m[1]);
     const body = m[3] || '';
     const part = /<known_participants\b[^>]*>([\s\S]*?)<\/known_participants>/.exec(body);
@@ -42,7 +43,7 @@ function parseMeetings(text) {
     const priv = /<private_notes\b[^>]*>([\s\S]*?)<\/private_notes>/.exec(body);
     meetings.push({
       id: a.id,
-      title: a.title || 'Reunião',
+      title: a.title || t('Reunião'),
       meetingAt: a.meeting_at || a.created_at || '',
       updatedAt: a.updated_at || '',
       url: (a.url || '').replace(/[?&]utm_source=mcp$/, '') || (a.id ? `https://notes.granola.ai/d/${a.id}` : ''),
@@ -52,7 +53,7 @@ function parseMeetings(text) {
       privateNotes: priv ? unescape(priv[1]).trim() : '',
     });
   }
-  const omitted = [...t.matchAll(/<omitted_meetings?\b[^>]*>([\s\S]*?)<\/omitted_meetings?>/g)]
+  const omitted = [...src.matchAll(/<omitted_meetings?\b[^>]*>([\s\S]*?)<\/omitted_meetings?>/g)]
     .flatMap(m => m[1].match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi) || []);
   return { meetings, hasMore: p.has_more === 'true', cursor: p.next_cursor || null, omitted };
 }
@@ -131,13 +132,13 @@ function splitNextSteps(summary) {
 const pad = n => String(n).padStart(2, '0');
 function localParts(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso || '');
-  if (m) return { date: `${m[1]}-${m[2]}-${m[3]}`, time: `${m[4]}:${m[5]}`, br: `${m[3]}/${m[2]}/${m[1]}` };
+  if (m) return { date: `${m[1]}-${m[2]}-${m[3]}`, time: `${m[4]}:${m[5]}`, br: fmtDate(`${m[1]}-${m[2]}-${m[3]}`) };
   const d = new Date();
   return { date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, time: '', br: '' };
 }
 
 function safeFileName(s) {
-  return String(s).replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').replace(/\s+/g, ' ').replace(/[. ]+$/, '').trim().slice(0, 120) || 'Reunião';
+  return String(s).replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').replace(/\s+/g, ' ').replace(/[. ]+$/, '').trim().slice(0, 120) || t('Reunião');
 }
 
 // Nota em Markdown. O cabeçalho (frontmatter) guarda o id do Granola e os domínios para o aprendizado.
@@ -160,19 +161,19 @@ function meetingToNote(meeting, userEmail) {
     '',
     `# ${meeting.title}`,
     '',
-    [`**Quando:** ${when.br}${when.time ? ', ' + when.time : ''}`, withWho.length ? `**Com:** ${withWho.join(', ')}` : '', `[Abrir no Granola](${meeting.url})`].filter(Boolean).join(' · '),
+    [`**${t('Quando:')}** ${when.br}${when.time ? ', ' + when.time : ''}`, withWho.length ? `**${t('Com:')}** ${withWho.join(', ')}` : '', `[${t('Abrir no Granola')}](${meeting.url})`].filter(Boolean).join(' · '),
     '',
   ];
   if (tasks.length) {
-    out.push('## Próximos passos', '');
-    for (const t of tasks) {
-      out.push(`- [ ] ${t.text}`);
-      for (const n of t.notes) out.push(`  - ${n}`);
+    out.push(`## ${t('Próximos passos')}`, '');
+    for (const task of tasks) {
+      out.push(`- [ ] ${task.text}`);
+      for (const n of task.notes) out.push(`  - ${n}`);
     }
     out.push('');
   }
-  if (summary) out.push('## Resumo', '', summary, '');
-  if (meeting.privateNotes) out.push('## Minhas anotações', '', meeting.privateNotes, '');
+  if (summary) out.push(`## ${t('Resumo')}`, '', summary, '');
+  if (meeting.privateNotes) out.push(`## ${t('Minhas anotações')}`, '', meeting.privateNotes, '');
   return {
     fileName: safeFileName(`${when.date} ${meeting.title}`) + '.md',
     content: out.join('\n'),

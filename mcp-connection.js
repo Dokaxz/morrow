@@ -8,6 +8,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { t, getLang } from './i18n.js';
 
 export const PORTS = [47823, 47824, 47825, 47826];
 
@@ -60,14 +61,14 @@ function scopedFetch(scopes) {
 }
 
 function callbackPage(ok, service) {
-  return `<!doctype html><meta charset="utf-8"><title>Morrow</title><body style="font-family:Segoe UI,sans-serif;background:#1b1b1f;color:#e7e5e0;display:grid;place-items:center;height:100vh;margin:0"><div style="text-align:center"><h2>${ok ? `Pronto! O ${service} está conectado.` : 'O login não foi concluído.'}</h2><p style="color:#a29e97">${ok ? 'Pode fechar esta aba e voltar para o Morrow.' : 'Volte para o Morrow e tente de novo.'}</p></div>`;
+  return `<!doctype html><html lang="${getLang()}"><meta charset="utf-8"><title>Morrow</title><body style="font-family:Segoe UI,sans-serif;background:#1b1b1f;color:#e7e5e0;display:grid;place-items:center;height:100vh;margin:0"><div style="text-align:center"><h2>${ok ? t('Pronto! O {service} está conectado.', { service }) : t('O login não foi concluído.')}</h2><p style="color:#a29e97">${ok ? t('Pode fechar esta aba e voltar para o Morrow.') : t('Volte para o Morrow e tente de novo.')}</p></div>`;
 }
 
 // servidor local só para receber o retorno do login
 function listen(expectedState, service) {
   return new Promise((resolve, reject) => {
     const tryPort = i => {
-      if (i >= PORTS.length) { reject(new Error('Não consegui abrir uma porta local para o login')); return; }
+      if (i >= PORTS.length) { reject(new Error(t('Não consegui abrir uma porta local para o login'))); return; }
       let done;
       const codePromise = new Promise((res, rej) => { done = { res, rej }; });
       const server = http.createServer((req, res) => {
@@ -77,11 +78,11 @@ function listen(expectedState, service) {
         const ok = code && u.searchParams.get('state') === expectedState;
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         res.end(callbackPage(ok, service));
-        if (ok) done.res(code); else done.rej(new Error(u.searchParams.get('error_description') || u.searchParams.get('error') || 'Login cancelado'));
+        if (ok) done.res(code); else done.rej(new Error(u.searchParams.get('error_description') || u.searchParams.get('error') || t('Login cancelado')));
       });
       server.once('error', () => tryPort(i + 1));
       server.listen(PORTS[i], '127.0.0.1', () => {
-        const timer = setTimeout(() => done.rej(new Error('O login demorou demais. Tente de novo.')), 5 * 60 * 1000);
+        const timer = setTimeout(() => done.rej(new Error(t('O login demorou demais. Tente de novo.'))), 5 * 60 * 1000);
         const close = () => { clearTimeout(timer); server.close(); };
         resolve({ port: PORTS[i], code: codePromise.finally(close), close });
       });
@@ -112,7 +113,7 @@ export function createMcpConnection({ service, servers, store, openExternal, ver
       clientInformation: () => (auth.client && (auth.client.redirect_uris || []).includes(redirectUrl) ? auth.client : undefined),
       saveClientInformation: info => { auth.client = { ...info, redirect_uris: info.redirect_uris || [redirectUrl] }; save(); },
       tokens: () => auth.tokens,
-      saveTokens: t => { auth.tokens = t; save(); },
+      saveTokens: tokens => { auth.tokens = tokens; save(); },
       redirectToAuthorization: url => openExternal(url.toString()),
       saveCodeVerifier: v => { auth.verifier = v; save(); },
       codeVerifier: () => auth.verifier,
@@ -163,7 +164,7 @@ export function createMcpConnection({ service, servers, store, openExternal, ver
           if (!/\b(404|405|410)\b|not found|gone/i.test(String(e && e.message))) throw e;
         }
       }
-      throw lastErr || new Error(`Não consegui falar com o ${service}`);
+      throw lastErr || new Error(t('Não consegui falar com o {service}', { service }));
     } finally {
       srv.close();
     }
@@ -171,14 +172,14 @@ export function createMcpConnection({ service, servers, store, openExternal, ver
 
   // cliente já autorizado (para sincronizar); renova o token sozinho quando preciso
   async function client() {
-    if (!auth.tokens && !auth.open) throw Object.assign(new Error(`Conecte o ${service} primeiro`), { needsLogin: true });
+    if (!auth.tokens && !auth.open) throw Object.assign(new Error(t('Conecte o {service} primeiro', { service })), { needsLogin: true });
     const port = auth.client ? Number(new URL(auth.client.redirect_uris[0]).port) : PORTS[0];
     try {
       return await openClient(serverUrl(), port, crypto.randomBytes(16).toString('hex'));
     } catch (e) {
       if (isAuthError(e)) {
         delete auth.tokens; save();
-        throw Object.assign(new Error(`O acesso ao ${service} expirou. Conecte de novo.`), { needsLogin: true });
+        throw Object.assign(new Error(t('O acesso ao {service} expirou. Conecte de novo.', { service })), { needsLogin: true });
       }
       throw e;
     }
@@ -187,7 +188,7 @@ export function createMcpConnection({ service, servers, store, openExternal, ver
   async function callFull(c, name, args = {}) {
     const r = await c.callTool({ name, arguments: args });
     const text = (r.content || []).filter(x => x.type === 'text').map(x => x.text).join('\n');
-    if (r.isError) throw new Error(text || `Falha em ${name}`);
+    if (r.isError) throw new Error(text || t('Falha em {name}', { name }));
     return { text, structured: r.structuredContent || null };
   }
   const call = async (c, name, args = {}) => (await callFull(c, name, args)).text;
@@ -206,6 +207,6 @@ export function createMcpConnection({ service, servers, store, openExternal, ver
 
 export const friendly = (e, service) => {
   const m = String(e && e.message || e);
-  if (/fetch failed|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|network/i.test(m)) return `Sem conexão com o ${service}. Confira a internet.`;
+  if (/fetch failed|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|network/i.test(m)) return t('Sem conexão com o {service}. Confira a internet.', { service });
   return m;
 };

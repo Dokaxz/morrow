@@ -9,6 +9,7 @@ import { createMcpConnection, secretStore, friendly } from './mcp-connection.js'
 import gh from './github-core.js';
 import { createGithubConnection, GITHUB_CLIENT_ID } from './github.js';
 import al from './alerts-core.js';
+import { t } from './i18n.js';
 
 // MORROW_JIRA_MCP e MORROW_LINEAR_MCP só são usados nos testes locais (servidor falso)
 export const SERVICES = {
@@ -112,10 +113,10 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
 
   // ---------- leitura em cada serviço ----------
   async function whoAndSites(rec, conn, client) {
-    const tools = (await client.listTools()).tools.map(t => t.name);
+    const tools = (await client.listTools()).tools.map(x => x.name);
     const has = n => tools.includes(n);
     if (rec.service === 'jira') {
-      if (!has('searchJiraIssuesUsingJql')) throw new Error('O Jira mudou a forma de buscar issues. Atualize o Morrow para a versão mais nova.');
+      if (!has('searchJiraIssuesUsingJql')) throw new Error(t('O Jira mudou a forma de buscar issues. Atualize o Morrow para a versão mais nova.'));
       const who = has('atlassianUserInfo') ? core.parseWho(await conn.call(client, 'atlassianUserInfo')) : {};
       const sites = has('getAccessibleAtlassianResources') ? core.parseSites(await conn.call(client, 'getAccessibleAtlassianResources')) : [];
       rec.sites = sites;
@@ -123,7 +124,7 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
       else if (rec.site && !sites.some(s => s.id === rec.site.id)) rec.site = null;
       rec.label = who.email || who.person || rec.label || '';
     } else if (rec.service === 'sentry') {
-      if (!has('search_issues')) throw new Error('O Sentry mudou a forma de buscar erros. Atualize o Morrow para a versão mais nova.');
+      if (!has('search_issues')) throw new Error(t('O Sentry mudou a forma de buscar erros. Atualize o Morrow para a versão mais nova.'));
       const wt = has('whoami') ? (await conn.callFull(client, 'whoami')).text : '';
       const who = { ...core.parseWho(wt) };
       if (!who.email) who.email = (String(wt).match(/[\w.+-]+@[\w-]+\.[\w.-]+/) || [])[0] || null;
@@ -133,11 +134,11 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
       else if (rec.site && !orgs.some(o => o.id === rec.site.id)) rec.site = null;
       rec.label = who.email || who.person || rec.label || '';
     } else if (rec.service === 'datadog') {
-      if (!has('search_datadog_monitors')) throw new Error('O Datadog mudou a forma de listar monitores. Atualize o Morrow para a versão mais nova.');
+      if (!has('search_datadog_monitors')) throw new Error(t('O Datadog mudou a forma de listar monitores. Atualize o Morrow para a versão mais nova.'));
       rec.label = rec.label || `Datadog ${(al.DATADOG_SITES.find(x => x.id === (rec.region || 'datadoghq.com')) || {}).name || ''}`.trim();
       rec.sites = [];
     } else {
-      if (!has('list_issues')) throw new Error('O Linear mudou a forma de listar issues. Atualize o Morrow para a versão mais nova.');
+      if (!has('list_issues')) throw new Error(t('O Linear mudou a forma de listar issues. Atualize o Morrow para a versão mais nova.'));
       const who = has('whoami') ? core.parseWho(await conn.call(client, 'whoami')) : {};
       rec.label = [who.workspace, who.email].filter(Boolean).join(' · ') || rec.label || '';
     }
@@ -283,8 +284,8 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
 
   // ---------- conectar, trocar área/site, desconectar ----------
   async function connect(service, area, opts = {}) {
-    if (!SERVICES[service]) throw new Error('Serviço desconhecido');
-    if (!getRoot()) throw new Error('Escolha a pasta de notas primeiro');
+    if (!SERVICES[service]) throw new Error(t('Serviço desconhecido'));
+    if (!getRoot()) throw new Error(t('Escolha a pasta de notas primeiro'));
     const rec = { id: crypto.randomBytes(6).toString('hex'), service, area: area || null, label: '' };
     if (service === 'datadog') rec.region = al.DATADOG_SITES.some(x => x.id === opts.region) ? opts.region : 'datadoghq.com';
     const conn = connFor(rec);
@@ -347,7 +348,7 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
     const rec = loadList().find(x => x.id === id);
     const cache = loadCache();
     const issue = ((cache.byConn[id] || {}).items || []).find(i => i.key === key);
-    if (!root || !rec || !issue) throw new Error('Issue não encontrada');
+    if (!root || !rec || !issue) throw new Error(t('Issue não encontrada'));
     const known = cache.notes[`${id}:${key}`];
     if (known && fs.existsSync(path.join(root, known))) return path.join(root, known);
     const dir = path.join(root, ...(rec.area ? [rec.area] : []), 'Issues');

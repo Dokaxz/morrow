@@ -1,30 +1,30 @@
-# Design System do Morrow
+# Morrow Design System
 
-O ponto de partida é o [`DESIGN.md`](../../DESIGN.md), na raiz. Aqui ficam os detalhes:
+The starting point is [`DESIGN.md`](../../DESIGN.md), at the repository root. The details live here:
 
-| Documento | Conteúdo |
+| Document | Contents |
 | :--- | :--- |
-| [design-tokens.md](design-tokens.md) | Todos os tokens, valores no claro e no escuro, e como os temas os sobrescrevem |
-| [components.md](components.md) | Botões, campos, diálogos, linhas, selos, cartões, estados vazios, carregando e erro |
-| [accessibility-and-motion.md](accessibility-and-motion.md) | Contraste medido, foco, teclado, redução de movimento e durações |
-| [brand.md](brand.md) | Logo, símbolo, ícones do app, onde fica cada asset e a Social Preview do GitHub |
+| [design-tokens.md](design-tokens.md) | Every token, its light and dark values, and how themes override them |
+| [components.md](components.md) | Buttons, fields, dialogs, rows, badges, cards, empty, loading and error states |
+| [accessibility-and-motion.md](accessibility-and-motion.md) | Measured contrast, focus, keyboard, reduced motion and durations |
+| [brand.md](brand.md) | Logo, symbol, app icons, where each asset lives and the GitHub Social Preview |
 
-## Como os arquivos se ligam
+## How the files connect
 
 ```text
-docs/brand/            kit oficial (fonte de verdade; não vai para o instalador)
+docs/brand/            official kit (source of truth; not shipped in the installer)
   └─ npm run icon ──▶  assets/brand/*.png, build/icon.png, build/icon.ico
 node_modules/@fontsource-variable/*
   └─ npm run fonts ─▶  assets/fonts/*.woff2
-styles/tokens.css      fontes + primitivos + semânticos (light-dark)
-style.css              componentes, só com tokens
-src/themes.js          paletas de terceiros: sobrescrevem superfícies, texto, destaque e sintaxe
-src/renderer.js        tema do CodeMirror (usa os mesmos tokens)
+styles/tokens.css      fonts + primitives + semantic tokens (light-dark)
+style.css              components, tokens only
+src/themes.js          third-party palettes: override surfaces, text, accent and syntax
+src/renderer.js        CodeMirror theme (uses the same tokens)
 ```
 
-## Para mudar algo
+## To change something
 
-- **Uma cor:** mude o primitivo ou o semântico em `styles/tokens.css`, confira o contraste (tabela em accessibility-and-motion.md) e tire um print nos dois temas.
-- **Um componente:** em `style.css`, usando só tokens. Se precisar de um valor novo e recorrente, crie o token.
-- **Um tema de terceiros:** em `src/themes.js`, com a paleta oficial do projeto; `themeVars()` calcula hover, seleção e o resto.
-- **O logo ou o ícone:** troque o original em `docs/brand/` e rode `npm run icon`. Nunca edite os PNGs de `assets/brand/` à mão.
+- **A color:** change the primitive or semantic token in `styles/tokens.css`, check the contrast (table in accessibility-and-motion.md) and take a screenshot in both themes.
+- **A component:** in `style.css`, using only tokens. If you need a new, recurring value, create the token.
+- **A third-party theme:** in `src/themes.js`, with the project's official palette; `themeVars()` computes hover, selection and the rest.
+- **The logo or the icon:** replace the original in `docs/brand/` and run `npm run icon`. Never edit the PNGs in `assets/brand/` by hand.

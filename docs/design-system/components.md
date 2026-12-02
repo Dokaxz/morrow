@@ -1,29 +1,29 @@
-# Componentes
+# Components
 
-Todos em [`style.css`](../../style.css), montados em `src/renderer.js` (HTML em template strings). Não há framework de componentes: o padrão é **uma classe por papel**, com modificadores.
+All of them are in [`style.css`](../../style.css), built in `src/renderer.js` (HTML in template strings). There is no component framework: the pattern is **one class per role**, with modifiers.
 
-## Botões
+## Buttons
 
-| Classe | Quando |
+| Class | When |
 | :--- | :--- |
-| `.btn` | Ação comum. Fundo `--panel`, borda `--border-strong`, altura 32. |
-| `.btn.primary` | A ação principal do contexto. **Uma por tela ou diálogo.** `--accent-solid`. |
-| `.btn.small` | Ações em cabeçalho de cartão e calendário. Altura 26. |
-| `.btn[disabled]` | Opacidade .55, sem cursor. |
-| `.icon-btn` | Só ícone, 28×28. Sempre com `title` (e `aria-label` quando o `title` não descreve). |
-| `.chip-btn` | Escolha rápida (Em 15 min, Amanhã 09:00). `.on` para o escolhido. |
-| `.linkish` | Ação secundária em texto (Desconectar, Gerenciar uso). |
+| `.btn` | Common action. `--panel` background, `--border-strong` border, height 32. |
+| `.btn.primary` | The main action of the context. **One per screen or dialog.** `--accent-solid`. |
+| `.btn.small` | Actions in card and calendar headers. Height 26. |
+| `.btn[disabled]` | Opacity .55, no cursor. |
+| `.icon-btn` | Icon only, 28×28. Always with a `title` (and an `aria-label` when the `title` doesn't describe it). |
+| `.chip-btn` | Quick choice (In 15 min, Tomorrow 09:00). `.on` for the chosen one. |
+| `.linkish` | Secondary action as text (Disconnect, Manage usage). |
 
-Atalhos dentro de botão usam `<kbd>` (fonte mono, borda inferior de 2 px).
+Shortcuts inside a button use `<kbd>` (mono font, 2 px bottom border).
 
-## Campos
+## Fields
 
-- Texto, data, hora e `select` em diálogos: fundo `--bg`, borda `--control-border`, raio `--r-md`, foco com borda `--focus` e halo `0 0 0 3px var(--active)`.
-- `.fields` organiza rótulo + campo em grade; o rótulo (`label`) é `--fs-xs`, peso 500, `--muted`.
-- Checkbox e rádio usam `accent-color: var(--accent-solid)` e foco visível. As regras de tamanho de campo de `.dialog input` **excluem** checkbox e rádio.
-- Busca da paleta (`.palette input`) não tem borda: o próprio diálogo é o campo.
+- Text, date, time and `select` in dialogs: `--bg` background, `--control-border` border, `--r-md` radius, focus with a `--focus` border and a `0 0 0 3px var(--active)` halo.
+- `.fields` lays out label + field in a grid; the label (`label`) is `--fs-xs`, weight 500, `--muted`.
+- Checkbox and radio use `accent-color: var(--accent-solid)` and visible focus. The field sizing rules in `.dialog input` **exclude** checkbox and radio.
+- The palette search (`.palette input`) has no border: the dialog itself is the field.
 
-## Diálogos
+## Dialogs
 
 ```js
 const box = document.createElement('div');
@@ -32,73 +32,73 @@ box.innerHTML = `<h2>Título</h2> ... <div class="actions"><button class="btn" d
 const close = overlay(box, onClose);
 ```
 
-- `overlay()` coloca o diálogo em `#overlay`, fecha no clique fora (mousedown) e devolve o foco.
-- Fundo `--raised`, borda `--border`, raio 12, `--shadow-3`. Entra com `pop-in` (220 ms).
-- Cabeçalho `h2` (15 px, 600). Ícone no título usa `--accent`.
-- Texto de apoio: `.g-lead`. Observação: `.g-note`/`.g-foot` (`--faint`). Erro: `.g-error` (`--danger`).
-- Ações: `.actions`, alinhadas à direita; texto legal ou dica à esquerda em `.src-legal`.
+- `overlay()` puts the dialog in `#overlay`, closes it on an outside click (mousedown) and returns focus.
+- `--raised` background, `--border` border, radius 12, `--shadow-3`. Enters with `pop-in` (220 ms).
+- `h2` header (15 px, 600). An icon in the title uses `--accent`.
+- Supporting text: `.g-lead`. Note: `.g-note`/`.g-foot` (`--faint`). Error: `.g-error` (`--danger`).
+- Actions: `.actions`, aligned right; legal text or a hint on the left in `.src-legal`.
 
-## Listas e linhas
+## Lists and rows
 
-`.rem` é a linha padrão de item com ação: lembrete, tarefa, issue, PR, alerta.
+`.rem` is the standard row for an actionable item: reminder, task, issue, PR, alert.
 
-| Modificador | Efeito |
+| Modifier | Effect |
 | :--- | :--- |
-| `.done` | Título riscado, opacidade menor |
-| `.late` | Borda esquerda `--overdue` + metadado em `--overdue` (cor **e** forma) |
-| `.issue`, `.pr`, `.alert` | Logo do serviço à esquerda (`.iss-logo`) |
-| `.alert.lv-alert` / `.lv-warn` | Borda esquerda vermelha / âmbar |
+| `.done` | Struck-through title, lower opacity |
+| `.late` | `--overdue` left border + metadata in `--overdue` (color **and** shape) |
+| `.issue`, `.pr`, `.alert` | Service logo on the left (`.iss-logo`) |
+| `.alert.lv-alert` / `.lv-warn` | Red / amber left border |
 
-Partes: `.rem-title` (500), `.rem-meta` (`--fs-xs`, `--faint`, números tabulares), ações `.icon-btn` que aparecem no hover **e** no foco do teclado (`:focus-within`).
+Parts: `.rem-title` (500), `.rem-meta` (`--fs-xs`, `--faint`, tabular numbers), `.icon-btn` actions that appear on hover **and** on keyboard focus (`:focus-within`).
 
-Na árvore de arquivos, `.row` (28 px); `.active` usa `--active` e ícone `--accent`.
+In the file tree, `.row` (28 px); `.active` uses `--active` and an `--accent` icon.
 
-## Selos (status)
+## Badges (status)
 
-`.iss-st` + um modificador. Sempre com texto (nunca só um ponto colorido):
+`.iss-st` + a modifier. Always with text (never just a colored dot):
 
-| Modificador | Cor | Exemplo |
+| Modifier | Color | Example |
 | :--- | :--- | :--- |
-| (nenhum) | neutro (`--hover`, `--muted`) | To Do, A fazer |
-| `.doing` | info | Em andamento, Code Review |
-| `.pr-ask` | destaque | pede o seu review |
-| `.pr-bad` | perigo | CI falhou, pediram mudanças |
-| `.pr-good` | sucesso | aprovado |
-| `.al-alert`, `.al-error` | perigo | em alerta, incidente SEV-2 |
-| `.al-warn` | aviso | aviso |
+| (none) | neutral (`--hover`, `--muted`) | To Do |
+| `.doing` | info | In progress, Code Review |
+| `.pr-ask` | accent | needs your review |
+| `.pr-bad` | danger | CI failed, changes requested |
+| `.pr-good` | success | approved |
+| `.al-alert`, `.al-error` | danger | alerting, SEV-2 incident |
+| `.al-warn` | warning | warning |
 
-Contadores: `.cnt.hot` e `.cs-count.hot` (perigo cheio, texto branco), `.cnt.warn` e `.cs-warn` (âmbar, texto escuro).
+Counters: `.cnt.hot` and `.cs-count.hot` (solid danger, white text), `.cnt.warn` and `.cs-warn` (amber, dark text).
 
-## Cartões
+## Cards
 
-- `.day-card`: cartão de cliente na tela Hoje. Fundo `--side`, borda `--border`, **barra de 3 px no topo com a cor do cliente** (`--c`). Linhas `.rem` dentro dele ficam em `--panel`.
-- `.src-card`, `.conn`: conexões de integrações (conta, área, filtro).
-- `.meter`: medidor de uso do plano (anel `.ring`/`.u-ring` com `ok`/`warn`/`bad`).
-- Evite cartão dentro de cartão além desses dois níveis.
+- `.day-card`: client card on the Today screen. `--side` background, `--border` border, **3 px bar on top in the client's color** (`--c`). `.rem` rows inside it use `--panel`.
+- `.src-card`, `.conn`: integration connections (account, area, filter).
+- `.meter`: plan usage meter (`.ring`/`.u-ring` with `ok`/`warn`/`bad`).
+- Avoid cards inside cards beyond these two levels.
 
-## Seções
+## Sections
 
-`.sec` é o rótulo de grupo (PRODUÇÃO, ATRASADOS, HOJE…): 10,5 px, 700, maiúsculas, `--faint`. `.sec.late` em `--overdue`. `.nav-sec` é o mesmo padrão na barra lateral.
+`.sec` is the group label (PRODUCTION, OVERDUE, TODAY…): 10.5 px, 700, uppercase, `--faint`. `.sec.late` in `--overdue`. `.nav-sec` is the same pattern in the sidebar.
 
-## Calendário
+## Calendar
 
-- `.cell` (dia), `.today .num` (círculo `--accent-solid`), `.sel` (contorno `--accent-2`), `.out` (outro mês, opacidade .5), `.weekend`.
-- `.chip`: compromisso. Fundo neutro, **borda esquerda na cor do cliente**, hora em negrito `--text-strong`. `.late` com fundo `--overdue-soft`; `.virtual` (repetição futura) tracejado; `.done` riscado.
+- `.cell` (day), `.today .num` (`--accent-solid` circle), `.sel` (`--accent-2` outline), `.out` (other month, opacity .5), `.weekend`.
+- `.chip`: an event. Neutral background, **left border in the client's color**, time in bold `--text-strong`. `.late` with an `--overdue-soft` background; `.virtual` (future recurrence) dashed; `.done` struck through.
 
-## Estados
+## States
 
-| Estado | Padrão |
+| State | Pattern |
 | :--- | :--- |
-| Vazio | Frase curta + ação (`#empty`, `.none`). Na tela sem nota aberta, o símbolo da marca (`.brand-mark`). |
-| Carregando | `.spin` (diálogos) ou `.cs-spin` (barra lateral) + texto ("Conectando…"). |
-| Erro | `.g-error` perto da ação, com o que fazer. Status do arquivo: `#status.error`. |
-| Não salvo | `#status.dirty` (âmbar). |
-| Toast | `toast('texto')`: fundo `--raised`, borda, `--shadow-2`; some sozinho. |
-| Atualização | `.update-pill` no rodapé; `.ready` vira botão principal. |
+| Empty | Short sentence + action (`#empty`, `.none`). On the no-note-open screen, the brand symbol (`.brand-mark`). |
+| Loading | `.spin` (dialogs) or `.cs-spin` (sidebar) + text ("Connecting…"). |
+| Error | `.g-error` close to the action, saying what to do. File status: `#status.error`. |
+| Unsaved | `#status.dirty` (amber). |
+| Toast | `toast('text')`: `--raised` background, border, `--shadow-2`; disappears on its own. |
+| Update | `.update-pill` in the footer; `.ready` turns into a primary button. |
 
-## Marca na interface
+## Brand in the interface
 
-- `.brand-logo` (boas-vindas, Sobre) e `.brand-mark` (tela vazia), sempre em par `.brand-dark` + `.brand-light`:
+- `.brand-logo` (welcome, About) and `.brand-mark` (empty screen), always as a `.brand-dark` + `.brand-light` pair:
 
 ```html
 <img class="brand-logo brand-dark" src="assets/brand/logo-dark.png" alt="Morrow">
@@ -107,8 +107,8 @@ Contadores: `.cnt.hot` e `.cs-count.hot` (perigo cheio, texto branco), `.cnt.war
 
 ## Editor (CodeMirror)
 
-Em `src/renderer.js`: `highlight` (títulos em `--text-strong`, links `--accent`, código `--code`) e `theme` (cursor e seleção, busca com `--highlight`, campos da busca iguais aos do app). Decorações:
+In `src/renderer.js`: `highlight` (headings in `--text-strong`, links `--accent`, code `--code`) and `theme` (cursor and selection, search with `--highlight`, search fields matching the app's). Decorations:
 
-- `.cm-codeline`: blocos de código com fundo `--code-bg` e fonte mono.
-- `.cm-frontmatter`: o YAML entre `---` no topo da nota vira um bloco discreto em mono. **Só aparência**; o arquivo não muda.
-- `.cm-reminder`: `(@2026-12-05 10:00)` em destaque leve.
+- `.cm-codeline`: code blocks with a `--code-bg` background and mono font.
+- `.cm-frontmatter`: the YAML between `---` at the top of a note becomes a subtle mono block. **Appearance only**; the file doesn't change.
+- `.cm-reminder`: `(@2026-12-05 10:00)` with a light highlight.

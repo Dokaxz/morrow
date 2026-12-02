@@ -1,5 +1,5 @@
 # Claude Code
 
-As instruções do projeto estão em [AGENTS.md](AGENTS.md) e o guia visual em [DESIGN.md](DESIGN.md). Leia os dois antes de mudar a interface.
+The project instructions are in [AGENTS.md](AGENTS.md) and the visual guide is in [DESIGN.md](DESIGN.md). Read both before changing the interface.
 
 @AGENTS.md

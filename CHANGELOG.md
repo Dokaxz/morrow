@@ -1,7 +1,18 @@
-# Novidades do Morrow
+# Morrow changelog
 
-Cada versão tem duas partes: **Novidades** (o que entrou) e **Correções** (bugs consertados).
-As notas de cada release no GitHub saem daqui.
+Each version has two parts: **New** (what was added) and **Fixes** (bugs fixed).
+The notes of each GitHub release come from here. Entries up to 0.14.1 are in Portuguese
+(**Novidades** / **Correções**); from 0.15.0 on they are in English.
+
+## 0.15.0 · December 2, 2026
+
+### New
+- **Morrow in English.** The whole app is now available in English and Portuguese (Brazil): screens, dialogs, the Today screen, calendar, reminders, connections, the Assistant, the tray and app menus, Windows notifications and error messages.
+- The language follows Windows (Portuguese for `pt-*`, English otherwise). Switch it in **Theme and language** (the theme button in the sidebar footer) or in **View → Language**; the choice is saved and the window reloads in the new language.
+- Dates, times and numbers follow the chosen language.
+- Reminders accept English repeat words after 🔁 (`every day`, `every weekday`, `every week`, `every month`, `every year`) as well as the Portuguese ones. New reminders are written in the app's language; existing notes keep working as they are.
+- In English, the Assistant answers in English, and new notes the app creates (Granola meetings, "Where I left off" issue notes, daily notes, a new notes folder) use English headings.
+- README in English, with the Portuguese version in `README.pt-BR.md`; design system and contributor docs are now in English.
 
 ## 0.14.1 · 1 de dezembro de 2026
 

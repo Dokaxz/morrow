@@ -1,6 +1,7 @@
 'use strict';
 // Lógica pura do GitHub: lê a resposta do GraphQL (pull requests) e decide o que mostrar.
 // Sem rede e sem Electron, para dar para testar sozinho.
+const { t, N_ } = require('./i18n.js');
 
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -69,20 +70,20 @@ function parsePulls(json) {
     login: (data.viewer || {}).login || null,
     items,
     owners,
-    warning: sso ? 'Uma organização usa SSO e não liberou o Morrow: os PRs dela não aparecem. Autorize o app “Morrow” na página da organização no GitHub.' : null,
+    warning: sso ? t('Uma organização usa SSO e não liberou o Morrow: os PRs dela não aparecem. Autorize o app “Morrow” na página da organização no GitHub.') : null,
   };
 }
 
-// o que mais importa no PR, numa frase curta
+// o que mais importa no PR, numa frase curta (kept in Portuguese as data; the screen shows t(status))
 function statusText(it) {
-  if (it.kind === 'review') return 'pede o seu review';
-  if (it.draft) return 'rascunho';
-  if (it.conflict) return 'conflito';
-  if (it.ci === 'fail') return 'CI falhou';
-  if (it.review === 'CHANGES_REQUESTED') return 'pediram mudanças';
-  if (it.review === 'APPROVED') return it.ci === 'running' ? 'aprovado, CI rodando' : 'aprovado';
-  if (it.ci === 'running') return 'CI rodando';
-  return 'esperando review';
+  if (it.kind === 'review') return N_('pede o seu review');
+  if (it.draft) return N_('rascunho');
+  if (it.conflict) return N_('conflito');
+  if (it.ci === 'fail') return N_('CI falhou');
+  if (it.review === 'CHANGES_REQUESTED') return N_('pediram mudanças');
+  if (it.review === 'APPROVED') return it.ci === 'running' ? N_('aprovado, CI rodando') : N_('aprovado');
+  if (it.ci === 'running') return N_('CI rodando');
+  return N_('esperando review');
 }
 
 // prioridade: review pedido a você, PR seu com problema, aprovado (pronto para merge), o resto

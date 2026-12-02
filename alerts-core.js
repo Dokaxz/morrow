@@ -1,6 +1,8 @@
 'use strict';
 // Lógica pura dos alertas de produção (Datadog e Sentry): lê as respostas dos servidores MCP
 // e monta a lista que aparece na tela Hoje. Sem rede e sem Electron, para dar para testar sozinho.
+// Alert statuses stay in Portuguese as data; the screen translates them with t().
+const { t, N_ } = require('./i18n.js');
 
 const parse = text => { try { return JSON.parse(text); } catch { return null; } };
 
@@ -29,11 +31,11 @@ function parseDatadogMonitors(text, site, nowSec = Date.now() / 1000) {
       const warn = /warn/i.test(m.status);
       return {
         key: `monitor-${m.id}`,
-        title: m.name || `Monitor ${m.id}`,
+        title: m.name || t('Monitor {id}', { id: m.id }),
         url: `${datadogApp(site)}/monitors/${m.id}`,
         kind: 'monitor',
         level: warn ? 'warn' : 'alert',
-        status: warn ? 'aviso' : 'em alerta',
+        status: warn ? N_('aviso') : N_('em alerta'),
         detail: m.priority ? `P${m.priority}` : '',
         when: null,
         count: 0,
@@ -62,11 +64,11 @@ function parseDatadogIncidents(text, site) {
     const sev = r.severity || '';
     return {
       key: `incident-${id}`,
-      title: r.title || r.name || `Incidente ${id}`,
+      title: r.title || r.name || t('Incidente {id}', { id }),
       url: id ? `${datadogApp(site)}/incidents/${id}` : datadogApp(site),
       kind: 'incident',
       level: 'alert',
-      status: `incidente${sev && !/unknown/i.test(sev) ? ` ${sev}` : ''}`,
+      status: `${N_('incidente')}${sev && !/unknown/i.test(sev) ? ` ${sev}` : ''}`,
       detail: r.state || '',
       when: r.created || r.created_at || r.declared || null,
       count: 0,
@@ -99,7 +101,7 @@ function parseSentryIssues(res, why) {
     url: i.url || '',
     kind: 'issue',
     level: 'error',
-    status: why === 'mine' ? 'atribuído a você' : 'novo hoje',
+    status: why === 'mine' ? N_('atribuído a você') : N_('novo hoje'),
     mine: why === 'mine',
     detail: i.projectSlug || '',
     when: i.lastSeen || i.firstSeen || null,

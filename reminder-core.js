@@ -3,23 +3,28 @@
 //   - [ ] Ligar pro dentista (@2026-12-02 14:30)
 //   - [ ] Tomar remédio (@2026-12-02 08:00) 🔁 todo dia
 // Sem hora, o aviso sai às 09:00. Usado pelo processo principal e pela interface.
+// The recurrence after 🔁 is read in Portuguese or English ("todo dia" / "every day");
+// new lines are written in the app's current language.
+const { t, N_ } = require('./i18n.js');
 
 const LINE_RE = /^(\s*(?:[-*+]|\d+[.)])\s+\[( |x|X)\]\s+)(.*?)\(@(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?\)(.*)$/;
 const RECUR_RE = /🔁\s*([^\n(]*)/u;
 const DEFAULT_HOUR = 9;
 
+// order matters: "every weekday" must win over "every day" and "every week"
 const RECURS = [
-  { id: 'weekdays', label: 'dias úteis', re: /dias? [úu]te(is|l)/i },
-  { id: 'daily', label: 'todo dia', re: /todos? (os )?dias?|diári/i },
-  { id: 'weekly', label: 'toda semana', re: /toda semana|semanal/i },
-  { id: 'monthly', label: 'todo mês', re: /todo m[êe]s|mensal/i },
-  { id: 'yearly', label: 'todo ano', re: /todo ano|anual/i },
+  { id: 'weekdays', label: N_('dias úteis'), re: /dias? [úu]te(is|l)|week ?days?|work ?days?|business days?/i },
+  { id: 'daily', label: N_('todo dia'), re: /todos? (os )?dias?|diári|every ?day|daily/i },
+  { id: 'weekly', label: N_('toda semana'), re: /toda semana|semanal|every week|weekly/i },
+  { id: 'monthly', label: N_('todo mês'), re: /todo m[êe]s|mensal|every month|monthly/i },
+  { id: 'yearly', label: N_('todo ano'), re: /todo ano|anual|every year|yearly|annually/i },
 ];
 
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-const recurLabel = id => (RECURS.find(r => r.id === id) || {}).label || '';
+// label in the current language (the Portuguese label is the translation key)
+const recurLabel = id => { const r = RECURS.find(x => x.id === id); return r ? t(r.label) : ''; };
 
 function cleanTitle(s) {
   return s
@@ -46,7 +51,7 @@ function parseLine(raw, file, line) {
     if (r) recur = r.id;
     rest = rest.replace(RECUR_RE, '');
   }
-  const title = cleanTitle(rest) || '(sem título)';
+  const title = cleanTitle(rest) || t('(sem título)');
   const date = `${y}-${mo}-${d}`;
   const time = hasTime ? `${pad(+hh)}:${mm}` : null;
   return {
@@ -115,7 +120,7 @@ function nextOccurrence(date, time, recur, after) {
 const withDate = (raw, date) => raw.replace(/\(@\d{4}-\d{2}-\d{2}/, `(@${date}`);
 
 function buildLine({ text, date, time, recur, done }) {
-  const clean = String(text).replace(/[\r\n]+/g, ' ').replace(/\(@[^)]*\)/g, '').replace(/🔁.*$/u, '').replace(/\s+/g, ' ').trim() || 'Lembrete';
+  const clean = String(text).replace(/[\r\n]+/g, ' ').replace(/\(@[^)]*\)/g, '').replace(/🔁.*$/u, '').replace(/\s+/g, ' ').trim() || t('Lembrete');
   return `- [${done ? 'x' : ' '}] ${clean} (@${date}${time ? ' ' + time : ''})${recur ? ' 🔁 ' + recurLabel(recur) : ''}`;
 }
 

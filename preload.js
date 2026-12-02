@@ -9,6 +9,8 @@ const on = (ch, cb) => {
 };
 
 contextBridge.exposeInMainWorld('notas', {
+  // UI language ('pt-BR' or 'en'), read once before the window draws anything
+  lang: (() => { try { return ipcRenderer.sendSync('i18n:lang'); } catch { return 'pt-BR'; } })(),
   init: () => invoke('app:init'),
   pickRoot: () => invoke('root:pick'),
   setRoot: p => invoke('root:set', p),

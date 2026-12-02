@@ -5,6 +5,7 @@ const fs = require('fs');
 const fsp = fs.promises;
 const { Reminders } = require('./reminders');
 const { recurLabel } = require('./reminder-core');
+const { t, tn, tv, setLang, getLang, locale, resolveLang } = require('./i18n');
 const { createGranola, createIssues, createAI } = require('./dist/integrations.js');
 let granola = null;
 let issues = null;
@@ -20,14 +21,14 @@ function sendUpdate(patch) {
   if (win && !win.isDestroyed()) win.webContents.send('update:status', updateState);
   if (typeof updateTrayMenu === 'function') try { updateTrayMenu(); } catch { /* bandeja ainda não existe */ }
 }
-// o que mudou, em texto: a parte "Novidades"/"Correções" das notas do release (que vêm em HTML)
+// o que mudou, em texto: a parte "Novidades"/"Correções" ("New"/"Fixes" from 0.15 on) das notas do release (que vêm em HTML)
 function releaseNotesText(notes) {
   let t = Array.isArray(notes) ? notes.map(n => n.note || '').join('\n') : String(notes || '');
   t = t.replace(/<h\d[^>]*>/gi, '\n\n### ').replace(/<\/h\d>/gi, '\n\n')
     .replace(/<li[^>]*>/gi, '- ').replace(/<\/li>/gi, '\n').replace(/<\/(ul|ol|p)>/gi, '\n\n').replace(/<br\s*\/?>/gi, '\n')
     .replace(/<(strong|b)>/gi, '**').replace(/<\/(strong|b)>/gi, '**').replace(/<[^>]+>/g, '')
     .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-  const k = t.search(/### (Novidades|Correções)/);
+  const k = t.search(/### (Novidades|Correções|New|Fixes)/);
   if (k >= 0) t = t.slice(k);
   t = t.replace(/(\*\*)?Full Changelog[\s\S]*$/i, '').replace(/\n{3,}/g, '\n\n').trim();
   return t.slice(0, 1200);
@@ -59,7 +60,7 @@ function setupUpdater() {
 }
 ipcMain.handle('update:status', () => ({ ...updateState, current: app.getVersion(), enabled: !!updater, auto: config.autoUpdate !== false }));
 ipcMain.handle('update:check', async () => {
-  if (!updater) return { ok: false, error: 'A atualização automática só funciona no app instalado.' };
+  if (!updater) return { ok: false, error: t('A atualização automática só funciona no app instalado.') };
   try { const r = await updater.checkForUpdates(); return { ok: true, version: r && r.updateInfo && r.updateInfo.version }; } catch (e) { return { ok: false, error: String(e.message || e) }; }
 });
 // baixa a versão nova (só quando a pessoa pede) e reinicia nela ao terminar
@@ -71,6 +72,12 @@ ipcMain.handle('update:install', async () => {
 ipcMain.handle('update:setAuto', (e, on) => { config.autoUpdate = !!on; saveConfig(); return true; });
 
 if (!app.isPackaged && process.env.NOTAS_USERDATA) app.setPath('userData', process.env.NOTAS_USERDATA);
+// A language picked by hand also sets Chromium's locale (date and time inputs); 'auto' keeps the
+// system locale. It has to be set before the app is ready, so config.json is read early here.
+try {
+  const pref = (!app.isPackaged && process.env.MORROW_LANG) || JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'config.json'), 'utf8')).lang;
+  if (pref === 'en' || pref === 'pt-BR') app.commandLine.appendSwitch('lang', pref === 'en' ? 'en-US' : 'pt-BR');
+} catch { /* no config yet: follow the system */ }
 // Instalado, o atalho do menu Iniciar usa este id e as notificações aparecem com o nome do app.
 app.setAppUserModelId(app.isPackaged ? 'local.morrow.app' : process.execPath);
 
@@ -130,14 +137,14 @@ function isInside(p, dir) {
   return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
 }
 function guard(p) {
-  if (!root || typeof p !== 'string') throw new Error('Nenhuma pasta aberta');
+  if (!root || typeof p !== 'string') throw new Error(t('Nenhuma pasta aberta'));
   const abs = path.resolve(p);
-  if (!isInside(abs, root)) throw new Error('Caminho fora da pasta de notas');
+  if (!isInside(abs, root)) throw new Error(t('Caminho fora da pasta de notas'));
   return abs;
 }
 function cleanName(name) {
   const n = String(name || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').replace(/[. ]+$/, '').trim();
-  if (!n) throw new Error('Nome inválido');
+  if (!n) throw new Error(t('Nome inválido'));
   return n;
 }
 function uniquePath(dir, base, ext) {
@@ -232,7 +239,7 @@ function areaOf(file) {
 
 ipcMain.handle('areas:get', () => areas);
 ipcMain.handle('areas:set', async (e, list) => {
-  if (!root) throw new Error('Nenhuma pasta aberta');
+  if (!root) throw new Error(t('Nenhuma pasta aberta'));
   const out = [];
   for (const a of list || []) {
     const name = String(a.name || '').trim();
@@ -263,11 +270,11 @@ function validIcon(rel) {
   return typeof rel === 'string' && /^\.morrow\/icons\/[\w.-]+$/.test(rel) && fs.existsSync(path.join(root, rel));
 }
 async function importIcon(src) {
-  if (!root) throw new Error('Nenhuma pasta aberta');
+  if (!root) throw new Error(t('Nenhuma pasta aberta'));
   const ext = path.extname(String(src)).toLowerCase();
-  if (!ICON_EXT.has(ext)) throw new Error('Use uma imagem PNG, JPG, WEBP, GIF, SVG ou ICO');
+  if (!ICON_EXT.has(ext)) throw new Error(t('Use uma imagem PNG, JPG, WEBP, GIF, SVG ou ICO'));
   const st = await fsp.stat(src);
-  if (!st.isFile() || st.size > 15 * 1024 * 1024) throw new Error('Imagem grande demais (máximo 15 MB)');
+  if (!st.isFile() || st.size > 15 * 1024 * 1024) throw new Error(t('Imagem grande demais (máximo 15 MB)'));
   await fsp.mkdir(iconsDir(), { recursive: true });
   const base = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   let img = ext === '.svg' ? null : nativeImage.createFromPath(src);
@@ -285,9 +292,9 @@ async function importIcon(src) {
 ipcMain.handle('areas:importImage', (e, src) => importIcon(path.resolve(String(src))));
 ipcMain.handle('areas:pickImage', async () => {
   const r = await dialog.showOpenDialog(win, {
-    title: 'Escolha a imagem da área (logo da empresa)',
+    title: t('Escolha a imagem da área (logo da empresa)'),
     properties: ['openFile'],
-    filters: [{ name: 'Imagens', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'ico', 'bmp'] }],
+    filters: [{ name: t('Imagens'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'ico', 'bmp'] }],
   });
   if (r.canceled || !r.filePaths[0]) return null;
   return importIcon(r.filePaths[0]);
@@ -304,7 +311,7 @@ function briefSummary() {
   const groups = new Map();
   const bump = (file, k) => {
     const a = areaOf(file);
-    const name = a ? a.name : 'Geral';
+    const name = a ? a.name : t('Geral');
     if (!groups.has(name)) groups.set(name, { today: 0, late: 0 });
     groups.get(name)[k]++;
   };
@@ -318,17 +325,18 @@ function briefSummary() {
   for (const [name, g] of groups) {
     today += g.today;
     late += g.late;
-    const parts = [g.today && `${g.today} hoje`, g.late && `${g.late} atrasado${g.late > 1 ? 's' : ''}`].filter(Boolean);
+    const parts = [g.today && t('{n} hoje', { n: g.today }), g.late && tn(g.late, '{n} atrasado', '{n} atrasados')].filter(Boolean);
     if (parts.length) lines.push(`${name}: ${parts.join(', ')}`);
   }
   // issues do Jira/Linear com prazo hoje ou vencido
   let issuesDue = 0;
   try {
     const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const t = ymd(now);
-    const due = issues && root ? issues.list().filter(i => i.due && i.due <= t) : [];
+    const todayYmd = ymd(now);
+    const due = issues && root ? issues.list().filter(i => i.due && i.due <= todayYmd) : [];
     issuesDue = due.length;
-    if (due.length) lines.push(`Issues com prazo: ${due.slice(0, 3).map(i => i.key).join(', ')}${due.length > 3 ? ` e mais ${due.length - 3}` : ''}`);
+    const keys = due.slice(0, 3).map(i => i.key).join(', ');
+    if (due.length) lines.push(t('Issues com prazo: {list}', { list: due.length > 3 ? t('{list} e mais {n}', { list: keys, n: due.length - 3 }) : keys }));
   } catch { /* sem issues */ }
   return { today, late, tasks: reminders.tasks().length, lines, issuesDue };
 }
@@ -346,11 +354,11 @@ function briefTick() {
   if (!Notification.isSupported()) return;
   const s = briefSummary();
   const head = s.today || s.late
-    ? `Bom dia! ${s.today} para hoje${s.late ? `, ${s.late} atrasado${s.late > 1 ? 's' : ''}` : ''}`
-    : 'Bom dia! Nada marcado para hoje';
+    ? t('Bom dia! {n} para hoje', { n: s.today }) + (s.late ? tn(s.late, ', {n} atrasado', ', {n} atrasados') : '')
+    : t('Bom dia! Nada marcado para hoje');
   const n = new Notification({
     title: head,
-    body: [...s.lines, `${s.tasks} tarefa${s.tasks === 1 ? '' : 's'} aberta${s.tasks === 1 ? '' : 's'} nas notas`, 'Clique para ver o dia.'].join('\n'),
+    body: [...s.lines, tn(s.tasks, '{n} tarefa aberta nas notas', '{n} tarefas abertas nas notas'), t('Clique para ver o dia.')].join('\n'),
     icon: ICON,
     timeoutType: SMOKE ? 'default' : 'never',
   });
@@ -405,7 +413,7 @@ function notifyAlerts({ service, area, items }) {
   if (SMOKE) { console.log('[alerta]', service, area, items.map(i => i.title).join(' | ')); return; }
   const first = items[0];
   const n = new Notification({
-    title: `${area ? area + ' · ' : ''}${service}: ${items.length === 1 ? first.status : items.length + ' alertas novos'}`,
+    title: `${area ? area + ' · ' : ''}${service}: ${items.length === 1 ? tv(first.status) : t('{n} alertas novos', { n: items.length })}`,
     body: items.slice(0, 3).map(i => i.title).join('\n'),
     icon: ICON,
   });
@@ -496,6 +504,7 @@ async function openOutside(file) {
   if (win && !win.isDestroyed()) win.webContents.send('root:changed', payload);
 }
 
+// first note of a new notes folder, in the app's language
 const WELCOME_MD = `# Bem-vindo ao Morrow
 
 *Organização do presente e planejamento do amanhã.*
@@ -538,6 +547,49 @@ console.log('bloco de código com cor');
 > Clique com o botão direito na barra lateral para criar, renomear, mover para a Lixeira.
 `;
 
+const WELCOME_MD_EN = `# Welcome to Morrow
+
+*Organize today. Plan tomorrow.*
+
+Everything here is a plain \`.md\` file in this folder. You can open it in any other editor.
+
+## Shortcuts
+
+| Shortcut | What it does |
+| --- | --- |
+| Ctrl+N | New note |
+| Ctrl+P | Open a note by name |
+| Ctrl+Shift+F | Search all notes |
+| Ctrl+E | Switch between editing and reading |
+| Ctrl+Shift+E | Editor and preview side by side |
+| Ctrl+\\\\ | Show or hide the sidebar |
+| Ctrl+B / Ctrl+I / Ctrl+K | Bold, italic, link |
+| F2 | Rename the open note |
+
+## Things that work
+
+- [x] Saves on its own while you type
+- [ ] Click a checkbox in reading mode to tick it
+- Paste an image (Ctrl+V) and it goes to the \`anexos\` folder
+- Obsidian-style links too: [[Welcome]]
+
+## Reminders
+
+Any task with a date becomes a reminder, and the app tells you with a Windows notification:
+
+- [ ] Example reminder (@2030-01-01 09:00)
+- [ ] Example that repeats (@2030-01-01 08:00) 🔁 every day
+
+Easier: Ctrl+Shift+L in here, or **Ctrl+Alt+L from any program**. The calendar is on Ctrl+Shift+C.
+
+\`\`\`js
+console.log('code block with colors');
+\`\`\`
+
+> Right-click the sidebar to create, rename or move things to the Recycle Bin.
+`;
+const welcomeMd = () => (getLang() === 'en' ? WELCOME_MD_EN : WELCOME_MD);
+
 // ---------- IPC ----------
 let pendingFile = fileFromArgv(process.argv);
 
@@ -549,23 +601,24 @@ ipcMain.handle('app:init', async () => {
 });
 
 ipcMain.handle('root:pick', async () => {
-  const r = await dialog.showOpenDialog(win, { title: 'Escolha a pasta das notas', properties: ['openDirectory', 'createDirectory'] });
+  const r = await dialog.showOpenDialog(win, { title: t('Escolha a pasta das notas'), properties: ['openDirectory', 'createDirectory'] });
   if (r.canceled || !r.filePaths[0]) return null;
   setRoot(r.filePaths[0]);
   return rootPayload();
 });
 
 ipcMain.handle('root:set', async (e, p) => {
-  if (!fs.existsSync(p)) throw new Error('Essa pasta não existe mais');
+  if (!fs.existsSync(p)) throw new Error(t('Essa pasta não existe mais'));
   setRoot(p);
   return rootPayload();
 });
 
 ipcMain.handle('root:default', async () => {
-  const p = path.join(app.getPath('documents'), 'Notas');
+  // "Notas"/"Bem-vindo.md" in Portuguese, "Notes"/"Welcome.md" in English (only for a brand-new folder)
+  const p = path.join(app.getPath('documents'), t('Notas'));
   await fsp.mkdir(p, { recursive: true });
-  const welcome = path.join(p, 'Bem-vindo.md');
-  if (!fs.existsSync(welcome)) await fsp.writeFile(welcome, WELCOME_MD, 'utf8');
+  const welcome = path.join(p, `${t('Bem-vindo')}.md`);
+  if (!fs.existsSync(welcome)) await fsp.writeFile(welcome, welcomeMd(), 'utf8');
   setRoot(p);
   return rootPayload(welcome);
 });
@@ -602,13 +655,13 @@ ipcMain.handle('dir:create', async (e, dir, name) => {
 
 ipcMain.handle('path:rename', async (e, p, newName) => {
   const src = guard(p);
-  if (src === root) throw new Error('Não dá para renomear a pasta principal por aqui');
+  if (src === root) throw new Error(t('Não dá para renomear a pasta principal por aqui'));
   const st = await fsp.stat(src);
   let n = cleanName(newName);
   if (st.isFile() && !NOTE_EXT.has(path.extname(n).toLowerCase())) n += path.extname(src);
   const dest = path.join(path.dirname(src), n);
   if (dest === src) return src;
-  if (fs.existsSync(dest) && dest.toLowerCase() !== src.toLowerCase()) throw new Error('Já existe um item com esse nome');
+  if (fs.existsSync(dest) && dest.toLowerCase() !== src.toLowerCase()) throw new Error(t('Já existe um item com esse nome'));
   await fsp.rename(src, dest);
   return dest;
 });
@@ -616,11 +669,11 @@ ipcMain.handle('path:rename', async (e, p, newName) => {
 ipcMain.handle('path:move', async (e, p, destDir) => {
   const src = guard(p);
   const dir = guard(destDir);
-  if (src === root) throw new Error('Não dá para mover a pasta principal');
-  if (isInside(dir, src)) throw new Error('Não dá para mover uma pasta para dentro dela mesma');
+  if (src === root) throw new Error(t('Não dá para mover a pasta principal'));
+  if (isInside(dir, src)) throw new Error(t('Não dá para mover uma pasta para dentro dela mesma'));
   const dest = path.join(dir, path.basename(src));
   if (dest.toLowerCase() === src.toLowerCase()) return src;
-  if (fs.existsSync(dest)) throw new Error('Já existe um item com esse nome lá');
+  if (fs.existsSync(dest)) throw new Error(t('Já existe um item com esse nome lá'));
   await fsp.rename(src, dest);
   // reunião do Granola movida para a pasta de um cliente: aprende o domínio dela
   if (granola && dest.toLowerCase().endsWith('.md')) {
@@ -633,14 +686,14 @@ ipcMain.handle('path:move', async (e, p, destDir) => {
 ipcMain.handle('path:duplicate', async (e, p) => {
   const src = guard(p);
   const ext = path.extname(src);
-  const dest = uniquePath(path.dirname(src), path.basename(src, ext) + ' (cópia)', ext);
+  const dest = uniquePath(path.dirname(src), t('{name} (cópia)', { name: path.basename(src, ext) }), ext);
   await fsp.copyFile(src, dest, fs.constants.COPYFILE_EXCL);
   return dest;
 });
 
 ipcMain.handle('path:trash', async (e, p) => {
   const src = guard(p);
-  if (src === root) throw new Error('Não dá para apagar a pasta principal');
+  if (src === root) throw new Error(t('Não dá para apagar a pasta principal'));
   await shell.trashItem(src);
   return true;
 });
@@ -652,8 +705,8 @@ ipcMain.handle('path:reveal', async (e, p) => {
 
 ipcMain.handle('path:open', async (e, p) => {
   const abs = guard(p);
-  if (BLOCKED_OPEN.has(path.extname(abs).toLowerCase())) throw new Error('Por segurança, esse tipo de arquivo não abre por link');
-  if (!fs.existsSync(abs)) throw new Error('Arquivo não encontrado');
+  if (BLOCKED_OPEN.has(path.extname(abs).toLowerCase())) throw new Error(t('Por segurança, esse tipo de arquivo não abre por link'));
+  if (!fs.existsSync(abs)) throw new Error(t('Arquivo não encontrado'));
   const err = await shell.openPath(abs);
   if (err) throw new Error(err);
 });
@@ -762,17 +815,25 @@ ipcMain.handle('settings:get', () => ({
   brief: (config.brief || {}).enabled !== false,
   briefTime: (config.brief || {}).time || '08:00',
   quickKey: QUICK_KEY.replace('CommandOrControl', 'Ctrl'),
+  lang: getLang(),
+  langPref: config.lang || 'auto',
 }));
 ipcMain.handle('settings:set', (e, key, value) => {
   if (key === 'openAtLogin') setLogin(!!value);
   if (key === 'closeToTray') { config.closeToTray = !!value; saveConfig(); }
   if (key === 'brief') { config.brief = { ...(config.brief || {}), enabled: !!value }; saveConfig(); }
+  if (key === 'lang') {
+    applyLang(value);
+    saveConfigNow();
+    // redraw the window in the new language (a reload from the page itself is blocked by will-navigate)
+    setTimeout(() => { if (!e.sender.isDestroyed()) e.sender.reload(); }, 50);
+  }
   updateTrayMenu();
 });
 
 ipcMain.handle('dialog:confirm', async (e, message, detail, okLabel) => {
   const r = await dialog.showMessageBox(win, {
-    type: 'question', message, detail: detail || '', buttons: [okLabel || 'OK', 'Cancelar'], defaultId: 0, cancelId: 1, noLink: true,
+    type: 'question', message, detail: detail || '', buttons: [okLabel || 'OK', t('Cancelar')], defaultId: 0, cancelId: 1, noLink: true,
   });
   return r.response === 0;
 });
@@ -827,8 +888,8 @@ function createWindow() {
       win.hide();
       if (!config.trayHintShown && Notification.isSupported()) {
         new Notification({
-          title: 'O Morrow continua aberto',
-          body: 'Ele fica no ícone perto do relógio para avisar dos lembretes. Para fechar de vez, clique nele com o botão direito e escolha Sair.',
+          title: t('O Morrow continua aberto'),
+          body: t('Ele fica no ícone perto do relógio para avisar dos lembretes. Para fechar de vez, clique nele com o botão direito e escolha Sair.'),
           icon: ICON,
         }).show();
         config.trayHintShown = true;
@@ -845,20 +906,20 @@ function createWindow() {
     return { action: 'deny' };
   });
   wc.on('context-menu', (e, params) => {
-    const t = [];
+    const items = [];
     if (params.misspelledWord) {
-      for (const s of params.dictionarySuggestions.slice(0, 6)) t.push({ label: s, click: () => wc.replaceMisspelling(s) });
-      if (!params.dictionarySuggestions.length) t.push({ label: 'Sem sugestões', enabled: false });
-      t.push({ label: 'Adicionar ao dicionário', click: () => wc.session.addWordToSpellCheckerDictionary(params.misspelledWord) });
-      t.push({ type: 'separator' });
+      for (const s of params.dictionarySuggestions.slice(0, 6)) items.push({ label: s, click: () => wc.replaceMisspelling(s) });
+      if (!params.dictionarySuggestions.length) items.push({ label: t('Sem sugestões'), enabled: false });
+      items.push({ label: t('Adicionar ao dicionário'), click: () => wc.session.addWordToSpellCheckerDictionary(params.misspelledWord) });
+      items.push({ type: 'separator' });
     }
     if (params.isEditable) {
-      t.push({ role: 'cut', label: 'Recortar' }, { role: 'copy', label: 'Copiar' }, { role: 'paste', label: 'Colar' },
-        { type: 'separator' }, { role: 'selectAll', label: 'Selecionar tudo' });
+      items.push({ role: 'cut', label: t('Recortar') }, { role: 'copy', label: t('Copiar') }, { role: 'paste', label: t('Colar') },
+        { type: 'separator' }, { role: 'selectAll', label: t('Selecionar tudo') });
     } else if (params.selectionText) {
-      t.push({ role: 'copy', label: 'Copiar' });
+      items.push({ role: 'copy', label: t('Copiar') });
     }
-    if (t.length) Menu.buildFromTemplate(t).popup({ window: win });
+    if (items.length) Menu.buildFromTemplate(items).popup({ window: win });
   });
 
   if (SMOKE) runSmoke(wc);
@@ -883,9 +944,9 @@ function describeWhen(it) {
   const today = new Date();
   const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
   const hhmm = it.time || '09:00';
-  if (d.toDateString() === today.toDateString()) return `Hoje, ${hhmm}`;
-  if (d.toDateString() === tomorrow.toDateString()) return `Amanhã, ${hhmm}`;
-  return `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}, ${hhmm}`;
+  if (d.toDateString() === today.toDateString()) return t('Hoje, {time}', { time: hhmm });
+  if (d.toDateString() === tomorrow.toDateString()) return t('Amanhã, {time}', { time: hhmm });
+  return `${d.toLocaleDateString(locale(), { day: '2-digit', month: '2-digit' })}, ${hhmm}`;
 }
 
 function fireReminder(it, snoozed) {
@@ -898,7 +959,7 @@ function fireReminder(it, snoozed) {
   const note = path.basename(it.file, path.extname(it.file));
   const n = new Notification({
     title: `${snoozed ? '⏰ ' : ''}${it.title}`,
-    body: `${describeWhen(it)}${it.recur ? ' · ' + recurLabel(it.recur) : ''} · ${note}\nClique para concluir ou adiar.`,
+    body: `${describeWhen(it)}${it.recur ? ' · ' + recurLabel(it.recur) : ''} · ${note}\n${t('Clique para concluir ou adiar.')}`,
     icon: ICON,
     timeoutType: SMOKE ? 'default' : 'never',
   });
@@ -933,19 +994,65 @@ function trayImage() {
 function updateTrayMenu() {
   if (!tray) return;
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Abrir o Morrow', click: showWindow },
-    { label: 'Hoje', click: () => command('today') },
-    { label: `Novo lembrete…  (${QUICK_KEY.replace('CommandOrControl', 'Ctrl')})`, click: () => command('new-reminder') },
-    { label: 'Calendário', click: () => command('calendar') },
+    { label: t('Abrir o Morrow'), click: showWindow },
+    { label: t('Hoje'), click: () => command('today') },
+    { label: t('Novo lembrete…  ({key})', { key: QUICK_KEY.replace('CommandOrControl', 'Ctrl') }), click: () => command('new-reminder') },
+    { label: t('Calendário'), click: () => command('calendar') },
     { type: 'separator' },
-    { label: 'Abrir junto com o Windows', type: 'checkbox', checked: loginEnabled(), enabled: app.isPackaged, click: mi => { setLogin(mi.checked); updateTrayMenu(); } },
-    { label: 'Fechar a janela deixa na bandeja', type: 'checkbox', checked: config.closeToTray !== false, click: mi => { config.closeToTray = mi.checked; saveConfig(); } },
+    { label: t('Abrir junto com o Windows'), type: 'checkbox', checked: loginEnabled(), enabled: app.isPackaged, click: mi => { setLogin(mi.checked); updateTrayMenu(); } },
+    { label: t('Fechar a janela deixa na bandeja'), type: 'checkbox', checked: config.closeToTray !== false, click: mi => { config.closeToTray = mi.checked; saveConfig(); } },
     { type: 'separator' },
-    ...(updateState.state === 'available' ? [{ label: `Nova versão ${updateState.version} disponível…`, click: () => { showWindow(); command('update'); } }] : [{ label: 'Procurar atualizações', enabled: !!updater && updateState.state !== 'downloading', click: () => { if (updater) updater.checkForUpdates().catch(() => {}); } }]),
-    { label: 'Sobre o Morrow', click: () => { showWindow(); command('about'); } },
-    { label: 'Sair', click: () => { quitting = true; app.quit(); } },
+    ...(updateState.state === 'available' ? [{ label: t('Nova versão {version} disponível…', { version: updateState.version }), click: () => { showWindow(); command('update'); } }] : [{ label: t('Procurar atualizações'), enabled: !!updater && updateState.state !== 'downloading', click: () => { if (updater) updater.checkForUpdates().catch(() => {}); } }]),
+    { label: t('Sobre o Morrow'), click: () => { showWindow(); command('about'); } },
+    { label: t('Sair'), click: () => { quitting = true; app.quit(); } },
   ]));
 }
+
+// app menu (Alt shows it); rebuilt when the language changes
+function buildAppMenu() {
+  const pref = config.lang || 'auto';
+  // the window saves the open note and reloads in the new language
+  const pick = id => command('set-lang', id);
+  Menu.setApplicationMenu(Menu.buildFromTemplate([{
+    label: t('Exibir'),
+    submenu: [
+      { role: 'zoomIn', label: t('Aumentar zoom'), accelerator: 'CmdOrCtrl+=' },
+      { role: 'zoomOut', label: t('Diminuir zoom') },
+      { role: 'resetZoom', label: t('Zoom normal') },
+      { type: 'separator' },
+      { role: 'togglefullscreen', label: t('Tela cheia') },
+      { role: 'toggleDevTools', label: t('Ferramentas de desenvolvedor') },
+      ...(app.isPackaged ? [] : [{ role: 'reload', label: t('Recarregar') }]),
+      { type: 'separator' },
+      {
+        label: t('Idioma'),
+        submenu: [
+          { label: t('Automático (idioma do Windows)'), type: 'radio', checked: pref === 'auto', click: () => pick('auto') },
+          { label: 'Português (Brasil)', type: 'radio', checked: pref === 'pt-BR', click: () => pick('pt-BR') },
+          { label: 'English', type: 'radio', checked: pref === 'en', click: () => pick('en') },
+        ],
+      },
+    ],
+  }, {
+    label: t('Ajuda'),
+    submenu: [{ label: t('Sobre o Morrow'), click: () => { showWindow(); command('about'); } }],
+  }]));
+}
+
+// language: config.lang is 'auto' (follows the system), 'pt-BR' or 'en'
+function systemLocales() {
+  try { const l = app.getPreferredSystemLanguages(); if (l && l.length) return l; } catch { /* older Electron */ }
+  return [app.getLocale()];
+}
+function applyLang(pref) {
+  if (pref !== undefined) config.lang = ['pt-BR', 'en'].includes(pref) ? pref : 'auto';
+  // MORROW_LANG forces a language in local tests (smoke screenshots)
+  const forced = !app.isPackaged && process.env.MORROW_LANG;
+  setLang(resolveLang(forced || config.lang || 'auto', systemLocales()));
+  if (app.isReady()) { buildAppMenu(); updateTrayMenu(); }
+}
+// the renderer asks for the language synchronously, before it draws anything
+ipcMain.on('i18n:lang', e => { e.returnValue = getLang(); });
 
 function createTray() {
   tray = new Tray(trayImage());
@@ -998,6 +1105,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     migrateFromNotas();
     loadConfig();
+    applyLang();
     reminders = new Reminders({
       statePath: path.join(app.getPath('userData'), 'lembretes-estado.json'),
       onFire: fireReminder,
@@ -1049,21 +1157,7 @@ if (!app.requestSingleInstanceLock()) {
       try { globalShortcut.register(QUICK_KEY, () => command('new-reminder')); } catch { /* atalho ocupado */ }
     }
     try { session.defaultSession.setSpellCheckerLanguages(['pt-BR', 'en-US']); } catch { /* idioma indisponível */ }
-    Menu.setApplicationMenu(Menu.buildFromTemplate([{
-      label: 'Exibir',
-      submenu: [
-        { role: 'zoomIn', label: 'Aumentar zoom', accelerator: 'CmdOrCtrl+=' },
-        { role: 'zoomOut', label: 'Diminuir zoom' },
-        { role: 'resetZoom', label: 'Zoom normal' },
-        { type: 'separator' },
-        { role: 'togglefullscreen', label: 'Tela cheia' },
-        { role: 'toggleDevTools', label: 'Ferramentas de desenvolvedor' },
-        ...(app.isPackaged ? [] : [{ role: 'reload', label: 'Recarregar' }]),
-      ],
-    }, {
-      label: 'Ajuda',
-      submenu: [{ label: 'Sobre o Morrow', click: () => { showWindow(); command('about'); } }],
-    }]));
+    buildAppMenu();
     createWindow();
   });
 

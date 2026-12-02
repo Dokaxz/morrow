@@ -1,162 +1,162 @@
-# Design do Morrow
+# Morrow Design
 
-Este é o guia visual do Morrow. Vale para qualquer mudança de interface, feita por pessoa ou por agente de IA (Claude Code, Codex e outros). Os detalhes estão em [`docs/design-system/`](docs/design-system/README.md).
+This is Morrow's visual guide. It applies to any interface change, whether made by a person or by an AI agent (Claude Code, Codex and others). The details live in [`docs/design-system/`](docs/design-system/README.md).
 
-> **Resumo para quem tem pressa:** use os tokens de [`styles/tokens.css`](styles/tokens.css), nunca cores ou tamanhos soltos; roxo só para destaque; status sempre com texto ou ícone, além da cor; foco visível; nada de animação longa; o logo não se redesenha.
+> **Summary for the impatient:** use the tokens from [`styles/tokens.css`](styles/tokens.css), never loose colors or sizes; purple only for emphasis; status always with text or an icon, not just color; visible focus; no long animations; the logo is never redrawn.
 
-## 1. Filosofia
+## 1. Philosophy
 
-O Morrow é uma ferramenta de trabalho aberta o dia inteiro. A interface precisa ser **calma, densa e rápida de ler**:
+Morrow is a work tool that stays open all day. The interface has to be **calm, dense and quick to read**:
 
-- **Minimalismo funcional.** Cada elemento tem um trabalho. Se não ajuda a decidir o que fazer, sai.
-- **O dia em poucos segundos.** O que é urgente (atrasado, alerta de produção, PR que pede você) vem primeiro e se distingue por cor **e** por posição, texto ou ícone.
-- **O cliente é a referência.** Cada área tem a cor que o usuário escolheu; a marca do Morrow não compete com ela.
-- **Escuro como expressão principal**, claro com identidade própria (creme), e todas as paletas de terceiros continuam funcionando.
-- **Software, não landing page.** Sem gradientes chamativos, vidro, neon, sombras pesadas ou cards dentro de cards sem motivo.
+- **Functional minimalism.** Every element has a job. If it doesn't help decide what to do, it goes.
+- **The day in a few seconds.** What is urgent (overdue, production alert, a PR that needs you) comes first and stands out by color **and** by position, text or icon.
+- **The client is the reference.** Each area has the color the user picked; the Morrow brand doesn't compete with it.
+- **Dark as the main expression**, light with its own identity (cream), and every third-party palette keeps working.
+- **Software, not a landing page.** No flashy gradients, glass, neon, heavy shadows or cards inside cards without a reason.
 
-## 2. Identidade
+## 2. Identity
 
-A marca oficial vem do kit `Morrow_Kit_Roxo_Creme`, guardado em [`docs/brand/`](docs/brand/). É a **fonte de verdade**: logo, símbolo, ícones, paleta e guia.
+The official brand comes from the `Morrow_Kit_Roxo_Creme` kit, kept in [`docs/brand/`](docs/brand/). It is the **source of truth**: logo, symbol, icons, palette and guide.
 
-- **Logo:** símbolo em creme, lilás e roxo + o lettering "Morrow" em creme, sobre fundo escuro. Para fundo claro, use a variante com o lettering e a primeira faixa em grafite.
-- **Frase:** "Organize hoje. Planeje amanhã."
-- **Tipografia de apoio:** Inter.
+- **Logo:** symbol in cream, lilac and purple + the "Morrow" lettering in cream, on a dark background. For light backgrounds, use the variant with the lettering and the first stripe in graphite.
+- **Tagline:** "Organize hoje. Planeje amanhã." (in English: "Organize today. Plan tomorrow.")
+- **Supporting typeface:** Inter.
 
-### Regras do logo
+### Logo rules
 
-| Faça | Não faça |
+| Do | Don't |
 | :--- | :--- |
-| Use os PNGs de `assets/brand/` (gerados do kit por `npm run icon`). | Redesenhar, redesenhar "parecido", trocar cores ou aplicar efeitos. |
-| `logo-dark.png` em fundo escuro, `logo-light.png` em fundo claro (as classes `.brand-dark` e `.brand-light` trocam sozinhas). | Usar os SVGs do kit na interface: são traçados aproximados. |
-| Logo completo só na boas-vindas e no Sobre; símbolo na tela vazia. | Repetir o logo em barras, cabeçalhos e cartões. |
-| Espaço livre em volta, proporção original. | Esticar, recortar ou usar as peças de marketing como fundo. |
+| Use the PNGs from `assets/brand/` (generated from the kit by `npm run icon`). | Redraw it, redraw something "similar", change colors or apply effects. |
+| `logo-dark.png` on dark backgrounds, `logo-light.png` on light backgrounds (the `.brand-dark` and `.brand-light` classes switch on their own). | Use the kit's SVGs in the interface: they are approximate tracings. |
+| Full logo only on the welcome screen and in About; symbol on the empty screen. | Repeat the logo in bars, headers and cards. |
+| Clear space around it, original proportions. | Stretch, crop or use the marketing pieces as backgrounds. |
 
-## 3. Paleta
+## 3. Palette
 
-| Nome | Hex | Papel |
+| Name | Hex | Role |
 | :--- | :--- | :--- |
-| Noite | `#0D0C14` | Fundo mais escuro (barra lateral no tema escuro) |
-| Creme | `#FAF1E9` | Títulos no escuro; base do tema claro |
-| Lilás | `#B190E9` | Destaque no escuro: links, ícone ativo, foco |
-| Roxo | `#895EEE` | Cor da marca; base do botão principal |
-| Cinza | `#A8A3B5` | Texto secundário no escuro |
-| Borda | `#302B3C` | Linhas fortes no escuro |
+| Night (Noite) | `#0D0C14` | Darkest background (sidebar in the dark theme) |
+| Cream (Creme) | `#FAF1E9` | Headings on dark; base of the light theme |
+| Lilac (Lilás) | `#B190E9` | Emphasis on dark: links, active icon, focus |
+| Purple (Roxo) | `#895EEE` | Brand color; base of the primary button |
+| Gray (Cinza) | `#A8A3B5` | Secondary text on dark |
+| Border (Borda) | `#302B3C` | Strong lines on dark |
 
-Cores de status (independentes do tema e da marca): **perigo/atrasado** vermelho, **sucesso** verde, **aviso** âmbar, **informação** azul. Cada uma tem `-text` (para texto), `-solid` (fundo cheio) e `-soft` (fundo leve).
+Status colors (independent of theme and brand): **danger/overdue** red, **success** green, **warning** amber, **info** blue. Each one has `-text` (for text), `-solid` (full background) and `-soft` (light background).
 
-**O roxo é tempero.** Ele aparece no botão principal da tela, no item escolhido, em links e no foco. Chips de calendário, contadores, bordas de cartão e selos são neutros ou da cor do status/cliente.
+**Purple is seasoning.** It shows up on the screen's primary button, the selected item, links and focus. Calendar chips, counters, card borders and badges are neutral or use the status/client color.
 
 ## 4. Tokens
 
-Tudo em [`styles/tokens.css`](styles/tokens.css), em três camadas:
+Everything is in [`styles/tokens.css`](styles/tokens.css), in three layers:
 
-1. **Fontes locais** (Inter e JetBrains Mono em `assets/fonts/`, sem CDN).
-2. **Primitivos** (`--night-*`, `--cream-*`, `--purple-*`, `--red-*`…, escalas de espaço, raio, fonte, tempo). Não use direto em componentes.
-3. **Semânticos**, os que os componentes usam:
+1. **Local fonts** (Inter and JetBrains Mono in `assets/fonts/`, no CDN).
+2. **Primitives** (`--night-*`, `--cream-*`, `--purple-*`, `--red-*`…, spacing, radius, font and timing scales). Don't use them directly in components.
+3. **Semantic tokens**, the ones components use:
 
-| Grupo | Tokens |
+| Group | Tokens |
 | :--- | :--- |
-| Superfícies | `--bg` (área principal/editor), `--side` (barras laterais), `--panel` (cartões, linhas), `--raised` (diálogos, menus), `--sunken` |
-| Texto | `--text-strong` (títulos), `--text`, `--muted`, `--faint` (metadados), `--disabled` |
-| Linhas | `--border`, `--border-strong`, `--divider`, `--control-border` (campos, 3:1) |
-| Estados | `--hover`, `--pressed`, `--active`/`--selected`, `--selection`, `--focus`, `--ring` |
-| Destaque | `--accent` (texto/ícone), `--accent-2` (traços), `--accent-solid` + `--accent-text` (botão principal) |
-| Status | `--danger`, `--success`, `--warning`, `--info`, `--overdue` com `-solid` e `-soft`; `--on-solid`, `--on-warning` |
-| Código | `--code`, `--code-bg`, `--syn-*` |
-| Elevação | `--shadow-1` (seleção), `--shadow-2` (toast, popover), `--shadow-3` (diálogo), `--overlay` |
-| Escalas | `--sp-*` (4 px), `--r-*` (raios), `--fs-*` (tamanhos), `--fw-*`, `--ctrl-*` (alturas), `--icon-*`, `--dur-*`, `--ease-*` |
+| Surfaces | `--bg` (main area/editor), `--side` (sidebars), `--panel` (cards, rows), `--raised` (dialogs, menus), `--sunken` |
+| Text | `--text-strong` (headings), `--text`, `--muted`, `--faint` (metadata), `--disabled` |
+| Lines | `--border`, `--border-strong`, `--divider`, `--control-border` (fields, 3:1) |
+| States | `--hover`, `--pressed`, `--active`/`--selected`, `--selection`, `--focus`, `--ring` |
+| Accent | `--accent` (text/icon), `--accent-2` (strokes), `--accent-solid` + `--accent-text` (primary button) |
+| Status | `--danger`, `--success`, `--warning`, `--info`, `--overdue` with `-solid` and `-soft`; `--on-solid`, `--on-warning` |
+| Code | `--code`, `--code-bg`, `--syn-*` |
+| Elevation | `--shadow-1` (selection), `--shadow-2` (toast, popover), `--shadow-3` (dialog), `--overlay` |
+| Scales | `--sp-*` (4 px), `--r-*` (radii), `--fs-*` (sizes), `--fw-*`, `--ctrl-*` (heights), `--icon-*`, `--dur-*`, `--ease-*` |
 
-Os temas Morrow claro e escuro saem de `light-dark()`; o modo vem de `data-theme` (ou do Windows). As paletas de terceiros (`src/themes.js`) sobrescrevem só superfícies, texto, destaque e sintaxe. Tabela completa em [`docs/design-system/design-tokens.md`](docs/design-system/design-tokens.md).
+The Morrow light and dark themes come from `light-dark()`; the mode comes from `data-theme` (or from Windows). Third-party palettes (`src/themes.js`) override only surfaces, text, accent and syntax. Full table in [`docs/design-system/design-tokens.md`](docs/design-system/design-tokens.md).
 
-## 5. Tipografia
+## 5. Typography
 
-| Uso | Token | Tamanho / peso |
+| Use | Token | Size / weight |
 | :--- | :--- | :--- |
-| Título de página (Hoje) | `--fs-2xl` | 24 px, 700, `-0.02em` |
-| Título de seção, mês do calendário | `--fs-xl` | 18 px, 600 |
-| Título de cartão e diálogo | `--fs-lg` | 15 px, 600 |
-| Interface | `--fs-md` | 13,5 px, 400–500 |
-| Secundário, botão pequeno | `--fs-sm` | 12,5 px |
-| Metadados | `--fs-xs` | 11,5 px |
-| Rótulo de seção (MAIÚSCULAS) | `--fs-2xs` | 10,5 px, 700, `--tracking-caps` |
-| Editor e leitura | `--editor-size` | 16 px, `--lh-prose` 1,7 |
-| Código, chaves (PAY-123), atalhos | `--font-mono` | JetBrains Mono |
+| Page title (Today) | `--fs-2xl` | 24 px, 700, `-0.02em` |
+| Section title, calendar month | `--fs-xl` | 18 px, 600 |
+| Card and dialog title | `--fs-lg` | 15 px, 600 |
+| Interface | `--fs-md` | 13.5 px, 400–500 |
+| Secondary, small button | `--fs-sm` | 12.5 px |
+| Metadata | `--fs-xs` | 11.5 px |
+| Section label (UPPERCASE) | `--fs-2xs` | 10.5 px, 700, `--tracking-caps` |
+| Editor and reading | `--editor-size` | 16 px, `--lh-prose` 1.7 |
+| Code, keys (PAY-123), shortcuts | `--font-mono` | JetBrains Mono |
 
-Números que mudam ou se alinham (horas, contadores, datas) usam `font-variant-numeric: tabular-nums`.
+Numbers that change or line up (times, counters, dates) use `font-variant-numeric: tabular-nums`.
 
-## 6. Espaçamento e forma
+## 6. Spacing and shape
 
-- Grade de **4 px** (`--sp-1` = 4, `--sp-2` = 8, `--sp-3` = 12, `--sp-4` = 16…).
-- Raios: 4 (selos), 6 (itens de lista, ícones), 8 (botões, campos, linhas), 10–12 (cartões e diálogos). Nada acima de 12, exceto pílulas.
-- Alturas de controle: 26 (pequeno), 32 (padrão), 36 (grande, campo de diálogo).
-- Barra superior 44 px, barra de status 24 px, barra de áreas 52 px.
+- **4 px** grid (`--sp-1` = 4, `--sp-2` = 8, `--sp-3` = 12, `--sp-4` = 16…).
+- Radii: 4 (badges), 6 (list items, icons), 8 (buttons, fields, rows), 10–12 (cards and dialogs). Nothing above 12, except pills.
+- Control heights: 26 (small), 32 (default), 36 (large, dialog field).
+- Top bar 44 px, status bar 24 px, areas bar 52 px.
 
-## 7. Iconografia
+## 7. Iconography
 
-- Ícones em **SVG de traço** (24×24, `stroke-width` 1,8, pontas arredondadas), pelo helper `svg()` em `src/renderer.js`. É a mesma linguagem do Lucide; não adicione biblioteca.
-- Tamanhos: 14 (em linha), 16 (padrão), 18 (cabeçalho de diálogo).
-- Cor herdada (`currentColor`): `--muted` em repouso, `--text` no hover, `--accent` quando ativo.
-- **Sem emoji como ícone** na interface. (O 🔁 continua valendo dentro do Markdown, porque faz parte da sintaxe de repetição.)
-- Logos de serviços (Jira, GitHub, Sentry…) ficam como estão, em `assets/integrations/`. Não troque pela marca do Morrow.
+- **Stroke SVG** icons (24×24, `stroke-width` 1.8, round caps), via the `svg()` helper in `src/renderer.js`. It is the same language as Lucide; don't add a library.
+- Sizes: 14 (inline), 16 (default), 18 (dialog header).
+- Inherited color (`currentColor`): `--muted` at rest, `--text` on hover, `--accent` when active.
+- **No emoji as icons** in the interface. (🔁 still applies inside Markdown, because it is part of the recurrence syntax.)
+- Service logos (Jira, GitHub, Sentry…) stay as they are, in `assets/integrations/`. Don't replace them with the Morrow brand.
 
-## 8. Componentes
+## 8. Components
 
-Padrões em [`docs/design-system/components.md`](docs/design-system/components.md). O essencial:
+Patterns in [`docs/design-system/components.md`](docs/design-system/components.md). The essentials:
 
-- **Botão:** `.btn` (neutro), `.btn.primary` (um por tela ou diálogo), `.btn.small`, `.icon-btn`.
-- **Campos:** fundo `--bg`, borda `--control-border`, foco com `--focus` + halo `--active`.
-- **Diálogo:** `.dialog` dentro de `#overlay` via `overlay()`; título `h2`, ações à direita em `.actions`.
-- **Linha de item:** `.rem` (lembrete, tarefa, issue, PR, alerta). Atrasado/alerta = borda esquerda colorida + texto, não só cor.
-- **Selo de status:** `.iss-st` com `.doing`, `.pr-ask`, `.pr-bad`, `.pr-good`, `.al-alert`, `.al-warn`.
-- **Rótulo de seção:** `.sec` (MAIÚSCULAS, `--faint`; `.late` em vermelho).
-- **Cartão de cliente:** `.day-card` com a cor da área no topo (`--c`).
+- **Button:** `.btn` (neutral), `.btn.primary` (one per screen or dialog), `.btn.small`, `.icon-btn`.
+- **Fields:** `--bg` background, `--control-border` border, focus with `--focus` + `--active` halo.
+- **Dialog:** `.dialog` inside `#overlay` via `overlay()`; `h2` title, actions on the right in `.actions`.
+- **Item row:** `.rem` (reminder, task, issue, PR, alert). Overdue/alert = colored left border + text, not just color.
+- **Status badge:** `.iss-st` with `.doing`, `.pr-ask`, `.pr-bad`, `.pr-good`, `.al-alert`, `.al-warn`.
+- **Section label:** `.sec` (UPPERCASE, `--faint`; `.late` in red).
+- **Client card:** `.day-card` with the area color on top (`--c`).
 
-## 9. Diretrizes de UX
+## 9. UX guidelines
 
-- O urgente primeiro: produção → atrasados → hoje → issues/PRs → tarefas → próximos dias.
-- Um botão principal por contexto. O resto é neutro.
-- Estados vazios dizem o que fazer ("Nenhuma nota aberta" + botões), sem ilustração grande.
-- Erros dizem o que aconteceu e o próximo passo, em `--danger`, perto de onde aconteceu.
-- Carregando: `.spin`/`.cs-spin` e texto; nada de esqueleto que pisca.
-- Preserve todos os atalhos de teclado (lista no README).
-- Nunca mude o formato do Markdown do usuário para resolver aparência (por exemplo, o frontmatter é só decorado no editor).
+- Urgent first: production → overdue → today → issues/PRs → tasks → next days.
+- One primary button per context. Everything else is neutral.
+- Empty states say what to do ("No note open" + buttons), without a big illustration.
+- Errors say what happened and the next step, in `--danger`, close to where it happened.
+- Loading: `.spin`/`.cs-spin` plus text; no flashing skeletons.
+- Keep every keyboard shortcut (list in the README).
+- Never change the format of the user's Markdown to fix appearance (for example, the frontmatter is only decorated in the editor).
 
-## 10. Movimento
+## 10. Motion
 
-Curto e funcional: `--dur-1` 90 ms (cor, hover), `--dur-2` 140 ms (pressionar, seleção), `--dur-3` 220 ms (diálogo, toast), `--dur-4` 420 ms (anéis de progresso), curva `--ease-out`. Com `prefers-reduced-motion`, as durações vão a zero. Veja [`docs/design-system/accessibility-and-motion.md`](docs/design-system/accessibility-and-motion.md).
+Short and functional: `--dur-1` 90 ms (color, hover), `--dur-2` 140 ms (press, selection), `--dur-3` 220 ms (dialog, toast), `--dur-4` 420 ms (progress rings), `--ease-out` curve. With `prefers-reduced-motion`, durations go to zero. See [`docs/design-system/accessibility-and-motion.md`](docs/design-system/accessibility-and-motion.md).
 
-## 11. Antipadrões
+## 11. Anti-patterns
 
-- Cor literal (`#e5484d`, `rgba(...)`) num componente. Use o token; se faltar, crie no `tokens.css` e documente.
-- Roxo em tudo: chips, bordas, contadores, fundos de cartão.
-- Status só por cor (sem texto, ícone ou posição).
-- Gradiente, vidro, brilho, sombra grande em elemento comum.
-- Logo repetido, redesenhado ou em SVG aproximado.
-- Emoji como ícone de interface.
-- Fonte ou imagem carregada de CDN.
-- Animação acima de ~250 ms em interação comum, ou que ignore `prefers-reduced-motion`.
-- Mexer em `appId`, caminhos de dados, associação de arquivos ou atualização para "deixar bonito".
+- A literal color (`#e5484d`, `rgba(...)`) in a component. Use the token; if it's missing, create it in `tokens.css` and document it.
+- Purple everywhere: chips, borders, counters, card backgrounds.
+- Status by color alone (no text, icon or position).
+- Gradient, glass, glow, big shadow on an ordinary element.
+- Logo repeated, redrawn or as an approximate SVG.
+- Emoji as an interface icon.
+- Font or image loaded from a CDN.
+- Animation over ~250 ms in a common interaction, or one that ignores `prefers-reduced-motion`.
+- Touching `appId`, data paths, file association or updates to "make it look nicer".
 
-## 12. Checklist para uma tela nova
+## 12. Checklist for a new screen
 
-1. Só tokens semânticos (`--bg`, `--text`, `--accent`, `--danger`…), nada literal.
-2. Funciona no Morrow escuro, no Morrow claro e em pelo menos uma paleta de terceiros (Dracula, GitHub Light).
-3. Texto ≥ 4,5:1, bordas de campo e ícones ≥ 3:1.
-4. Navegável por teclado, com foco visível, `title`/`aria-label` em botões só de ícone.
-5. Status com texto ou ícone além da cor.
-6. Transições com `--dur-*`; nada que pisque ou fique em loop.
-7. Print real da tela nos dois temas antes de dar como pronto.
+1. Only semantic tokens (`--bg`, `--text`, `--accent`, `--danger`…), nothing literal.
+2. Works in Morrow dark, Morrow light and at least one third-party palette (Dracula, GitHub Light).
+3. Text ≥ 4.5:1, field borders and icons ≥ 3:1.
+4. Keyboard navigable, with visible focus, `title`/`aria-label` on icon-only buttons.
+5. Status with text or an icon besides color.
+6. Transitions with `--dur-*`; nothing that blinks or loops.
+7. A real screenshot of the screen in both themes before calling it done.
 
-## 13. Onde está cada coisa
+## 13. Where everything lives
 
-| O quê | Onde |
+| What | Where |
 | :--- | :--- |
 | Tokens | `styles/tokens.css` |
-| Componentes | `style.css` (sem cores literais) |
-| Paletas de terceiros | `src/themes.js` |
-| Tema do editor (CodeMirror) | `src/renderer.js` (`highlight`, `theme`) |
-| Kit original da marca | `docs/brand/` (logos, ícones, guia, social preview) |
-| Assets usados pelo app | `assets/brand/`, `assets/fonts/`, `assets/integrations/` |
-| Ícone do app | `build/icon.png` (janela, bandeja, notificação) e `build/icon.ico` (exe, instalador) |
-| Gerar assets da marca | `npm run icon` (`scripts/brand-assets.js`) |
-| Copiar fontes | `npm run fonts` (`scripts/copy-fonts.mjs`) |
+| Components | `style.css` (no literal colors) |
+| Third-party palettes | `src/themes.js` |
+| Editor theme (CodeMirror) | `src/renderer.js` (`highlight`, `theme`) |
+| Original brand kit | `docs/brand/` (logos, icons, guide, social preview) |
+| Assets used by the app | `assets/brand/`, `assets/fonts/`, `assets/integrations/` |
+| App icon | `build/icon.png` (window, tray, notification) and `build/icon.ico` (exe, installer) |
+| Generate brand assets | `npm run icon` (`scripts/brand-assets.js`) |
+| Copy fonts | `npm run fonts` (`scripts/copy-fonts.mjs`) |

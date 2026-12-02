@@ -1,434 +1,439 @@
 <div align="center">
 
-<img src="docs/brand/marketing/github_social_preview_1200x630.png" alt="Morrow — Seu dia, em foco. Notas em Markdown, tarefas e lembretes por cliente. Open source, Windows." width="100%">
+<img src="docs/brand/marketing/github_social_preview_1200x630.png" alt="Morrow — Your day, in focus. Markdown notes, tasks and reminders per client. Open source, Windows." width="100%">
 
 # Morrow
 
-### Organize hoje. Planeje amanhã.
+### Organize today. Plan tomorrow.
 
-Inspirado no Obsidian e simplificado para o que importa no dia a dia de quem atende vários clientes: notas em Markdown, tarefas, lembretes que aparecem na hora certa e uma tela que mostra o seu dia separado por empresa. Se quiser, ela também traz as reuniões do Granola, as issues do Jira e do Linear, os PRs do GitHub e os alertas de produção do Sentry e do Datadog de cada cliente.<br>
-**Grátis, código aberto, sem conta e sem nuvem. Para Windows.**
+[Português](README.pt-BR.md) · **English**
 
-[![Última versão](https://img.shields.io/github/v/release/lucasfbb/morrow?label=vers%C3%A3o&color=895eee)](https://github.com/lucasfbb/morrow/releases/latest)
+Inspired by Obsidian and simplified to what matters day to day when you work for several clients: Markdown notes, tasks, reminders that show up at the right time and a screen that shows your day split by company. If you want, it also brings in each client's Granola meetings, Jira and Linear issues, GitHub PRs and Sentry and Datadog production alerts.<br>
+**Free, open source, no account and no cloud. For Windows.**
+
+[![Latest version](https://img.shields.io/github/v/release/lucasfbb/morrow?label=version&color=895eee)](https://github.com/lucasfbb/morrow/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/lucasfbb/morrow/total?label=downloads&color=30a46c)](https://github.com/lucasfbb/morrow/releases)
-[![Licença MIT](https://img.shields.io/github/license/lucasfbb/morrow?label=licen%C3%A7a&color=f76b15)](LICENSE)
-![Windows 10 e 11](https://img.shields.io/badge/Windows-10%20e%2011-0090ff)
+[![MIT License](https://img.shields.io/github/license/lucasfbb/morrow?label=license&color=f76b15)](LICENSE)
+![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20and%2011-0090ff)
 
-<a href="https://github.com/lucasfbb/morrow/releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20Baixar%20para%20Windows-gr%C3%A1tis-895eee?style=for-the-badge" alt="Baixar para Windows" height="44"></a>
+<a href="https://github.com/lucasfbb/morrow/releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20Download%20for%20Windows-free-895eee?style=for-the-badge" alt="Download for Windows" height="44"></a>
 
-[Recursos](#o-que-ele-faz) · [Novidades](CHANGELOG.md) · [ChatGPT e Codex](#-assistente-com-o-seu-chatgpt-e-o-codex) · [Para devs PJ](#para-devs-pj-com-vários-clientes) · [Perguntas frequentes](#perguntas-frequentes) · [Compilar](#compilar-a-partir-do-código)
+[Features](#what-it-does) · [What's new](CHANGELOG.md) · [ChatGPT and Codex](#-assistant-with-your-chatgpt-and-codex) · [For freelance devs](#for-freelance-devs-with-several-clients) · [FAQ](#faq) · [Build](#build-from-source)
 
 <br>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/hoje-escuro.png">
-  <img src="docs/hoje.png" alt="Tela Hoje: atrasados, lembretes do dia e tarefas abertas separados por cliente" width="100%">
+  <img src="docs/hoje.png" alt="Today screen: overdue items, today's reminders and open tasks split by client" width="100%">
 </picture>
 
-<sub><i>A tela Hoje, que abre sozinha de manhã. Clientes fictícios.</i></sub>
+<sub><i>The Today screen, which opens on its own in the morning. Fictional clients.</i></sub>
+
+<sub><i>The screenshots show the Portuguese interface. Morrow is also available in English: it follows your system language, and you can switch it in the Theme and language dialog (theme button in the sidebar footer) or under View → Language.</i></sub>
 
 </div>
 
 <br>
 
-## Por que mais um app de notas?
+## Why another notes app?
 
-Porque quem atende várias empresas ao mesmo tempo perde coisas no meio do caminho: a tarefa combinada numa call, o "depois eu vejo isso", o dia de emitir a nota fiscal. Os apps de notas guardam tudo, mas não te lembram de nada. Os apps de tarefas lembram, mas ficam longe das suas anotações. E ferramentas poderosas como o Obsidian fazem tudo isso com plugins, desde que você monte e mantenha o seu próprio sistema.
+Because when you work for several companies at once, things get lost along the way: the task agreed on a call, the "I'll look into it later", the day to issue the invoice. Notes apps keep everything but don't remind you of anything. Task apps remind you but live far from your notes. And powerful tools like Obsidian do all of this with plugins, as long as you build and maintain your own system.
 
-O **Morrow** junta as duas coisas, com quatro ideias:
+**Morrow** brings the two together, around four ideas:
 
 | | |
 | :--- | :--- |
-| 🗂️ **Cada cliente no seu canto** | Uma área por empresa, com cor e atalho próprios. Trocou de cliente, trocou tudo: notas, busca, calendário e pendências. |
-| ⏰ **Ele te avisa** | Escreveu uma tarefa com data em qualquer nota? Vira lembrete, com notificação do Windows na hora marcada. |
-| 📄 **Seus arquivos são seus** | Tudo é `.md` puro numa pasta do seu computador. Abre no VS Code, no Obsidian, no Git. Nada vai para a nuvem. |
-| 🔌 **Puxa o resto para o mesmo lugar** | Reuniões do Granola, issues do Jira e do Linear, PRs do GitHub e alertas do Sentry e do Datadog aparecem no card de cada cliente. Conecta com um login, sem chave de API. E, se quiser, o seu plano do ChatGPT escreve a daily de cada cliente. |
+| 🗂️ **Each client in its own corner** | One area per company, with its own color and shortcut. Switch client, switch everything: notes, search, calendar and pending items. |
+| ⏰ **It reminds you** | Wrote a task with a date in any note? It becomes a reminder, with a Windows notification at the set time. |
+| 📄 **Your files are yours** | Everything is plain `.md` in a folder on your computer. Open it in VS Code, Obsidian, Git. Nothing goes to the cloud. |
+| 🔌 **Pulls the rest into one place** | Granola meetings, Jira and Linear issues, GitHub PRs and Sentry and Datadog alerts show up on each client's card. Connect with a sign-in, no API key. And, if you want, your ChatGPT plan writes each client's daily. |
 
 <br>
 
-## O que ele faz
+## What it does
 
-### ☀️ O seu dia numa tela
+### ☀️ Your day on one screen
 
-A tela **Hoje** abre sozinha na primeira vez que você usa o app no dia, com um card por cliente: o que está atrasado, os lembretes de hoje, as tarefas abertas esquecidas nas notas e o que vem nos próximos dias. Às 08:00, uma notificação de bom dia resume tudo ("Atlas Pagamentos: 2 hoje, 1 atrasado").
+The **Today** screen opens on its own the first time you use the app each day, with one card per client: what is overdue, today's reminders, open tasks forgotten in your notes and what's coming in the next few days. At 08:00, a good-morning notification sums it all up ("Atlas Pagamentos: 2 today, 1 overdue").
 
-**Começar o dia** cria a nota do dia já com os lembretes de hoje e os atrasados, pronta para você anotar.
+**Start the day** creates the daily note already filled with today's and overdue reminders, ready for you to write in.
 
-### 🗂️ Um espaço por cliente
+### 🗂️ A space per client
 
-Clique numa área na barra da esquerda (ou **Alt+1**, **Alt+2**…) e o app passa a mostrar só aquela empresa: a árvore de pastas, a busca, o calendário e a tela Hoje. Ele ainda reabre a última nota que você estava usando nela, para você retomar de onde parou.
+Click an area in the left bar (or **Alt+1**, **Alt+2**…) and the app shows only that company: the folder tree, search, calendar and the Today screen. It also reopens the last note you were using there, so you pick up where you left off.
 
-<p align="center"><img src="docs/area.png" alt="Área Atlas Pagamentos selecionada: só as notas e pendências desse cliente" width="100%"></p>
+<p align="center"><img src="docs/area.png" alt="Atlas Pagamentos area selected: only this client's notes and pending items" width="100%"></p>
 
-### ⏰ Lembretes que aparecem na hora
+### ⏰ Reminders that show up on time
 
-**Ctrl+Alt+L de qualquer programa** abre a caixa de lembrete: escreva, escolha "Em 1 hora" ou "Amanhã 09:00" e volte ao que estava fazendo. Na hora marcada chega uma notificação do Windows, que fica na tela até você ver, com **Concluir**, **Adiar 10 min** e **Adiar 1 h**.
+**Ctrl+Alt+L from any program** opens the reminder box: type it, pick "In 1 hour" or "Tomorrow 09:00" and get back to what you were doing. At the set time a Windows notification arrives and stays on screen until you see it, with **Complete**, **Snooze 10 min** and **Snooze 1 h**.
 
-Também dá para escrever direto na nota. Qualquer tarefa com data vira lembrete:
+You can also write it straight in a note. Any task with a date becomes a reminder:
 
 ```markdown
-- [ ] Mandar o diagrama para o Bruno (@2026-12-02 14:00)
-- [ ] Emitir nota fiscal (@2026-12-05 10:00) 🔁 todo mês
+- [ ] Send the diagram to Bruno (@2026-12-02 14:00)
+- [ ] Issue the invoice (@2026-12-05 10:00) 🔁 every month
 ```
 
-<p align="center"><img src="docs/lembrete.png" alt="Caixa de novo lembrete com atalhos de horário e escolha do cliente" width="100%"></p>
+<p align="center"><img src="docs/lembrete.png" alt="New reminder box with time shortcuts and client picker" width="100%"></p>
 
-### 📅 Calendário
+### 📅 Calendar
 
-O mês inteiro com a cor de cada cliente, os atrasados em vermelho e as próximas repetições já desenhadas. Clique num dia para ver a lista, e clique duas vezes para criar um lembrete nele.
+The whole month with each client's color, overdue items in red and upcoming recurrences already drawn. Click a day to see its list, and double-click to create a reminder on it.
 
-<p align="center"><img src="docs/calendario.png" alt="Calendário do mês com os lembretes coloridos por cliente" width="100%"></p>
+<p align="center"><img src="docs/calendario.png" alt="Month calendar with reminders colored by client" width="100%"></p>
 
-### 🎙️ Reuniões, direto na pasta do cliente
+### 🎙️ Meetings, straight into the client's folder
 
-Usa o [Granola](https://www.granola.ai) para anotar reuniões? Clique em **Reuniões** na barra lateral, depois em **Conectar** no card do Granola, e entre na sua conta. É só isso. (O Granola é a primeira fonte; a tela já está pronta para outros apps de reunião.)
+Use [Granola](https://www.granola.ai) to take meeting notes? Click **Meetings** in the sidebar, then **Connect** on the Granola card, and sign in to your account. That's it. (Granola is the first source; the screen is ready for other meeting apps.)
 
-- Cada reunião vira uma nota em `Reuniões/` da área certa, com quando, quem, o resumo e um link para o Granola.
-- Os próximos passos viram tarefas `- [ ]` e aparecem na tela Hoje daquele cliente.
-- O Morrow descobre o cliente sozinho: pelo domínio do e-mail dos participantes, pela pasta da reunião no Granola ou pelo nome do cliente no título.
-- O que ele não reconhecer vai para **Reuniões a classificar**. Arraste a reunião para a pasta do cliente e ele aprende: as próximas daquela empresa já chegam no lugar certo.
-- A sincronização é automática, ao abrir o app e a cada 20 minutos, e nunca duplica uma reunião.
+- Each meeting becomes a note in the right area's `Reuniões/` (meetings) folder, with when, who, the summary and a link to Granola.
+- Next steps become `- [ ]` tasks and show up on that client's Today screen.
+- Morrow figures out the client on its own: from the participants' email domain, the meeting's folder in Granola or the client's name in the title.
+- Whatever it doesn't recognize goes to **Reuniões a classificar** (meetings to sort). Drag the meeting into the client's folder and it learns: the next ones from that company arrive in the right place.
+- Syncing is automatic, when the app opens and every 20 minutes, and it never duplicates a meeting.
 
-Usa o conector oficial do Granola (MCP), com login no próprio site do Granola: a senha não passa pelo Morrow, e o acesso fica guardado criptografado pelo Windows. No plano gratuito do Granola, chegam as reuniões dos últimos 30 dias, sem a transcrição. Morrow não tem vínculo com o Granola.
+It uses Granola's official connector (MCP), with sign-in on Granola's own site: your password never goes through Morrow, and the access is stored encrypted by Windows. On Granola's free plan, you get meetings from the last 30 days, without the transcript. Morrow is not affiliated with Granola.
 
-### ✅ Issues (Jira, Linear) e PRs (GitHub), por cliente
+### ✅ Issues (Jira, Linear) and PRs (GitHub), per client
 
-Cada cliente tem o próprio Jira ou Linear? Clique em **Issues e PRs** na barra lateral, escolha de qual área é a conta e entre no site do Jira ou do Linear. Dá para conectar quantas contas quiser: dois Jiras de empresas diferentes, um Linear de outra, cada um na sua área.
+Each client has its own Jira or Linear? Click **Issues and PRs** in the sidebar, choose which area the account belongs to and sign in on the Jira or Linear site. You can connect as many accounts as you want: two Jiras from different companies, a Linear from another, each in its own area.
 
-- As issues atribuídas a você aparecem na tela **Hoje** daquele cliente, com o status de agora. As atrasadas e as que vencem hoje vêm primeiro, em vermelho.
-- Issue com prazo aparece no **Calendário**, e o resumo da manhã avisa o que vence no dia.
-- Um clique cria a nota **Onde parei** da issue (`Cliente/Issues/TSF-123 ….md`), para você anotar o que falta antes de trocar de cliente. No outro clique, ela abre de novo.
-- Se uma conta da Atlassian enxerga mais de um site, o Morrow pergunta qual site é de qual cliente.
+- Issues assigned to you show up on that client's **Today** screen, with their current status. Overdue ones and those due today come first, in red.
+- Issues with a due date show up in the **Calendar**, and the morning summary tells you what's due that day.
+- One click creates the issue's **Where I left off** note (`Client/Issues/TSF-123 ….md`), so you can write down what's left before switching clients. Click again and it opens.
+- If an Atlassian account sees more than one site, Morrow asks which site belongs to which client.
 
-E os pull requests do **GitHub**, também por cliente:
+And **GitHub** pull requests, also per client:
 
-- Os seus PRs abertos e os que pedem o seu review aparecem na tela Hoje, com o que importa: *pede o seu review*, *CI falhou*, *pediram mudanças*, *conflito*, *aprovado*.
-- O PR aparece na linha da issue que ele resolve (pela chave no branch ou no título, como `feat/TSF-123-...`).
-- Login por código, como o `gh auth login`: o Morrow mostra um código, você cola no github.com e autoriza. Usa outra conta do GitHub em outra empresa? Conecte de novo com ela.
-- Se uma conta serve a mais de um cliente, marque as organizações de cada área (o Morrow já sugere pelo nome).
+- Your open PRs and the ones asking for your review show up on the Today screen, with what matters: *needs your review*, *CI failed*, *changes requested*, *conflict*, *approved*.
+- A PR shows up on the row of the issue it resolves (from the key in the branch or title, like `feat/TSF-123-...`).
+- Sign-in by code, like `gh auth login`: Morrow shows a code, you paste it on github.com and authorize. Use another GitHub account at another company? Connect again with it.
+- If one account serves more than one client, tick each area's organizations (Morrow suggests them by name).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/issues-prs-escuro.png">
-  <img src="docs/issues-prs.png" alt="Tela Hoje de um cliente: issues do Jira com prazo e status, e pull requests do GitHub com o que pede ação" width="100%">
+  <img src="docs/issues-prs.png" alt="A client's Today screen: Jira issues with due date and status, and GitHub pull requests with what needs action" width="100%">
 </picture>
 
-<p align="center"><img src="docs/conexoes.png" alt="Caixa Issues e PRs: duas contas do Jira, cada uma numa área, e uma do Linear" width="100%"></p>
+<p align="center"><img src="docs/conexoes.png" alt="Issues and PRs box: two Jira accounts, each in an area, and one Linear account" width="100%"></p>
 
-Só leitura: o Morrow nunca muda nada no Jira, no Linear ou no GitHub. Usa os conectores oficiais (MCP) da Atlassian e do Linear e o login por código do GitHub, sempre no site deles, e o acesso fica guardado criptografado pelo Windows. Morrow não tem vínculo com a Atlassian, o Linear nem o GitHub.
+Read-only: Morrow never changes anything in Jira, Linear or GitHub. It uses the official connectors (MCP) from Atlassian and Linear and GitHub's sign-in by code, always on their sites, and the access is stored encrypted by Windows. Morrow is not affiliated with Atlassian, Linear or GitHub.
 
-### 🚨 Alertas de produção, por cliente
+### 🚨 Production alerts, per client
 
-Cada empresa usa uma ferramenta de monitoramento? Clique em **Produção** na barra lateral, escolha a área e entre no **Sentry** ou no **Datadog**. Dá para ter um Sentry numa empresa e um Datadog em outra, ou dois de cada.
+Each company uses a different monitoring tool? Click **Production** in the sidebar, choose the area and sign in to **Sentry** or **Datadog**. You can have Sentry at one company and Datadog at another, or two of each.
 
-- Os alertas aparecem **no topo** do card daquele cliente na tela Hoje, antes de tudo: incidentes e monitores em alerta do Datadog, erros do Sentry atribuídos a você e os novos das últimas 24 horas.
-- **Alerta novo vira notificação do Windows** ("Nimbus Logística · Datadog: em alerta"). O Morrow confere a cada 5 minutos, e clicar na notificação abre o alerta.
-- Monitores silenciados no Datadog ficam de fora.
-- Cada conta tem um **filtro** com a busca da própria ferramenta, para ver só o que é seu: `team:pagamentos` no Datadog, `project:api environment:production` no Sentry.
-- No Datadog, escolha a região da conta (US1, US5, EU...) antes de entrar. No Sentry, se a conta enxerga mais de uma organização, o Morrow pergunta qual é de qual área.
+- Alerts show up **at the top** of that client's card on the Today screen, before everything else: Datadog incidents and alerting monitors, Sentry errors assigned to you and new ones from the last 24 hours.
+- **A new alert becomes a Windows notification** ("Nimbus Logística · Datadog: alerting"). Morrow checks every 5 minutes, and clicking the notification opens the alert.
+- Monitors muted in Datadog are left out.
+- Each account has a **filter** with the tool's own search syntax, so you only see what's yours: `team:pagamentos` in Datadog, `project:api environment:production` in Sentry.
+- In Datadog, pick the account's region (US1, US5, EU...) before signing in. In Sentry, if the account sees more than one organization, Morrow asks which belongs to which area.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/producao-escuro.png">
-  <img src="docs/producao.png" alt="Tela Hoje com a seção Produção no topo de cada cliente: erros do Sentry e incidente e monitores do Datadog" width="100%">
+  <img src="docs/producao.png" alt="Today screen with the Production section at the top of each client: Sentry errors and a Datadog incident and monitors" width="100%">
 </picture>
 
-<p align="center"><img src="docs/producao-conexoes.png" alt="Caixa Produção: uma conta do Sentry e uma do Datadog, cada uma numa área, com filtro" width="100%"></p>
+<p align="center"><img src="docs/producao-conexoes.png" alt="Production box: one Sentry account and one Datadog account, each in an area, with a filter" width="100%"></p>
 
-Só leitura: o Morrow nunca resolve, silencia nem muda nada. Usa os conectores oficiais (MCP) do Sentry e do Datadog, com login no site deles, e o acesso fica guardado criptografado pelo Windows. Morrow não tem vínculo com o Sentry nem com o Datadog.
+Read-only: Morrow never resolves, mutes or changes anything. It uses the official connectors (MCP) from Sentry and Datadog, with sign-in on their sites, and the access is stored encrypted by Windows. Morrow is not affiliated with Sentry or Datadog.
 
-### ✨ Assistente com o seu ChatGPT e o Codex
+### ✨ Assistant with your ChatGPT and Codex
 
-O Morrow conversa com a conta do ChatGPT que você já paga, sem chave de API, e mostra o limite do seu plano o tempo todo, direto do Codex.
+Morrow talks to the ChatGPT account you already pay for, with no API key, and shows your plan's limit all the time, straight from Codex.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assistente-escuro.png">
-  <img src="docs/assistente.png" alt="Assistente do Morrow: conta do ChatGPT conectada, uso do plano Plus na janela de 5 horas e semanal, modelo e áreas liberadas" width="100%">
+  <img src="docs/assistente.png" alt="Morrow Assistant: ChatGPT account connected, Plus plan usage in the 5-hour and weekly windows, model and enabled areas" width="100%">
 </picture>
 
-#### Daily e perguntas por cliente
+#### Daily and questions per client
 
-No card de cada cliente na tela Hoje há dois botões:
+Each client's card on the Today screen has two buttons:
 
-- **Daily**: monta "Ontem, Hoje e Bloqueios" daquele cliente com as reuniões, notas, lembretes, issues, PRs e alertas. Funciona sem IA, por regras. Com o ChatGPT conectado, **Escrever com o ChatGPT** transforma isso num texto pronto para falar na call ou colar no Slack.
-- **Perguntar**: "o que combinamos sobre o prazo da API?". O ChatGPT responde só com as notas, atas e pendências daquela área e diz de qual nota tirou a resposta.
+- **Daily**: puts together that client's "Yesterday, Today and Blockers" from meetings, notes, reminders, issues, PRs and alerts. It works without AI, using rules. With ChatGPT connected, **Write with ChatGPT** turns it into text ready to say on the call or paste into Slack.
+- **Ask**: "what did we agree on about the API deadline?". ChatGPT answers using only that area's notes, minutes and pending items, and tells you which note the answer came from.
 
-#### Conectar o ChatGPT
+#### Connecting ChatGPT
 
-Clique em **Assistente**, no rodapé da barra lateral, e em **Continuar com o ChatGPT**. O navegador abre, você entra na sua conta e autoriza. O Morrow usa o **login oficial da OpenAI para apps de código aberto** ("Sign in with ChatGPT"): não tem chave de API, o consumo sai do seu plano (Plus ou Pro) e você acompanha e limita o uso do Morrow nas configurações do ChatGPT. Dá para escolher o modelo no próprio Assistente.
+Click **Assistant**, in the sidebar footer, then **Continue with ChatGPT**. The browser opens, you sign in to your account and authorize. Morrow uses **OpenAI's official sign-in for open-source apps** ("Sign in with ChatGPT"): there is no API key, usage comes out of your plan (Plus or Pro) and you can track and limit Morrow's usage in ChatGPT's settings. You can pick the model in the Assistant itself.
 
-#### O limite do plano, pelo Codex
+#### Your plan's limit, through Codex
 
-O bloco do Assistente no rodapé tem um **anel com o logo da OpenAI** que enche conforme o uso da **janela de 5 horas** do seu plano: verde, amarelo a partir de 70% e vermelho a partir de 90%, com o tempo até renovar ao lado. Dentro do Assistente aparecem também a janela **semanal** e o tipo do plano.
+The Assistant block in the footer has a **ring with the OpenAI logo** that fills up with usage of your plan's **5-hour window**: green, yellow from 70% and red from 90%, with the time until it resets next to it. Inside the Assistant you also see the **weekly** window and the plan type.
 
-Esses números vêm do **Codex** instalado no seu computador (o app do Codex ou a CLI). O Morrow pergunta a ele pelo modo oficial para outros apps, o `codex app-server` (`account/rateLimits/read`): quem lê o limite é o próprio Codex, com o login dele, e o Morrow nunca abre nem copia as credenciais do Codex. Sem o Codex instalado, o Assistente funciona do mesmo jeito, só sem o anel. No Plus, a janela de 5 horas é a mesma para o Codex, o ChatGPT e o Morrow.
+These numbers come from **Codex** installed on your computer (the Codex app or the CLI). Morrow asks it through the official mode for other apps, `codex app-server` (`account/rateLimits/read`): Codex itself reads the limit, with its own sign-in, and Morrow never opens or copies Codex's credentials. Without Codex installed, the Assistant works just the same, only without the ring. On Plus, the 5-hour window is shared by Codex, ChatGPT and Morrow.
 
-#### Privacidade
+#### Privacy
 
-Cada área precisa ser liberada uma a uma, e todas começam desligadas: só o que é daquela área vai para o ChatGPT, e só quando você pede. Confira o contrato de cada cliente (NDA) antes de ligar. Morrow não tem vínculo com a OpenAI.
+Each area has to be enabled one by one, and all start disabled: only what belongs to that area goes to ChatGPT, and only when you ask. Check each client's contract (NDA) before turning it on. Morrow is not affiliated with OpenAI.
 
-### ✍️ Um editor que não atrapalha
+### ✍️ An editor that stays out of the way
 
-Markdown com cor enquanto você escreve, e a leitura formatada ao lado, com a rolagem sincronizada. Caixinhas que se marcam com um clique, blocos de código com cor, tabelas, imagens coladas com Ctrl+V e links `[[entre notas]]` no estilo do Obsidian.
+Markdown with color as you type, and the formatted reading view alongside, with synchronized scrolling. Checkboxes you tick with a click, colored code blocks, tables, images pasted with Ctrl+V and `[[links between notes]]` Obsidian style.
 
-<p align="center"><img src="docs/editor.png" alt="Nota de reunião aberta lado a lado: Markdown à esquerda, leitura formatada à direita" width="100%"></p>
+<p align="center"><img src="docs/editor.png" alt="Meeting note open side by side: Markdown on the left, formatted reading view on the right" width="100%"></p>
 
-### E mais
+### And more
 
-- **Avisa quando há versão nova**: aparece "Nova versão x.y" no rodapé com o que mudou. Só baixa se você clicar em "Baixar e instalar", e reinicia já na versão nova.
-- **Temas**: além do claro e do escuro, 16 paletas conhecidas de editores de código: One Dark Pro, Dracula, GitHub (claro e escuro), Tokyo Night, Catppuccin (Mocha e Latte), Nord, Gruvbox, Solarized, Monokai, Rosé Pine e Night Owl. Clique no ícone de tema no rodapé da barra lateral e passe o mouse para ver cada um no app.
-- **Salva sozinho** enquanto você escreve. Nada de Ctrl+S.
-- **Ctrl+P** abre qualquer nota pelo nome. **Ctrl+Shift+F** busca um texto em todas as notas e abre direto na linha.
-- **Tema claro, escuro** ou igual ao Windows, e corretor ortográfico em português.
-- Fica no **ícone perto do relógio** para continuar avisando com a janela fechada, e pode abrir junto com o Windows.
-- Abre um **cofre do Obsidian** direto, e os `.md` do Windows pelo "Abrir com".
-- Percebe quando outro programa muda uma nota e recarrega na hora.
+- **Tells you when there's a new version**: "New version x.y" shows up in the footer with what changed. It only downloads if you click "Download and install", and restarts right into the new version.
+- **Themes**: besides light and dark, 16 well-known code editor palettes: One Dark Pro, Dracula, GitHub (light and dark), Tokyo Night, Catppuccin (Mocha and Latte), Nord, Gruvbox, Solarized, Monokai, Rosé Pine and Night Owl. Click the theme icon in the sidebar footer and hover to preview each one in the app.
+- **Saves on its own** as you type. No Ctrl+S.
+- **Ctrl+P** opens any note by name. **Ctrl+Shift+F** searches for text across all notes and opens right at the line.
+- **Light, dark** or Windows-matching theme, and Portuguese and English spell checking.
+- **In English or Portuguese**: the app follows the Windows language. To switch, use the **Theme and language** dialog (theme button in the sidebar footer) or **View → Language**.
+- Stays in the **icon near the clock** to keep reminding you with the window closed, and can start with Windows.
+- Opens an **Obsidian vault** directly, and Windows `.md` files through "Open with".
+- Notices when another program changes a note and reloads it right away.
 
 <br>
 
-## Para devs PJ com vários clientes
+## For freelance devs with several clients
 
-O app nasceu deste problema: trabalhar para três empresas ao mesmo tempo, cada uma com o próprio Jira, as próprias reuniões e os próprios ambientes. Este é o jeito de usar que mais funciona.
+The app was born from this problem: working for three companies at the same time, each with its own Jira, its own meetings and its own environments. This is the way of using it that works best.
 
-### 1. Uma área por cliente, mais uma pessoal
+### 1. One area per client, plus a personal one
 
-Crie uma área para cada empresa pelo **+** da barra à esquerda, e uma área **Pessoal** para a vida fora do trabalho e a parte de PJ: impostos, notas fiscais e contas. Se você já tem uma pasta por cliente, clique nela com o botão direito → **Transformar em área**. Cada área pode ter uma imagem, como o logo da empresa, que aparece na barra no lugar das iniciais: botão direito na área → **Editar nome, cor e imagem…**.
+Create an area for each company with the **+** in the left bar, and a **Personal** area for life outside work and the freelance admin side: taxes, invoices and bills. If you already have a folder per client, right-click it → **Turn into area**. Each area can have an image, like the company logo, which shows in the bar instead of the initials: right-click the area → **Edit name, color and image…**.
 
 ```text
-Notas/
-├── Atlas Pagamentos/        ← área (azul)
-│   ├── Lembretes.md         ← criados pelo Ctrl+Alt+L com essa área escolhida
-│   ├── Diário/2026-12-01.md ← "Começar o dia"
-│   ├── Projetos/
-│   ├── Reuniões/
-│   └── Como rodar o projeto.md
-├── Nimbus Logística/        ← área (laranja)
-├── Vértice Saúde/           ← área (verde)
-└── Pessoal/                 ← área (rosa): nota fiscal, DAS, contas
+Notes/
+├── Atlas Pagamentos/        ← area (blue)
+│   ├── Lembretes.md         ← created by Ctrl+Alt+L with this area selected
+│   ├── Diário/2026-12-01.md ← "Start the day"
+│   ├── Projects/
+│   ├── Reuniões/            ← Granola meetings
+│   └── How to run the project.md
+├── Nimbus Logística/        ← area (orange)
+├── Vértice Saúde/           ← area (green)
+└── Personal/                ← area (pink): invoices, taxes, bills
 ```
 
-### 2. A rotina
+### 2. The routine
 
-| Quando | O que fazer |
+| When | What to do |
 | :--- | :--- |
-| **De manhã** | Abra a tela Hoje (ou clique na notificação das 08:00). Veja os alertas de produção, o que venceu em cada cliente, as issues com prazo e os PRs que pedem o seu review, e clique em **Começar o dia**. |
-| **Ao trocar de cliente** | **Alt+número**. A árvore, a busca e o calendário passam a mostrar só aquela empresa. |
-| **No meio de outra coisa** | **Ctrl+Alt+L**, escreva e escolha o horário. Dez segundos e você volta ao que estava fazendo. |
-| **Numa reunião** | Anote as tarefas como `- [ ] ...` na própria nota. Elas aparecem no card daquele cliente na tela Hoje. Usa o Granola? A ata chega sozinha na pasta do cliente, com os próximos passos como tarefas. |
-| **No fim do dia** | Escreva na nota do dia onde parou em cada cliente, ou na nota **Onde parei** de cada issue. É o que mais ajuda a retomar depois. |
+| **In the morning** | Open the Today screen (or click the 08:00 notification). Check production alerts, what's due for each client, issues with a due date and PRs asking for your review, and click **Start the day**. |
+| **When switching clients** | **Alt+number**. The tree, search and calendar now show only that company. |
+| **In the middle of something else** | **Ctrl+Alt+L**, type and pick the time. Ten seconds and you're back to what you were doing. |
+| **In a meeting** | Write tasks as `- [ ] ...` in the note itself. They show up on that client's card on the Today screen. Use Granola? The minutes land in the client's folder on their own, with next steps as tasks. |
+| **At the end of the day** | Write in the daily note where you left off with each client, or in each issue's **Where I left off** note. It's what helps the most when picking things back up. |
 
-### 3. Modelos para copiar
+### 3. Templates to copy
 
 <details>
-<summary><b>Lembretes fixos de PJ</b> (cole no <code>Lembretes.md</code> da área Pessoal)</summary>
+<summary><b>Recurring freelance reminders</b> (paste into the <code>Lembretes.md</code> of the Personal area)</summary>
 
 ```markdown
-- [ ] Emitir nota fiscal da Atlas (@2026-12-05 10:00) 🔁 todo mês
-- [ ] Emitir nota fiscal da Nimbus (@2026-12-05 10:00) 🔁 todo mês
-- [ ] Pagar o DAS (@2026-12-20 09:00) 🔁 todo mês
-- [ ] Mandar relatório de horas (@2026-12-29 17:00) 🔁 todo mês
-- [ ] Renovar o certificado digital (@2027-06-01) 🔁 todo ano
+- [ ] Issue the Atlas invoice (@2026-12-05 10:00) 🔁 every month
+- [ ] Issue the Nimbus invoice (@2026-12-05 10:00) 🔁 every month
+- [ ] Pay the monthly tax (@2026-12-20 09:00) 🔁 every month
+- [ ] Send the hours report (@2026-12-29 17:00) 🔁 every month
+- [ ] Renew the digital certificate (@2027-06-01) 🔁 every year
 ```
 </details>
 
 <details>
-<summary><b>Nota de reunião</b></summary>
+<summary><b>Meeting note</b></summary>
 
 ```markdown
-# Planning da sprint
+# Sprint planning
 
-**Quem:** Ana (PO), Bruno, eu
+**Who:** Ana (PO), Bruno, me
 
-## Decidido
-- A API nova de cobrança sai atrás de uma flag
+## Decided
+- The new billing API ships behind a flag
 
-## Comigo
-- [ ] Estimar a task do webhook
-- [ ] Mandar o diagrama para o Bruno (@2026-12-02 14:00)
+## On me
+- [ ] Estimate the webhook task
+- [ ] Send the diagram to Bruno (@2026-12-02 14:00)
 
-## Dúvidas em aberto
-- Quem aprova o deploy em produção?
+## Open questions
+- Who approves the production deploy?
 ```
 </details>
 
 <details>
-<summary><b>Onde parei</b> (para retomar uma task sem reler tudo)</summary>
+<summary><b>Where I left off</b> (to resume a task without rereading everything)</summary>
 
 ```markdown
-# Webhook de pagamentos
+# Payments webhook
 
 **Card:** PAY-123 · **Branch:** feature/webhook-retry · **PR:** #45
 
-## Onde parei
-- Retry funcionando em dev; falta o teste de timeout
+## Where I left off
+- Retry working in dev; the timeout test is missing
 
-## Próximo passo
-- [ ] Escrever o teste de timeout
-- [ ] Pedir review
+## Next step
+- [ ] Write the timeout test
+- [ ] Ask for review
 
-## Contexto que eu vou esquecer
-- O ambiente de dev precisa da VPN ligada
+## Context I'm going to forget
+- The dev environment needs the VPN on
 ```
 </details>
 
-### 4. Cuidados com dados de cliente
+### 4. Care with client data
 
-- **Não guarde senhas, tokens nem chaves nas notas.** São arquivos de texto puro, que vão junto em qualquer backup ou sincronização. Use um gerenciador de senhas e anote só *onde* está o acesso.
-- **Confira o contrato antes de sincronizar a pasta numa nuvem.** Muitos clientes têm cláusula de confidencialidade. O app em si não manda nada para fora do seu computador.
-- **As integrações guardam uma cópia local.** As atas do Granola viram notas, e a lista de issues, PRs e alertas fica em `.morrow/issues.json`, dentro da pasta de notas. Se a pasta vai para alguma nuvem, isso vai junto. Os logins ficam fora dela, criptografados pelo Windows.
-
-<br>
-
-## Instalar
-
-1. Baixe o `Morrow-Setup-x.y.z.exe` na [página de versões](https://github.com/lucasfbb/morrow/releases/latest).
-2. Abra o instalador. Como ele ainda não tem assinatura digital, o Windows mostra **"O Windows protegeu o computador"**: clique em **Mais informações → Executar assim mesmo**.
-3. Na primeira abertura, escolha a pasta das notas. Pode ser uma nova ("Criar pasta Notas em Documentos") ou uma que você já usa.
-4. Opcional: clique no ícone do Morrow perto do relógio com o botão direito e ligue **Abrir junto com o Windows**, para não perder nenhum aviso.
-
-Para atualizar, instale a versão nova por cima. As notas e as configurações continuam onde estão.
+- **Don't keep passwords, tokens or keys in your notes.** They are plain text files that go along with any backup or sync. Use a password manager and write down only *where* the access is.
+- **Check the contract before syncing the folder to a cloud.** Many clients have confidentiality clauses. The app itself sends nothing off your computer.
+- **Integrations keep a local copy.** Granola minutes become notes, and the list of issues, PRs and alerts lives in `.morrow/issues.json`, inside the notes folder. If the folder goes to a cloud, that goes along. Sign-ins are kept outside it, encrypted by Windows.
 
 <br>
 
-## Guia rápido
+## Install
+
+1. Download `Morrow-Setup-x.y.z.exe` from the [releases page](https://github.com/lucasfbb/morrow/releases/latest).
+2. Open the installer. Since it isn't digitally signed yet, Windows shows **"Windows protected your PC"**: click **More info → Run anyway**.
+3. On first launch, choose the notes folder. It can be a new one ("Create a Notes folder in Documents"; in Portuguese it is called "Notas") or one you already use.
+4. Optional: right-click the Morrow icon near the clock and turn on **Start with Windows**, so you don't miss any reminder.
+
+To update, install the new version over the old one. Your notes and settings stay where they are.
+
+<br>
+
+## Quick guide
 
 <details>
-<summary><b>Atalhos de teclado</b></summary>
+<summary><b>Keyboard shortcuts</b></summary>
 
-| Atalho | O que faz |
+| Shortcut | What it does |
 | :--- | :--- |
-| **Ctrl+Alt+L** | Novo lembrete, **de qualquer programa** |
-| Ctrl+Shift+H | Tela Hoje |
-| Ctrl+Shift+C | Calendário |
-| Ctrl+Shift+L | Novo lembrete (dentro do app) |
-| Alt+1…9 / Alt+0 | Trocar de cliente / ver todos |
-| Ctrl+N / Ctrl+Shift+N | Nova nota / nova pasta |
-| Ctrl+P | Abrir nota pelo nome |
-| Ctrl+Shift+F | Buscar em todas as notas |
-| Ctrl+F | Procurar e substituir na nota |
-| Ctrl+E / Ctrl+Shift+E | Alternar leitura / lado a lado |
-| Ctrl+B, Ctrl+I, Ctrl+K | Negrito, itálico, link |
-| Ctrl+\ | Mostrar ou esconder a barra lateral |
-| F2 | Renomear a nota aberta |
-| Ctrl+O | Abrir outra pasta de notas |
+| **Ctrl+Alt+L** | New reminder, **from any program** |
+| Ctrl+Shift+H | Today screen |
+| Ctrl+Shift+C | Calendar |
+| Ctrl+Shift+L | New reminder (inside the app) |
+| Alt+1…9 / Alt+0 | Switch client / see all |
+| Ctrl+N / Ctrl+Shift+N | New note / new folder |
+| Ctrl+P | Open note by name |
+| Ctrl+Shift+F | Search all notes |
+| Ctrl+F | Find and replace in the note |
+| Ctrl+E / Ctrl+Shift+E | Toggle reading / side by side |
+| Ctrl+B, Ctrl+I, Ctrl+K | Bold, italic, link |
+| Ctrl+\ | Show or hide the sidebar |
+| F2 | Rename the open note |
+| Ctrl+O | Open another notes folder |
 | Ctrl+= / Ctrl+- / Ctrl+0 | Zoom |
 </details>
 
 <details>
-<summary><b>Como escrever um lembrete</b></summary>
+<summary><b>How to write a reminder</b></summary>
 
-Qualquer linha de tarefa com `(@data hora)`, em qualquer nota:
+Any task line with `(@date time)`, in any note:
 
 ```markdown
-- [ ] Ligar pro dentista (@2026-12-02 14:30)
-- [ ] Renovar a CNH (@2026-12-07)
-- [ ] Daily do time (@2026-12-02 09:30) 🔁 dias úteis
+- [ ] Call the dentist (@2026-12-02 14:30)
+- [ ] Renew the driver's license (@2026-12-07)
+- [ ] Team daily (@2026-12-02 09:30) 🔁 every weekday
 ```
 
-- Sem hora, o aviso sai às **09:00**.
-- Repetições: `🔁 todo dia`, `🔁 dias úteis`, `🔁 toda semana`, `🔁 todo mês`, `🔁 todo ano`. Depois de avisar, a data da linha avança sozinha para a próxima vez.
-- Marcar a caixinha (`- [x]`) conclui o lembrete.
-- Se o computador estava desligado na hora, o aviso sai quando o app abrir, desde que tenha sido nas últimas 24 horas. Os mais antigos aparecem como atrasados.
-- Tarefas **sem** data (`- [ ] ...`) aparecem na tela Hoje como "tarefas abertas", com um botão para dar uma data.
+- Without a time, the reminder fires at **09:00**.
+- Recurrences: `🔁 every day`, `🔁 every weekday`, `🔁 every week`, `🔁 every month`, `🔁 every year`. The Portuguese words work too, in either language: `🔁 todo dia`, `🔁 dias úteis`, `🔁 toda semana`, `🔁 todo mês`, `🔁 todo ano`. After the reminder fires, the line's date moves forward to the next time on its own.
+- Ticking the checkbox (`- [x]`) completes the reminder.
+- If the computer was off at the time, the reminder fires when the app opens, as long as it was within the last 24 hours. Older ones show up as overdue.
+- Tasks **without** a date (`- [ ] ...`) show up on the Today screen as "open tasks", with a button to give them a date.
 </details>
 
 <details>
-<summary><b>Onde fica cada coisa</b></summary>
+<summary><b>Where everything lives</b></summary>
 
-- **Notas, tarefas e lembretes:** nos seus arquivos `.md`, na pasta que você escolheu.
-- **Lembretes criados pelo app:** no `Lembretes.md` da área escolhida.
-- **Notas do dia:** em `Diário/AAAA-MM-DD.md` dentro da área.
-- **Imagens coladas:** numa pasta `anexos/` ao lado da nota.
-- **Lista de áreas:** em `.morrow/areas.json`, dentro da pasta de notas, para ir junto se você sincronizar.
-- **Imagens das áreas:** em `.morrow/icons/`, reduzidas para no máximo 256 px.
-- **Preferências do app** (tema, tamanho da janela, estado dos avisos): em `%APPDATA%\Morrow`.
+- **Notes, tasks and reminders:** in your `.md` files, in the folder you chose.
+- **Reminders created by the app:** in the chosen area's `Lembretes.md` (the file name is the same in both languages).
+- **Daily notes:** in `Diário/YYYY-MM-DD.md` inside the area.
+- **Pasted images:** in an `anexos/` folder next to the note.
+- **Area list:** in `.morrow/areas.json`, inside the notes folder, so it goes along if you sync.
+- **Area images:** in `.morrow/icons/`, downscaled to at most 256 px.
+- **App preferences** (theme, language, window size, reminder state): in `%APPDATA%\Morrow`.
 </details>
 
 <br>
 
-## Perguntas frequentes
+## FAQ
 
 <details>
-<summary><b>É grátis mesmo?</b></summary>
+<summary><b>Is it really free?</b></summary>
 
-Sim. É código aberto sob a licença MIT: pode usar, modificar e distribuir. Não tem conta, anúncio nem versão paga.
+Yes. It's open source under the MIT license: you can use, modify and distribute it. There's no account, no ads and no paid version.
 </details>
 
 <details>
-<summary><b>Meus dados vão para algum servidor?</b></summary>
+<summary><b>Does my data go to any server?</b></summary>
 
-As suas notas, não. O app só lê e escreve arquivos na pasta que você escolheu, e não existe servidor do Morrow. Se quiser as notas em outro computador, sincronize a pasta com o serviço que preferir (OneDrive, Google Drive, Syncthing, Git).
+Your notes don't. The app only reads and writes files in the folder you chose, and there is no Morrow server. If you want your notes on another computer, sync the folder with whatever service you prefer (OneDrive, Google Drive, Syncthing, Git).
 
-A única conversa com a internet é com as integrações que você mesmo conectar (Granola, Jira, Linear, GitHub, Sentry, Datadog): o Morrow busca nelas as suas reuniões, issues, PRs e alertas, direto do seu computador, e nunca envia as suas notas para elas.
+The only internet traffic is with the integrations you connect yourself (Granola, Jira, Linear, GitHub, Sentry, Datadog): Morrow fetches your meetings, issues, PRs and alerts from them, directly from your computer, and never sends your notes to them.
 
-A exceção é o **Assistente**, se você conectar o ChatGPT: quando você pede uma daily ou faz uma pergunta numa área que você liberou, as notas e pendências daquela área vão para a OpenAI para gerar a resposta. Áreas não liberadas nunca são enviadas.
+The exception is the **Assistant**, if you connect ChatGPT: when you ask for a daily or ask a question in an area you enabled, that area's notes and pending items go to OpenAI to generate the answer. Areas that aren't enabled are never sent.
 </details>
 
 <details>
-<summary><b>Funciona com o meu cofre do Obsidian?</b></summary>
+<summary><b>Does it work with my Obsidian vault?</b></summary>
 
-Funciona. Escolha a pasta do cofre na primeira abertura. Links `[[Nota]]`, `[[Nota|apelido]]` e `![[imagem.png]]` são entendidos, e as pastas `.obsidian` e `.trash` ficam escondidas. A sintaxe dos lembretes é a mesma do plugin [Reminder](https://github.com/uphy/obsidian-reminder) do Obsidian, então eles funcionam nos dois.
+It does. Choose the vault folder on first launch. `[[Note]]`, `[[Note|alias]]` and `![[image.png]]` links are understood, and the `.obsidian` and `.trash` folders are hidden. The reminder syntax is the same as Obsidian's [Reminder](https://github.com/uphy/obsidian-reminder) plugin, so reminders work in both.
 </details>
 
 <details>
-<summary><b>Tem versão para celular?</b></summary>
+<summary><b>Is there a mobile version?</b></summary>
 
-Ainda não. Enquanto isso, dá para sincronizar a pasta de notas e usar o Obsidian no celular com o plugin Reminder: os mesmos lembretes aparecem lá.
+Not yet. In the meantime, you can sync the notes folder and use Obsidian on your phone with the Reminder plugin: the same reminders show up there.
 </details>
 
 <details>
-<summary><b>E para Mac ou Linux?</b></summary>
+<summary><b>What about Mac or Linux?</b></summary>
 
-Por enquanto só Windows. O app é feito em Electron, então portar é possível, mas ainda não foi feito nem testado.
+Windows only for now. The app is built with Electron, so porting is possible, but it hasn't been done or tested yet.
 </details>
 
 <details>
-<summary><b>Por que o Windows diz que o app pode ser perigoso?</b></summary>
+<summary><b>Why does Windows say the app might be dangerous?</b></summary>
 
-Porque o instalador não tem assinatura digital, que é paga. O código está todo aqui, e o instalador de cada versão é gerado pelo GitHub Actions a partir dele (veja `.github/workflows/release.yml`). Se preferir, compile você mesmo.
+Because the installer isn't digitally signed, which costs money. All the code is here, and each version's installer is built by GitHub Actions from it (see `.github/workflows/release.yml`). If you prefer, build it yourself.
 </details>
 
 <br>
 
-## Compilar a partir do código
+## Build from source
 
-Precisa do [Node.js](https://nodejs.org/) 20 ou mais novo.
+You need [Node.js](https://nodejs.org/) 20 or newer.
 
 ```powershell
 git clone https://github.com/lucasfbb/morrow.git
 cd morrow
 npm install
-npm start          # roda o app
-npm run dist       # gera o instalador em release/
+npm start          # runs the app
+npm run dist       # builds the installer in release/
 ```
 
 <details>
-<summary><b>Como o código está organizado</b></summary>
+<summary><b>How the code is organized</b></summary>
 
-| Arquivo | Papel |
+| File | Role |
 | :--- | :--- |
-| `main.js` | Processo principal do Electron: janela, arquivos, busca, áreas, bandeja, notificações e resumo da manhã. |
-| `preload.js` | Ponte entre a janela e o sistema (`contextIsolation` e `sandbox` ligados). |
-| `reminders.js` | Índice de lembretes, tarefas e notas recentes, e o relógio que dispara os avisos. |
-| `reminder-core.js` | Lê `(@data hora)` e as tarefas, calcula repetições. Usado pelos dois lados. |
-| `src/renderer.js` | Interface: editor (CodeMirror 6), árvore, leitura (markdown-it + DOMPurify), Hoje, calendário e áreas. Compilado para `dist/` pelo `build.mjs` (esbuild). |
-| `index.html`, `style.css` | Estrutura e estilos dos componentes (só com tokens, sem cores soltas). |
-| `styles/tokens.css` | Design System: fontes locais, paleta da marca e tokens dos temas Morrow claro e escuro. Guia em [`DESIGN.md`](DESIGN.md). |
-| `src/themes.js` | Paletas de terceiros (Dracula, Nord, GitHub…) por cima dos tokens. |
-| `scripts/brand-assets.js` | Gera os logos do app e os ícones (`build/icon.png`, `build/icon.ico`) a partir do kit da marca em `docs/brand/` (`npm run icon`). |
-| `scripts/copy-fonts.mjs` | Copia Inter e JetBrains Mono para `assets/fonts/` (`npm run fonts`). |
+| `main.js` | Electron main process: window, files, search, areas, tray, notifications and morning summary. |
+| `preload.js` | Bridge between the window and the system (`contextIsolation` and `sandbox` on). |
+| `reminders.js` | Index of reminders, tasks and recent notes, and the clock that fires the reminders. |
+| `reminder-core.js` | Parses `(@date time)` and tasks, computes recurrences. Used by both sides. |
+| `src/renderer.js` | Interface: editor (CodeMirror 6), tree, reading view (markdown-it + DOMPurify), Today, calendar and areas. Compiled into `dist/` by `build.mjs` (esbuild). |
+| `index.html`, `style.css` | Structure and component styles (tokens only, no loose colors). |
+| `styles/tokens.css` | Design System: local fonts, brand palette and tokens for the Morrow light and dark themes. Guide in [`DESIGN.md`](DESIGN.md). |
+| `src/themes.js` | Third-party palettes (Dracula, Nord, GitHub…) on top of the tokens. |
+| `scripts/brand-assets.js` | Generates the app logos and icons (`build/icon.png`, `build/icon.ico`) from the brand kit in `docs/brand/` (`npm run icon`). |
+| `scripts/copy-fonts.mjs` | Copies Inter and JetBrains Mono into `assets/fonts/` (`npm run fonts`). |
 
-**Teste sem clicar:** `NOTAS_USERDATA=<pasta> NOTAS_SMOKE=<roteiro.json> npx electron .` abre a janela fora da tela, executa os passos `{ "js": "...", "wait": 500, "shot": "print.png" }` e tira prints. Só funciona fora do instalador. Os prints deste README foram feitos assim.
+**Test without clicking:** `NOTAS_USERDATA=<folder> NOTAS_SMOKE=<script.json> npx electron .` opens the window off-screen, runs the `{ "js": "...", "wait": 500, "shot": "print.png" }` steps and takes screenshots. It only works outside the installer. The screenshots in this README were made this way.
 </details>
 
 <br>
 
-## Contribuir
+## Contributing
 
-Issues e pull requests são bem-vindos. Encontrou um problema ou tem uma ideia? [Abra uma issue](https://github.com/lucasfbb/morrow/issues). Para mudanças grandes, converse numa issue antes de começar.
+Issues and pull requests are welcome. Found a problem or have an idea? [Open an issue](https://github.com/lucasfbb/morrow/issues). For big changes, discuss them in an issue before starting.
 
-Mexendo na interface? Siga o [`DESIGN.md`](DESIGN.md): tokens, componentes, acessibilidade e uso do logo. Usa um agente de IA (Claude Code, Codex)? O [`AGENTS.md`](AGENTS.md) já aponta para ele.
+Working on the interface? Follow [`DESIGN.md`](DESIGN.md): tokens, components, accessibility and logo usage. Using an AI agent (Claude Code, Codex)? [`AGENTS.md`](AGENTS.md) already points to it.
 
-## Licença
+## License
 
-Morrow não tem vínculo com o Obsidian; o nome Obsidian aparece só como comparação.
+Morrow is not affiliated with Obsidian; the Obsidian name appears only as a comparison.
 
-[MIT](LICENSE). Use, modifique e distribua à vontade.
+[MIT](LICENSE). Use, modify and distribute freely.

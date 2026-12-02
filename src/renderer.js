@@ -5,14 +5,35 @@ import { search, searchKeymap, highlightSelectionMatches } from '@codemirror/sea
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { languages } from '@codemirror/language-data';
 import { syntaxHighlighting, HighlightStyle, indentOnInput, syntaxTree } from '@codemirror/language';
-import { tags as t } from '@lezer/highlight';
+import { tags } from '@lezer/highlight';
 import MarkdownIt from 'markdown-it';
 import DOMPurify from 'dompurify';
 import hljs from 'highlight.js/lib/common';
 import core from '../reminder-core.js';
 import { THEMES as THEME_LIST, themeById, themeVars } from './themes.js';
+import { t, tn, tv, N_, setLang, getLang, locale, fmtDate } from '../i18n.js';
 
 const api = window.notas;
+// language first: everything below builds text with t()
+setLang(api.lang);
+document.documentElement.lang = getLang();
+// index.html is written in Portuguese: translate its text and titles/placeholders in place
+(function translateStatic() {
+  if (getLang() === 'pt-BR') return;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const key = n.nodeValue.trim();
+    if (!key || n.parentElement.closest('kbd, code, script')) continue;
+    const tr = t(key);
+    if (tr !== key) n.nodeValue = n.nodeValue.replace(key, tr);
+  }
+  for (const el of document.querySelectorAll('[title], [placeholder], [alt]')) {
+    for (const attr of ['title', 'placeholder', 'alt']) {
+      const v = el.getAttribute(attr);
+      if (v && t(v) !== v) el.setAttribute(attr, t(v));
+    }
+  }
+})();
 const $ = sel => document.querySelector(sel);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -182,24 +203,24 @@ md.core.ruler.push('source_lines', state => {
 const External = Annotation.define();
 
 const highlight = HighlightStyle.define([
-  { tag: t.heading1, fontSize: '1.6em', fontWeight: '700', color: 'var(--text-strong)', letterSpacing: '-.02em' },
-  { tag: t.heading2, fontSize: '1.35em', fontWeight: '700', color: 'var(--text-strong)', letterSpacing: '-.011em' },
-  { tag: t.heading3, fontSize: '1.15em', fontWeight: '700', color: 'var(--text-strong)' },
-  { tag: [t.heading4, t.heading5, t.heading6], fontWeight: '700', color: 'var(--text-strong)' },
-  { tag: t.strong, fontWeight: '700' },
-  { tag: t.emphasis, fontStyle: 'italic' },
-  { tag: t.strikethrough, textDecoration: 'line-through', opacity: '.7' },
-  { tag: t.link, color: 'var(--accent)' },
-  { tag: t.url, color: 'var(--muted)', textDecoration: 'underline' },
-  { tag: t.monospace, fontFamily: 'var(--mono)', fontSize: '.9em', color: 'var(--code)' },
-  { tag: t.quote, color: 'var(--muted)', fontStyle: 'italic' },
-  { tag: [t.processingInstruction, t.meta, t.contentSeparator], color: 'var(--faint)' },
-  { tag: t.keyword, color: 'var(--syn-keyword)' },
-  { tag: [t.string, t.special(t.string)], color: 'var(--syn-string)' },
-  { tag: t.comment, color: 'var(--faint)', fontStyle: 'italic' },
-  { tag: [t.number, t.bool, t.null], color: 'var(--syn-number)' },
-  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: 'var(--syn-func)' },
-  { tag: [t.typeName, t.className], color: 'var(--syn-type)' },
+  { tag: tags.heading1, fontSize: '1.6em', fontWeight: '700', color: 'var(--text-strong)', letterSpacing: '-.02em' },
+  { tag: tags.heading2, fontSize: '1.35em', fontWeight: '700', color: 'var(--text-strong)', letterSpacing: '-.011em' },
+  { tag: tags.heading3, fontSize: '1.15em', fontWeight: '700', color: 'var(--text-strong)' },
+  { tag: [tags.heading4, tags.heading5, tags.heading6], fontWeight: '700', color: 'var(--text-strong)' },
+  { tag: tags.strong, fontWeight: '700' },
+  { tag: tags.emphasis, fontStyle: 'italic' },
+  { tag: tags.strikethrough, textDecoration: 'line-through', opacity: '.7' },
+  { tag: tags.link, color: 'var(--accent)' },
+  { tag: tags.url, color: 'var(--muted)', textDecoration: 'underline' },
+  { tag: tags.monospace, fontFamily: 'var(--mono)', fontSize: '.9em', color: 'var(--code)' },
+  { tag: tags.quote, color: 'var(--muted)', fontStyle: 'italic' },
+  { tag: [tags.processingInstruction, tags.meta, tags.contentSeparator], color: 'var(--faint)' },
+  { tag: tags.keyword, color: 'var(--syn-keyword)' },
+  { tag: [tags.string, tags.special(tags.string)], color: 'var(--syn-string)' },
+  { tag: tags.comment, color: 'var(--faint)', fontStyle: 'italic' },
+  { tag: [tags.number, tags.bool, tags.null], color: 'var(--syn-number)' },
+  { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], color: 'var(--syn-func)' },
+  { tag: [tags.typeName, tags.className], color: 'var(--syn-type)' },
 ]);
 
 const theme = EditorView.theme({
@@ -380,7 +401,7 @@ const extensions = [
   reminderMarks,
   EditorView.lineWrapping,
   theme,
-  placeholder('Comece a escrever…'),
+  placeholder(t('Comece a escrever…')),
   EditorView.contentAttributes.of({ spellcheck: 'true', autocorrect: 'on', autocapitalize: 'on' }),
   keymap.of([
     { key: 'Mod-b', run: wrapWith('**') },
@@ -440,7 +461,7 @@ async function insertImage(file, at) {
     view.dispatch({ changes: { from, to, insert: text }, selection: { anchor: from + text.length }, userEvent: 'input.paste' });
     view.focus();
   } catch (err) {
-    toast('Não consegui salvar a imagem: ' + errMsg(err));
+    toast(t('Não consegui salvar a imagem: {error}', { error: errMsg(err) }));
   }
 }
 
@@ -464,7 +485,7 @@ async function save() {
     setStatus(S.dirty ? 'dirty' : 'saved');
   } catch (err) {
     setStatus('error');
-    toast('Erro ao salvar: ' + errMsg(err));
+    toast(t('Erro ao salvar: {error}', { error: errMsg(err) }));
   }
 }
 window.addEventListener('beforeunload', () => {
@@ -475,7 +496,7 @@ window.addEventListener('blur', () => save());
 function setStatus(kind) {
   const el = $('#status');
   el.className = kind;
-  el.textContent = { saved: 'Salvo', dirty: 'Editando', saving: 'Salvando…', error: 'Não salvou' }[kind] || '';
+  el.textContent = { saved: t('Salvo'), dirty: t('Editando'), saving: t('Salvando…'), error: t('Não salvou') }[kind] || '';
 }
 
 let wordsTimer = null;
@@ -488,7 +509,7 @@ function updateWords() {
   const text = view.state.doc.toString();
   const words = (text.match(/[^\s#*_>`~\-|[\]()]+/g) || []).length;
   const mins = Math.max(1, Math.round(words / 220));
-  $('#words').textContent = `${words.toLocaleString('pt-BR')} palavras · ${text.length.toLocaleString('pt-BR')} caracteres · ${mins} min de leitura`;
+  $('#words').textContent = t('{words} palavras · {chars} caracteres · {mins} min de leitura', { words: words.toLocaleString(locale()), chars: text.length.toLocaleString(locale()), mins });
 }
 
 // ---------------------------------------------------------------- abrir / fechar
@@ -511,7 +532,7 @@ async function openFile(p, opts = {}) {
   await save();
   let content;
   try { content = await api.read(p); } catch (err) {
-    toast('Não consegui abrir: ' + errMsg(err));
+    toast(t('Não consegui abrir: {error}', { error: errMsg(err) }));
     return;
   }
   rememberView();
@@ -584,10 +605,10 @@ function gotoLine(line0, query) {
 
 function updateTitle() {
   if (S.view === 'calendar' || S.view === 'today') {
-    const t = S.view === 'today' ? 'Hoje' : 'Calendário';
+    const label = S.view === 'today' ? t('Hoje') : t('Calendário');
     $('#crumb').textContent = S.area ? S.area.name + ' / ' : '';
-    $('#title').textContent = t;
-    document.title = `${t} — Morrow`;
+    $('#title').textContent = label;
+    document.title = `${label} — Morrow`;
     return;
   }
   if (!S.file) {
@@ -628,7 +649,7 @@ function renderPreview() {
     const known = wikiImages.get(name.toLowerCase() + '|' + baseDir);
     if (known) { setImage(img, known); continue; }
     api.findFile(name, baseDir).then(p => {
-      if (!p) { img.alt = `Imagem não encontrada: ${name}`; return; }
+      if (!p) { img.alt = t('Imagem não encontrada: {name}', { name }); return; }
       wikiImages.set(name.toLowerCase() + '|' + baseDir, toFileUrl(p));
       setImage(img, toFileUrl(p));
     });
@@ -727,7 +748,7 @@ async function openWikiLink(target) {
     const p = await api.createFile(S.root, name, `# ${basename(name)}\n\n`);
     await refreshTree();
     await openFile(p, { cursorEnd: true });
-    toast('Nota criada: ' + basename(name));
+    toast(t('Nota criada: {name}', { name: basename(name) }));
   } catch (err) { toast(errMsg(err)); }
 }
 
@@ -816,11 +837,11 @@ function renderTree() {
   el.innerHTML = '';
   if (!S.root) return;
   const total = flatFiles().filter(f => inArea(f)).length;
-  $('#note-count').textContent = total === 1 ? '1 nota' : `${total} notas`;
+  $('#note-count').textContent = tn(total, '{n} nota', '{n} notas');
   // com uma área escolhida, a árvore começa dentro da pasta dela
   const nodes = S.area ? ((findNode(S.tree, areaPath(S.area)) || {}).children || []) : S.tree;
   if (!nodes.length) {
-    el.innerHTML = `<div class="tree-empty">${S.area ? `Nada em ${esc(S.area.name)} ainda.` : 'Pasta vazia.'}<br>Crie a primeira nota com Ctrl+N.</div>`;
+    el.innerHTML = `<div class="tree-empty">${S.area ? t('Nada em {area} ainda.', { area: esc(S.area.name) }) : t('Pasta vazia.')}<br>${t('Crie a primeira nota com Ctrl+N.')}</div>`;
     return;
   }
   const frag = document.createDocumentFragment();
@@ -886,10 +907,10 @@ tree.addEventListener('contextmenu', async e => {
   const row = e.target.closest('.row');
   if (!row) {
     const a = await api.contextMenu([
-      { id: 'note', label: 'Nova nota' },
-      { id: 'folder', label: 'Nova pasta' },
+      { id: 'note', label: t('Nova nota') },
+      { id: 'folder', label: t('Nova pasta') },
       '-',
-      { id: 'reveal', label: 'Abrir pasta no Explorer' },
+      { id: 'reveal', label: t('Abrir pasta no Explorer') },
     ]);
     if (a === 'note') newNote(S.root);
     if (a === 'folder') newFolder(S.root);
@@ -900,23 +921,23 @@ tree.addEventListener('contextmenu', async e => {
   const isDir = row.dataset.type === 'dir';
   const items = isDir
     ? [
-      { id: 'note', label: 'Nova nota aqui' },
-      { id: 'folder', label: 'Nova pasta aqui' },
+      { id: 'note', label: t('Nova nota aqui') },
+      { id: 'folder', label: t('Nova pasta aqui') },
       ...(samePath(dirname(p), S.root) && !S.areas.some(a => samePath(areaPath(a), p))
-        ? ['-', { id: 'make-area', label: 'Transformar em área (empresa)…' }] : []),
+        ? ['-', { id: 'make-area', label: t('Transformar em área (empresa)…') }] : []),
       '-',
-      { id: 'rename', label: 'Renomear' },
-      { id: 'trash', label: 'Mover para a Lixeira' },
+      { id: 'rename', label: t('Renomear') },
+      { id: 'trash', label: t('Mover para a Lixeira') },
       '-',
-      { id: 'reveal', label: 'Mostrar no Explorer' },
+      { id: 'reveal', label: t('Mostrar no Explorer') },
     ]
     : [
-      { id: 'rename', label: 'Renomear' },
-      { id: 'dup', label: 'Duplicar' },
-      { id: 'trash', label: 'Mover para a Lixeira' },
+      { id: 'rename', label: t('Renomear') },
+      { id: 'dup', label: t('Duplicar') },
+      { id: 'trash', label: t('Mover para a Lixeira') },
       '-',
-      { id: 'copylink', label: 'Copiar link [[ ]]' },
-      { id: 'reveal', label: 'Mostrar no Explorer' },
+      { id: 'copylink', label: t('Copiar link [[ ]]') },
+      { id: 'reveal', label: t('Mostrar no Explorer') },
     ];
   const a = await api.contextMenu(items);
   if (a === 'note') newNote(p);
@@ -925,7 +946,7 @@ tree.addEventListener('contextmenu', async e => {
   if (a === 'rename') renamePath(p, isDir);
   if (a === 'trash') trashPath(p, isDir);
   if (a === 'reveal') api.reveal(p);
-  if (a === 'copylink') { navigator.clipboard.writeText(`[[${stripExt(basename(p))}]]`); toast('Link copiado'); }
+  if (a === 'copylink') { navigator.clipboard.writeText(`[[${stripExt(basename(p))}]]`); toast(t('Link copiado')); }
   if (a === 'dup') {
     try {
       await save();
@@ -1011,9 +1032,9 @@ function targetDir() {
 async function newNote(dir) {
   dir = dir || targetDir();
   if (!dir) return;
-  const name = await askText('Nova nota', 'Nome da nota', '');
+  const name = await askText(t('Nova nota'), t('Nome da nota'), '');
   if (name == null) return;
-  const title = name.trim() || 'Sem título';
+  const title = name.trim() || t('Sem título');
   try {
     await save();
     const p = await api.createFile(dir, title, `# ${stripExt(title)}\n\n`);
@@ -1026,7 +1047,7 @@ async function newNote(dir) {
 async function newFolder(dir) {
   dir = dir || S.root;
   if (!dir) return;
-  const name = await askText('Nova pasta', 'Nome da pasta', '');
+  const name = await askText(t('Nova pasta'), t('Nome da pasta'), '');
   if (!name || !name.trim()) return;
   try {
     const p = await api.createDir(dir, name.trim());
@@ -1039,7 +1060,7 @@ async function newFolder(dir) {
 
 async function renamePath(p, isDir) {
   const current = isDir ? basename(p) : stripExt(basename(p));
-  const name = await askText('Renomear', isDir ? 'Nome da pasta' : 'Nome da nota', current);
+  const name = await askText(t('Renomear'), isDir ? t('Nome da pasta') : t('Nome da nota'), current);
   if (!name || !name.trim() || name.trim() === current) return;
   try {
     await save();
@@ -1050,8 +1071,8 @@ async function renamePath(p, isDir) {
 }
 
 async function trashPath(p, isDir) {
-  const what = isDir ? `a pasta “${basename(p)}” e tudo dentro dela` : `“${stripExt(basename(p))}”`;
-  const ok = await api.confirm(`Mover ${what} para a Lixeira?`, 'Dá para recuperar pela Lixeira do Windows.', 'Mover para a Lixeira');
+  const question = isDir ? t('Mover a pasta “{name}” e tudo dentro dela para a Lixeira?', { name: basename(p) }) : t('Mover “{name}” para a Lixeira?', { name: stripExt(basename(p)) });
+  const ok = await api.confirm(question, t('Dá para recuperar pela Lixeira do Windows.'), t('Mover para a Lixeira'));
   if (!ok) return;
   try {
     if (S.file && (samePath(S.file, p) || isInside(S.file, p))) { await save(); closeFile(); }
@@ -1091,7 +1112,7 @@ $('#welcome-default').onclick = () => switchRoot(api.defaultRoot);
 $('#welcome-pick').onclick = () => switchRoot(api.pickRoot);
 $('#root-name').onclick = async () => {
   const recents = (S.config.recentRoots || []).filter(r => !samePath(r, S.root));
-  const items = [{ id: 'pick', label: 'Abrir outra pasta…' }, { id: 'reveal', label: 'Mostrar esta pasta no Explorer' }];
+  const items = [{ id: 'pick', label: t('Abrir outra pasta…') }, { id: 'reveal', label: t('Mostrar esta pasta no Explorer') }];
   if (recents.length) {
     items.push('-');
     recents.forEach((r, i) => items.push({ id: 'r' + i, label: r }));
@@ -1125,7 +1146,7 @@ async function checkExternal() {
   let disk;
   try { disk = await api.read(file); } catch {
     if (file === S.file && !S.dirty) {
-      toast('Essa nota foi movida ou apagada fora do app.');
+      toast(t('Essa nota foi movida ou apagada fora do app.'));
       closeFile();
     }
     return;
@@ -1181,7 +1202,7 @@ function palette({ placeholder: ph, items, hint }) {
   const draw = () => {
     list.innerHTML = '';
     if (!current.length) {
-      list.innerHTML = `<div class="none">${input.value.trim() ? 'Nada encontrado' : 'Digite para buscar'}</div>`;
+      list.innerHTML = `<div class="none">${input.value.trim() ? t('Nada encontrado') : t('Digite para buscar')}</div>`;
       return;
     }
     current.forEach((it, i) => {
@@ -1229,7 +1250,7 @@ function palette({ placeholder: ph, items, hint }) {
     const pending = items(input.value);
     let loading = null;
     if (pending instanceof Promise && input.value.trim()) {
-      loading = setTimeout(() => { if (my === token) list.innerHTML = '<div class="none">Buscando…</div>'; }, 120);
+      loading = setTimeout(() => { if (my === token) list.innerHTML = `<div class="none">${t('Buscando…')}</div>`; }, 120);
     }
     const res = await pending;
     clearTimeout(loading);
@@ -1278,8 +1299,8 @@ function fuzzy(q, s) {
 function quickOpen() {
   if (!S.root) return;
   palette({
-    placeholder: 'Nome da nota…',
-    hint: '<span>↑↓ escolher</span><span>Enter abrir</span><span>Esc fechar</span>',
+    placeholder: t('Nome da nota…'),
+    hint: `<span>${t('↑↓ escolher')}</span><span>${t('Enter abrir')}</span><span>${t('Esc fechar')}</span>`,
     items: q => {
       const query = q.trim();
       const files = flatFiles().filter(f => inArea(f));
@@ -1311,7 +1332,7 @@ function quickOpen() {
       });
       if (query && !files.some(f => stripExt(basename(f)).toLowerCase() === query.toLowerCase())) {
         out.push({
-          label: `+ Criar nota “${esc(query)}”`,
+          label: t('+ Criar nota “{name}”', { name: esc(query) }),
           cls: 'create',
           action: async () => {
             try {
@@ -1332,8 +1353,8 @@ let searchTimer = null;
 function searchAll() {
   if (!S.root) return;
   palette({
-    placeholder: 'Buscar texto em todas as notas…',
-    hint: '<span>↑↓ escolher</span><span>Enter abrir na linha</span><span>Esc fechar</span>',
+    placeholder: t('Buscar texto em todas as notas…'),
+    hint: `<span>${t('↑↓ escolher')}</span><span>${t('Enter abrir na linha')}</span><span>${t('Esc fechar')}</span>`,
     items: q => new Promise(resolve => {
       clearTimeout(searchTimer);
       const query = q.trim();
@@ -1345,14 +1366,14 @@ function searchAll() {
         for (const r of results) {
           const name = stripExt(r.rel).replace(/\\/g, ' / ');
           if (!r.hits.length) {
-            out.push({ label: highlightMatch(name, query), detail: 'nome da nota', action: () => openFile(r.path) });
+            out.push({ label: highlightMatch(name, query), detail: t('nome da nota'), action: () => openFile(r.path) });
             continue;
           }
           out.push({ group: name });
           for (const h of r.hits) {
             out.push({
               label: highlightMatch(h.text || ' ', query),
-              detail: `linha ${h.line + 1}`,
+              detail: t('linha {n}', { n: h.line + 1 }),
               action: () => openFile(r.path, { line: h.line, query }),
             });
           }
@@ -1367,7 +1388,7 @@ function askText(title, label, value) {
   return new Promise(resolve => {
     const box = document.createElement('div');
     box.className = 'dialog';
-    box.innerHTML = `<h2></h2><input spellcheck="false"><div class="actions"><button class="btn" data-a="no">Cancelar</button><button class="btn primary" data-a="ok">OK</button></div>`;
+    box.innerHTML = `<h2></h2><input spellcheck="false"><div class="actions"><button class="btn" data-a="no">${t('Cancelar')}</button><button class="btn primary" data-a="ok">OK</button></div>`;
     box.querySelector('h2').textContent = title;
     const input = box.querySelector('input');
     input.placeholder = label;
@@ -1388,6 +1409,7 @@ function askText(title, label, value) {
 
 // ---------------------------------------------------------------- lembretes e calendário
 const DAY = 24 * 3600 * 1000;
+// file name of the quick-reminders note: a data path, the same in every language
 const REMINDERS_FILE = 'Lembretes.md';
 const RECUR_ORDER = ['daily', 'weekdays', 'weekly', 'monthly', 'yearly'];
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -1404,14 +1426,14 @@ function whenText(at, time) {
   const today = dayStart(new Date()).getTime();
   const day = dayStart(d).getTime();
   const diff = Math.round((day - today) / DAY);
-  const t = time || null;
+  const hhmm = time || null;
   let label;
-  if (diff === 0) label = 'hoje';
-  else if (diff === 1) label = 'amanhã';
-  else if (diff === -1) label = 'ontem';
-  else if (diff > 1 && diff < 7) label = d.toLocaleDateString('pt-BR', { weekday: 'long' });
-  else label = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
-  return t ? `${label}, ${t}` : label;
+  if (diff === 0) label = t('hoje');
+  else if (diff === 1) label = t('amanhã');
+  else if (diff === -1) label = t('ontem');
+  else if (diff > 1 && diff < 7) label = d.toLocaleDateString(locale(), { weekday: 'long' });
+  else label = d.toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+  return hhmm ? `${label}, ${hhmm}` : label;
 }
 
 async function loadReminders() {
@@ -1476,16 +1498,16 @@ function reminderRow(o, i) {
   const meta = [
     esc(whenText(o.at, o.time || (o.virtual ? null : '09:00'))),
     o.recur ? `${icoRepeat} ${esc(core.recurLabel(o.recur))}` : '',
-    o.snoozed ? esc('adiado até ' + core.hm(new Date(o.snoozed))) : '',
+    o.snoozed ? esc(t('adiado até {time}', { time: core.hm(new Date(o.snoozed)) })) : '',
   ].filter(Boolean).join(' · ');
   return `<div class="rem${o.done ? ' done' : ''}${late ? ' late' : ''}" data-idx="${i}">
-    ${o.virtual ? `<span class="rep" title="Próxima repetição" aria-label="Próxima repetição">${icoRepeat}</span>` : `<input type="checkbox" title="${o.done ? 'Reabrir' : 'Concluir'}" aria-label="${o.done ? 'Reabrir' : 'Concluir'}: ${esc(o.title)}"${o.done ? ' checked' : ''}>`}
+    ${o.virtual ? `<span class="rep" title="${t('Próxima repetição')}" aria-label="${t('Próxima repetição')}">${icoRepeat}</span>` : `<input type="checkbox" title="${o.done ? t('Reabrir') : t('Concluir')}" aria-label="${o.done ? t('Reabrir') : t('Concluir')}: ${esc(o.title)}"${o.done ? ' checked' : ''}>`}
     <div class="rem-body">
       <div class="rem-title">${esc(o.title)}</div>
-      <div class="rem-meta">${meta} · <a data-act="open" title="Abrir a nota">${esc(noteName(o.file))}</a></div>
+      <div class="rem-meta">${meta} · <a data-act="open" title="${t('Abrir a nota')}">${esc(noteName(o.file))}</a></div>
     </div>
-    <button class="icon-btn" data-act="edit" title="Editar">${icoEdit}</button>
-    <button class="icon-btn" data-act="del" title="Apagar">${icoTrash}</button>
+    <button class="icon-btn" data-act="edit" title="${t('Editar')}">${icoEdit}</button>
+    <button class="icon-btn" data-act="del" title="${t('Apagar')}">${icoTrash}</button>
   </div>`;
 }
 
@@ -1530,36 +1552,36 @@ function renderCalendar() {
     ? S.reminders.filter(r => !r.done && !r.recur && r.at < dayStart(new Date()).getTime() && inArea(r.file)).map(r => ({ ...r, virtual: false }))
     : [];
   S.rows = [...overdue, ...dayList];
-  const title = cap(sel.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }));
-  const monthTitle = cap(m.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }));
+  const title = cap(sel.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }));
+  const monthTitle = cap(m.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }));
 
   el.innerHTML = `
     <div class="cal-main">
       <header class="cal-head">
-        <button class="icon-btn" data-nav="-1" title="Mês anterior">${svg('<path d="m15 6-6 6 6 6"/>')}</button>
+        <button class="icon-btn" data-nav="-1" title="${t('Mês anterior')}">${svg('<path d="m15 6-6 6 6 6"/>')}</button>
         <h2>${monthTitle}</h2>
-        <button class="icon-btn" data-nav="1" title="Próximo mês">${svg('<path d="m9 6 6 6-6 6"/>')}</button>
-        <button class="btn small" data-act="today">Hoje</button>
+        <button class="icon-btn" data-nav="1" title="${t('Próximo mês')}">${svg('<path d="m9 6 6 6-6 6"/>')}</button>
+        <button class="btn small" data-act="today">${t('Hoje')}</button>
         <span class="grow"></span>
-        <button class="icon-btn" data-act="settings" title="Opções dos lembretes">${svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>')}</button>
-        <button class="btn primary small" data-act="new">+ Lembrete <kbd>Ctrl Shift L</kbd></button>
+        <button class="icon-btn" data-act="settings" title="${t('Opções dos lembretes')}">${svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>')}</button>
+        <button class="btn primary small" data-act="new">${t('+ Lembrete')} <kbd>Ctrl Shift L</kbd></button>
       </header>
       <div class="cal-grid">
-        ${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(w => `<div class="wd">${w}</div>`).join('')}
+        ${[t('Dom'), t('Seg'), t('Ter'), t('Qua'), t('Qui'), t('Sex'), t('Sáb')].map(w => `<div class="wd">${w}</div>`).join('')}
         ${cells}
       </div>
     </div>
     <aside class="cal-day">
       <h3>${esc(title)}</h3>
       <div class="day-actions">
-        <button class="btn small" data-act="new-day">+ Lembrete neste dia</button>
-        <button class="btn small" data-act="daily-note">Nota do dia</button>
+        <button class="btn small" data-act="new-day">${t('+ Lembrete neste dia')}</button>
+        <button class="btn small" data-act="daily-note">${t('Nota do dia')}</button>
       </div>
-      ${overdue.length ? `<div class="sec late">Atrasados</div>${overdue.map((o, i) => reminderRow(o, i)).join('')}` : ''}
-      ${overdue.length && dayList.length ? '<div class="sec">Hoje</div>' : ''}
-      ${dayList.map((o, i) => reminderRow(o, i + overdue.length)).join('') || '<p class="none">Nada marcado para este dia.<br>Clique duas vezes num dia para criar um lembrete.</p>'}
-      ${(issBy.get(S.cal.selected) || []).length ? `<div class="sec">Prazos de issues</div>${issBy.get(S.cal.selected).map(issueRow).join('')}` : ''}
-      <p class="tip">Dica: qualquer tarefa com data numa nota vira lembrete, assim: <code>- [ ] Pagar a luz (@${esc(S.cal.selected)} 10:00)</code></p>
+      ${overdue.length ? `<div class="sec late">${t('Atrasados')}</div>${overdue.map((o, i) => reminderRow(o, i)).join('')}` : ''}
+      ${overdue.length && dayList.length ? `<div class="sec">${t('Hoje')}</div>` : ''}
+      ${dayList.map((o, i) => reminderRow(o, i + overdue.length)).join('') || `<p class="none">${t('Nada marcado para este dia.')}<br>${t('Clique duas vezes num dia para criar um lembrete.')}</p>`}
+      ${(issBy.get(S.cal.selected) || []).length ? `<div class="sec">${t('Prazos de issues')}</div>${issBy.get(S.cal.selected).map(issueRow).join('')}` : ''}
+      <p class="tip">${t('Dica: qualquer tarefa com data numa nota vira lembrete, assim:')} <code>- [ ] ${t('Pagar a luz')} (@${esc(S.cal.selected)} 10:00)</code></p>
     </aside>`;
 }
 
@@ -1622,8 +1644,8 @@ async function rowAction(e) {
   return true;
 }
 
-async function toggleTaskDone(t) {
-  if (await editLine(t.file, t.line, t.raw, t.raw.replace('[ ]', '[x]'))) toast('Tarefa concluída');
+async function toggleTaskDone(task) {
+  if (await editLine(task.file, task.line, task.raw, task.raw.replace('[ ]', '[x]'))) toast(t('Tarefa concluída'));
   loadReminders();
 }
 
@@ -1663,15 +1685,15 @@ async function toggleReminderDone(it) {
   const raw = it.raw.replace(/\[( |x|X)\]/, it.done ? '[ ]' : '[x]');
   if (await editLine(it.file, it.line, it.raw, raw)) {
     if (!it.done) api.dismiss(it.key);
-    toast(it.done ? 'Lembrete reaberto' : 'Lembrete concluído');
+    toast(it.done ? t('Lembrete reaberto') : t('Lembrete concluído'));
   }
   loadReminders();
 }
 
 async function deleteReminder(it) {
-  const ok = await api.confirm(`Apagar o lembrete “${it.title}”?`, `A linha sai da nota ${noteName(it.file)}.`, 'Apagar');
+  const ok = await api.confirm(t('Apagar o lembrete “{title}”?', { title: it.title }), t('A linha sai da nota {note}.', { note: noteName(it.file) }), t('Apagar'));
   if (!ok) return;
-  if (await editLine(it.file, it.line, it.raw, null)) toast('Lembrete apagado');
+  if (await editLine(it.file, it.line, it.raw, null)) toast(t('Lembrete apagado'));
   loadReminders();
 }
 
@@ -1684,9 +1706,9 @@ function daySummary(day) {
     ? S.reminders.filter(r => !r.done && !r.recur && r.at < t0 && inArea(r.file))
     : [];
   let out = '';
-  if (today.length) out += `## Para hoje\n\n${today.map(fmt).join('\n')}\n\n`;
-  if (late.length) out += `## Atrasado\n\n${late.map(fmt).join('\n')}\n\n`;
-  return out + '## Anotações\n\n';
+  if (today.length) out += `## ${t('Para hoje')}\n\n${today.map(fmt).join('\n')}\n\n`;
+  if (late.length) out += `## ${t('Atrasado')}\n\n${late.map(fmt).join('\n')}\n\n`;
+  return out + `## ${t('Anotações')}\n\n`;
 }
 
 async function openDailyNote(day, withSummary = false) {
@@ -1698,8 +1720,8 @@ async function openDailyNote(day, withSummary = false) {
     const node = findNode(S.tree, base);
     const siblings = node ? node.children : S.tree;
     let dir = (siblings.find(n => n.type === 'dir' && n.name.toLowerCase() === 'diário') || {}).path;
-    if (!dir) dir = await api.createDir(base, 'Diário');
-    const long = cap(parseYmd(day).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+    if (!dir) dir = await api.createDir(base, 'Diário'); // folder name is a data path: same in every language
+    const long = cap(parseYmd(day).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
     const p = await api.createFile(dir, day, `# ${long}\n\n${withSummary ? daySummary(day) : ''}`);
     await refreshTree();
     await openFile(p, { cursorEnd: true });
@@ -1710,16 +1732,16 @@ async function openDailyNote(day, withSummary = false) {
 async function reminderSettings() {
   const s = await api.getSettings();
   const a = await api.contextMenu([
-    { id: 'login', label: `${s.openAtLogin ? '✓ ' : '    '}Abrir junto com o Windows (para não perder avisos)`, enabled: s.packaged },
-    { id: 'tray', label: `${s.closeToTray ? '✓ ' : '    '}Fechar a janela deixa o app no ícone perto do relógio` },
-    { id: 'brief', label: `${s.brief ? '✓ ' : '    '}Resumo do dia às ${s.briefTime} (notificação de bom dia)` },
+    { id: 'login', label: `${s.openAtLogin ? '✓ ' : '    '}${t('Abrir junto com o Windows (para não perder avisos)')}`, enabled: s.packaged },
+    { id: 'tray', label: `${s.closeToTray ? '✓ ' : '    '}${t('Fechar a janela deixa o app no ícone perto do relógio')}` },
+    { id: 'brief', label: `${s.brief ? '✓ ' : '    '}${t('Resumo do dia às {time} (notificação de bom dia)', { time: s.briefTime })}` },
     '-',
-    { id: 'x', label: `Atalho de qualquer programa: ${s.quickKey}`, enabled: false },
+    { id: 'x', label: t('Atalho de qualquer programa: {key}', { key: s.quickKey }), enabled: false },
   ]);
   if (a === 'login') await api.setSetting('openAtLogin', !s.openAtLogin);
   if (a === 'tray') await api.setSetting('closeToTray', !s.closeToTray);
   if (a === 'brief') await api.setSetting('brief', !s.brief);
-  if (a === 'login' || a === 'tray' || a === 'brief') toast('Pronto');
+  if (a === 'login' || a === 'tray' || a === 'brief') toast(t('Pronto'));
 }
 
 // ---- caixa de novo lembrete
@@ -1731,15 +1753,15 @@ function roundUp(date, minutes) {
   return d;
 }
 const QUICK = [
-  { label: 'Em 15 min', at: () => roundUp(Date.now() + 15 * 60000, 1) },
-  { label: 'Em 1 hora', at: () => roundUp(Date.now() + 60 * 60000, 5) },
-  { label: 'Hoje 18:00', at: () => { const d = new Date(); d.setHours(18, 0, 0, 0); if (d < new Date()) d.setDate(d.getDate() + 1); return d; } },
-  { label: 'Amanhã 09:00', at: () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d; } },
-  { label: 'Segunda 09:00', at: () => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); d.setHours(9, 0, 0, 0); return d; } },
+  { label: t('Em 15 min'), at: () => roundUp(Date.now() + 15 * 60000, 1) },
+  { label: t('Em 1 hora'), at: () => roundUp(Date.now() + 60 * 60000, 5) },
+  { label: t('Hoje 18:00'), at: () => { const d = new Date(); d.setHours(18, 0, 0, 0); if (d < new Date()) d.setDate(d.getDate() + 1); return d; } },
+  { label: t('Amanhã 09:00'), at: () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d; } },
+  { label: t('Segunda 09:00'), at: () => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); d.setHours(9, 0, 0, 0); return d; } },
 ];
 
 function reminderDialog({ edit = null, date = null, text = '', fromTask = null } = {}) {
-  if (!S.root) { showWelcome(true); toast('Escolha uma pasta de notas primeiro.'); return; }
+  if (!S.root) { showWelcome(true); toast(t('Escolha uma pasta de notas primeiro.')); return; }
   // "fromTask": uma tarefa sem data que ganha data na mesma linha
   const target = edit || fromTask;
   let when;
@@ -1750,19 +1772,19 @@ function reminderDialog({ edit = null, date = null, text = '', fromTask = null }
   const box = document.createElement('div');
   box.className = 'dialog rem-dialog';
   const areaSel = S.areas.length && !target
-    ? `<label>Área<select class="rem-area"><option value="">Geral</option>${S.areas.map((a, i) => `<option value="${i}">${esc(a.name)}</option>`).join('')}</select></label>`
+    ? `<label>${t('Área')}<select class="rem-area"><option value="">${t('Geral')}</option>${S.areas.map((a, i) => `<option value="${i}">${esc(a.name)}</option>`).join('')}</select></label>`
     : '';
-  box.innerHTML = `<h2>${edit ? 'Editar lembrete' : fromTask ? 'Lembrar desta tarefa' : 'Novo lembrete'}</h2>
-    <input class="rem-text" placeholder="O que lembrar? Ex.: Ligar pro dentista" spellcheck="true">
+  box.innerHTML = `<h2>${edit ? t('Editar lembrete') : fromTask ? t('Lembrar desta tarefa') : t('Novo lembrete')}</h2>
+    <input class="rem-text" placeholder="${t('O que lembrar? Ex.: Ligar pro dentista')}" spellcheck="true">
     <div class="quick">${QUICK.map((q, i) => `<button class="chip-btn" data-q="${i}">${q.label}</button>`).join('')}</div>
     <div class="fields">
-      <label>Dia<input type="date" class="rem-date"></label>
-      <label>Hora<input type="time" class="rem-time"></label>
-      <label>Repetir<select class="rem-recur"><option value="">Não repete</option>${RECUR_ORDER.map(id => `<option value="${id}">${cap(core.recurLabel(id))}</option>`).join('')}</select></label>
+      <label>${t('Dia')}<input type="date" class="rem-date"></label>
+      <label>${t('Hora')}<input type="time" class="rem-time"></label>
+      <label>${t('Repetir')}<select class="rem-recur"><option value="">${t('Não repete')}</option>${RECUR_ORDER.map(id => `<option value="${id}">${cap(core.recurLabel(id))}</option>`).join('')}</select></label>
       ${areaSel}
     </div>
-    <p class="where">${target ? `Na nota <b>${esc(noteName(target.file))}</b>.` : `Fica salvo em <b>${REMINDERS_FILE}</b> da área, como uma tarefa com data.`}</p>
-    <div class="actions"><button class="btn" data-a="no">Cancelar</button><button class="btn primary" data-a="ok">Salvar</button></div>`;
+    <p class="where">${target ? t('Na nota <b>{note}</b>.', { note: esc(noteName(target.file)) }) : t('Fica salvo em <b>{file}</b> da área, como uma tarefa com data.', { file: REMINDERS_FILE })}</p>
+    <div class="actions"><button class="btn" data-a="no">${t('Cancelar')}</button><button class="btn primary" data-a="ok">${t('Salvar')}</button></div>`;
   const $t = box.querySelector('.rem-text');
   const $d = box.querySelector('.rem-date');
   const $h = box.querySelector('.rem-time');
@@ -1793,18 +1815,18 @@ function reminderDialog({ edit = null, date = null, text = '', fromTask = null }
       if (target) {
         const prefix = /^(\s*(?:[-*+]|\d+[.)])\s+)/.exec(target.raw);
         if (prefix) line = prefix[1] + line.slice(2);
-        if (!(await editLine(target.file, target.line, target.raw, line))) { toast('Não achei essa linha. A nota mudou?'); return; }
+        if (!(await editLine(target.file, target.line, target.raw, line))) { toast(t('Não achei essa linha. A nota mudou?')); return; }
       } else {
         const area = $a && $a.value !== '' ? S.areas[+$a.value] : null;
         const file = (area ? areaPath(area) : trimSep(S.root)) + '\\' + REMINDERS_FILE;
         const existed = flatFiles().some(f => samePath(f, file));
-        await appendLine(file, line, '# Lembretes\n\n');
+        await appendLine(file, line, `# ${t('Lembretes')}\n\n`);
         if (!existed) refreshTree();
       }
       close();
       const [y, mo, d] = $d.value.split('-').map(Number);
       const [hh, mi] = ($h.value || '09:00').split(':').map(Number);
-      toast(`Lembrete marcado para ${whenText(new Date(y, mo - 1, d, hh, mi).getTime(), $h.value || '09:00')}`);
+      toast(t('Lembrete marcado para {when}', { when: whenText(new Date(y, mo - 1, d, hh, mi).getTime(), $h.value || '09:00') }));
       S.cal.selected = $d.value;
       loadReminders();
     } catch (err) { toast(errMsg(err)); }
@@ -1826,11 +1848,11 @@ function reminderAlert(it) {
   box.innerHTML = `<div class="alert-icon">${I.bell}</div><h2></h2>
     <p class="alert-meta"></p>
     <div class="actions">
-      <button class="btn" data-a="open">Abrir nota</button>
+      <button class="btn" data-a="open">${t('Abrir nota')}</button>
       <span class="grow"></span>
-      <button class="btn" data-a="s10">Adiar 10 min</button>
-      <button class="btn" data-a="s60">Adiar 1 h</button>
-      <button class="btn primary" data-a="done">${it.recur ? 'Ok' : 'Concluir'}</button>
+      <button class="btn" data-a="s10">${t('Adiar 10 min')}</button>
+      <button class="btn" data-a="s60">${t('Adiar 1 h')}</button>
+      <button class="btn primary" data-a="done">${it.recur ? 'Ok' : t('Concluir')}</button>
     </div>`;
   box.querySelector('h2').textContent = it.title;
   box.querySelector('.alert-meta').innerHTML = `${esc(cap(whenText(it.at, it.time || '09:00')))}${it.recur ? ` · ${icoRepeat} ${esc(core.recurLabel(it.recur))}` : ''} · ${esc(noteName(it.file))}`;
@@ -1838,7 +1860,7 @@ function reminderAlert(it) {
   const snooze = async min => {
     close();
     const until = await api.snooze(it.key, min);
-    toast(`Vou lembrar de novo às ${core.hm(new Date(until))}`);
+    toast(t('Vou lembrar de novo às {time}', { time: core.hm(new Date(until)) }));
     loadReminders();
   };
   box.addEventListener('click', async e => {
@@ -1874,6 +1896,7 @@ api.onCommand((name, payload) => {
   else if (name === 'reminder-alert' && payload) reminderAlert(payload);
   else if (name === 'update') updateDialog();
   else if (name === 'about') aboutDialog();
+  else if (name === 'set-lang') setLanguage(payload);
 });
 
 // ---- Sobre o Morrow (logo, versão instalada e links do projeto)
@@ -1883,10 +1906,10 @@ async function aboutDialog() {
   let ver = '';
   try { ver = (await api.updateStatus()).current || ''; } catch { /* sem versão */ }
   box.innerHTML = `<img class="brand-logo brand-dark" src="assets/brand/logo-dark.png" alt="Morrow"><img class="brand-logo brand-light" src="assets/brand/logo-light.png" alt="Morrow">
-    <p class="about-tag">Organize hoje. Planeje amanhã.</p>
-    <p class="about-ver">Versão <b>${esc(ver || '—')}</b> · Windows · código aberto (MIT)</p>
-    <div class="about-links"><a data-link="https://github.com/lucasfbb/morrow">Projeto no GitHub</a><a data-link="https://github.com/lucasfbb/morrow/blob/main/CHANGELOG.md">Novidades</a><a data-link="https://github.com/lucasfbb/morrow/issues">Relatar um problema</a></div>
-    <div class="actions"><button class="btn primary" data-act="close">Fechar</button></div>`;
+    <p class="about-tag">${t('Organize hoje. Planeje amanhã.')}</p>
+    <p class="about-ver">${t('Versão <b>{version}</b> · Windows · código aberto (MIT)', { version: esc(ver || '—') })}</p>
+    <div class="about-links"><a data-link="https://github.com/lucasfbb/morrow${getLang() === 'en' ? '' : '/blob/main/README.pt-BR.md'}">${t('Projeto no GitHub')}</a><a data-link="https://github.com/lucasfbb/morrow/blob/main/CHANGELOG.md">${t('Novidades')}</a><a data-link="https://github.com/lucasfbb/morrow/issues">${t('Relatar um problema')}</a></div>
+    <div class="actions"><button class="btn primary" data-act="close">${t('Fechar')}</button></div>`;
   const close = overlay(box);
   box.addEventListener('click', e => {
     const a = e.target.closest('[data-link]');
@@ -1983,9 +2006,9 @@ function renderRail() {
     const face = url ? `<span class="emb"><img src="${url}" alt=""></span>` : `<span>${esc(areaInitials(a.name))}</span>`;
     return `<button class="area-btn${url ? ' has-img' : ''}${S.area === a ? ' on' : ''}" data-i="${i}" style="--c:${a.color}" title="${esc(a.name)} (Alt+${i + 1})">${face}${n ? `<i class="cnt">${n > 9 ? '9+' : n}</i>` : ''}</button>`;
   }).join('');
-  rail.innerHTML = `<button class="area-btn all${S.area ? '' : ' on'}" data-i="-1" title="Todas as áreas (Alt+0)">${svg('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>', 18)}</button>
+  rail.innerHTML = `<button class="area-btn all${S.area ? '' : ' on'}" data-i="-1" title="${t('Todas as áreas (Alt+0)')}">${svg('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>', 18)}</button>
     <div class="rail-sep"></div>${items}
-    <button class="area-btn add" data-act="add" title="Nova área (uma por empresa, por exemplo)">${svg('<path d="M12 5v14M5 12h14"/>', 18)}</button>`;
+    <button class="area-btn add" data-act="add" title="${t('Nova área (uma por empresa, por exemplo)')}">${svg('<path d="M12 5v14M5 12h14"/>', 18)}</button>`;
 }
 rail.addEventListener('click', e => {
   const b = e.target.closest('.area-btn');
@@ -2000,17 +2023,17 @@ rail.addEventListener('contextmenu', async e => {
   if (!b || +b.dataset.i < 0) return;
   const a = S.areas[+b.dataset.i];
   const act = await api.contextMenu([
-    { id: 'edit', label: 'Editar nome, cor e imagem…' },
-    ...(a.image ? [{ id: 'noimg', label: 'Tirar a imagem' }] : []),
-    { id: 'reveal', label: 'Mostrar pasta no Explorer' },
+    { id: 'edit', label: t('Editar nome, cor e imagem…') },
+    ...(a.image ? [{ id: 'noimg', label: t('Tirar a imagem') }] : []),
+    { id: 'reveal', label: t('Mostrar pasta no Explorer') },
     '-',
-    { id: 'remove', label: 'Deixar de ser área (as notas ficam)' },
+    { id: 'remove', label: t('Deixar de ser área (as notas ficam)') },
   ]);
   if (act === 'edit') areaDialog({ edit: a });
   if (act === 'noimg') saveAreas(S.areas.map(x => (x === a ? { ...x, image: null } : x)));
   if (act === 'reveal') api.reveal(areaPath(a));
   if (act === 'remove') {
-    const ok = await api.confirm(`Tirar “${a.name}” das áreas?`, 'A pasta e as notas continuam onde estão. Só deixa de aparecer como área separada.', 'Tirar');
+    const ok = await api.confirm(t('Tirar “{name}” das áreas?', { name: a.name }), t('A pasta e as notas continuam onde estão. Só deixa de aparecer como área separada.'), t('Tirar'));
     if (ok) saveAreas(S.areas.filter(x => x !== a));
   }
 });
@@ -2039,20 +2062,20 @@ function areaDialog({ edit = null, folder = null } = {}) {
   let image = edit ? edit.image || null : null;
   const box = document.createElement('div');
   box.className = 'dialog area-dialog';
-  box.innerHTML = `<h2>${edit ? 'Editar área' : 'Nova área'}</h2>
-    <p class="where">${edit ? '' : 'Uma área por empresa (e uma para a vida pessoal). Cada uma é uma pasta, com as notas, tarefas e lembretes dela.'}</p>
-    <input class="area-name" placeholder="Nome. Ex.: Empresa X, Pessoal" spellcheck="false">
+  box.innerHTML = `<h2>${edit ? t('Editar área') : t('Nova área')}</h2>
+    <p class="where">${edit ? '' : t('Uma área por empresa (e uma para a vida pessoal). Cada uma é uma pasta, com as notas, tarefas e lembretes dela.')}</p>
+    <input class="area-name" placeholder="${t('Nome. Ex.: Empresa X, Pessoal')}" spellcheck="false">
     <div class="swatches">${AREA_COLORS.map(c => `<button class="sw" data-c="${c}" style="--c:${c}" title="${c}"></button>`).join('')}</div>
     <div class="emblem-row">
-      <div class="emblem-box" title="Arraste uma imagem para cá"></div>
+      <div class="emblem-box" title="${t('Arraste uma imagem para cá')}"></div>
       <div class="emblem-text">
-        <div><b>Imagem</b> <span class="opt">(opcional)</span></div>
-        <div class="hint">O logo da empresa, por exemplo. Aparece na barra da esquerda no lugar das iniciais.</div>
-        <div class="emblem-actions"><button class="btn small" data-a="img">Escolher imagem…</button><button class="btn small" data-a="noimg">Tirar</button></div>
+        <div><b>${t('Imagem')}</b> <span class="opt">${t('(opcional)')}</span></div>
+        <div class="hint">${t('O logo da empresa, por exemplo. Aparece na barra da esquerda no lugar das iniciais.')}</div>
+        <div class="emblem-actions"><button class="btn small" data-a="img">${t('Escolher imagem…')}</button><button class="btn small" data-a="noimg">${t('Tirar')}</button></div>
       </div>
     </div>
-    ${edit ? '' : `<div class="fields one"><label>Pasta<select class="area-folder"><option value="">Criar uma pasta nova com esse nome</option>${dirs.map(d => `<option value="${esc(d.name)}">Usar a pasta “${esc(d.name)}”</option>`).join('')}</select></label></div>`}
-    <div class="actions"><button class="btn" data-a="no">Cancelar</button><button class="btn primary" data-a="ok">${edit ? 'Salvar' : 'Criar área'}</button></div>`;
+    ${edit ? '' : `<div class="fields one"><label>${t('Pasta')}<select class="area-folder"><option value="">${t('Criar uma pasta nova com esse nome')}</option>${dirs.map(d => `<option value="${esc(d.name)}">${t('Usar a pasta “{name}”', { name: esc(d.name) })}</option>`).join('')}</select></label></div>`}
+    <div class="actions"><button class="btn" data-a="no">${t('Cancelar')}</button><button class="btn primary" data-a="ok">${edit ? t('Salvar') : t('Criar área')}</button></div>`;
   const $n = box.querySelector('.area-name');
   const $f = box.querySelector('.area-folder');
   $n.value = edit ? edit.name : (folder || '');
@@ -2099,7 +2122,7 @@ function areaDialog({ edit = null, folder = null } = {}) {
     } else {
       const f = ($f && $f.value) || name.replace(/[<>:"/\\|?*]/g, '-');
       await saveAreas([...S.areas, { name, folder: f, color, image }], f);
-      toast(`Área “${name}” criada`);
+      toast(t('Área “{name}” criada', { name }));
       if (S.view === 'notes' && !S.file) setView('today');
     }
   };
@@ -2116,22 +2139,22 @@ function areaDialog({ edit = null, folder = null } = {}) {
 // ---------------------------------------------------------------- tela Hoje
 function ago(ms) {
   const m = Math.round((Date.now() - ms) / 60000);
-  if (m < 1) return 'agora';
-  if (m < 60) return `há ${m} min`;
+  if (m < 1) return t('agora');
+  if (m < 60) return t('há {n} min', { n: m });
   const h = Math.round(m / 60);
-  if (h < 24) return `há ${h} h`;
+  if (h < 24) return t('há {n} h', { n: h });
   const d = Math.round(h / 24);
-  return d === 1 ? 'ontem' : `há ${d} dias`;
+  return d === 1 ? t('ontem') : t('há {n} dias', { n: d });
 }
 
-function taskRow(t, i) {
+function taskRow(task, i) {
   return `<div class="rem task" data-idx="${i}">
-    <input type="checkbox" title="Concluir">
+    <input type="checkbox" title="${t('Concluir')}">
     <div class="rem-body">
-      <div class="rem-title">${esc(t.title)}</div>
-      <div class="rem-meta"><a data-act="open" title="Abrir a nota">${esc(noteName(t.file))}</a></div>
+      <div class="rem-title">${esc(task.title)}</div>
+      <div class="rem-meta"><a data-act="open" title="${t('Abrir a nota')}">${esc(noteName(task.file))}</a></div>
     </div>
-    <button class="icon-btn" data-act="remind" title="Dar uma data (vira lembrete)">${svg('<circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2M5 4 2 7M19 4l3 3"/>', 15)}</button>
+    <button class="icon-btn" data-act="remind" title="${t('Dar uma data (vira lembrete)')}">${svg('<circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2M5 4 2 7M19 4l3 3"/>', 15)}</button>
   </div>`;
 }
 
@@ -2166,58 +2189,58 @@ function renderToday() {
     total.late += late.length;
     total.tasks += tasks.length;
     if (!g && !S.area && !late.length && !today.length && !next.length && !tasks.length && !recent.length && !iss.length && !prs.length && !alerts.length) return '';
-    const name = g ? g.name : (S.areas.length ? 'Geral' : 'Tudo');
+    const name = g ? g.name : (S.areas.length ? t('Geral') : t('Tudo'));
     const color = g ? g.color : 'var(--faint)';
     const empty = !late.length && !today.length && !tasks.length && !iss.length && !prs.length && !alerts.length;
     let html = `<section class="day-card" style="--c:${color}">
       <header>${g ? areaMark(g, 'mark card') : '<i class="dot"></i>'}<h3>${esc(name)}</h3>
-        <span class="counts">${[today.length && `${today.length} hoje`, late.length && `${late.length} atrasado${late.length > 1 ? 's' : ''}`, tasks.length && `${tasks.length} tarefa${tasks.length > 1 ? 's' : ''}`, iss.length && `${iss.length} issue${iss.length > 1 ? 's' : ''}`, prs.length && `${prs.length} PR${prs.length > 1 ? 's' : ''}`, alerts.length && `${alerts.length} alerta${alerts.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ') || 'tudo em dia'}</span>
-        <button class="icon-btn" data-ai="daily" data-ai-g="${g ? esc(g.folder) : ''}" title="Daily de ${esc(name)}">${svg(ICO_DAILY, 15)}</button>
-        <button class="icon-btn" data-ai="ask" data-ai-g="${g ? esc(g.folder) : ''}" title="Perguntar sobre ${esc(name)}">${svg(ICO_ASK, 15)}</button>
-        ${g && !S.area ? `<button class="icon-btn" data-area="${S.areas.indexOf(g)}" title="Ver só ${esc(g.name)}">${svg('<path d="m9 6 6 6-6 6"/>', 15)}</button>` : ''}
+        <span class="counts">${[today.length && t('{n} hoje', { n: today.length }), late.length && tn(late.length, '{n} atrasado', '{n} atrasados'), tasks.length && tn(tasks.length, '{n} tarefa', '{n} tarefas'), iss.length && tn(iss.length, '{n} issue', '{n} issues'), prs.length && tn(prs.length, '{n} PR', '{n} PRs'), alerts.length && tn(alerts.length, '{n} alerta', '{n} alertas')].filter(Boolean).join(' · ') || t('tudo em dia')}</span>
+        <button class="icon-btn" data-ai="daily" data-ai-g="${g ? esc(g.folder) : ''}" title="${t('Daily de {name}', { name: esc(name) })}">${svg(ICO_DAILY, 15)}</button>
+        <button class="icon-btn" data-ai="ask" data-ai-g="${g ? esc(g.folder) : ''}" title="${t('Perguntar sobre {name}', { name: esc(name) })}">${svg(ICO_ASK, 15)}</button>
+        ${g && !S.area ? `<button class="icon-btn" data-area="${S.areas.indexOf(g)}" title="${t('Ver só {name}', { name: esc(g.name) })}">${svg('<path d="m9 6 6 6-6 6"/>', 15)}</button>` : ''}
       </header>`;
     if (alerts.length) {
       const shown = alerts.slice(0, 5);
-      html += `<div class="sec late">Produção</div>${shown.map(alertRow).join('')}`;
-      if (alerts.length > shown.length) html += `<p class="more-line"><a data-act="alerts">e mais ${alerts.length - shown.length}</a></p>`;
+      html += `<div class="sec late">${t('Produção')}</div>${shown.map(alertRow).join('')}`;
+      if (alerts.length > shown.length) html += `<p class="more-line"><a data-act="alerts">${t('e mais {n}', { n: alerts.length - shown.length })}</a></p>`;
     }
-    if (late.length) html += `<div class="sec late">Atrasados</div>${late.map(r => reminderRow(r, add(r, 'rem'))).join('')}`;
-    if (today.length) html += `<div class="sec">Hoje</div>${today.map(o => reminderRow(o, add(o, 'rem'))).join('')}`;
+    if (late.length) html += `<div class="sec late">${t('Atrasados')}</div>${late.map(r => reminderRow(r, add(r, 'rem'))).join('')}`;
+    if (today.length) html += `<div class="sec">${t('Hoje')}</div>${today.map(o => reminderRow(o, add(o, 'rem'))).join('')}`;
     if (iss.length) {
       const shown = iss.slice(0, 6);
-      html += `<div class="sec">Issues</div>${shown.map(issueRow).join('')}`;
-      if (iss.length > shown.length) html += `<p class="more-line"><a data-act="issues">e mais ${iss.length - shown.length}</a></p>`;
+      html += `<div class="sec">${t('Issues')}</div>${shown.map(issueRow).join('')}`;
+      if (iss.length > shown.length) html += `<p class="more-line"><a data-act="issues">${t('e mais {n}', { n: iss.length - shown.length })}</a></p>`;
     }
     if (prs.length) {
       const shown = prs.slice(0, 5);
-      html += `<div class="sec">Pull requests</div>${shown.map(prRow).join('')}`;
-      if (prs.length > shown.length) html += `<p class="more-line"><a data-act="issues">e mais ${prs.length - shown.length}</a></p>`;
+      html += `<div class="sec">${t('Pull requests')}</div>${shown.map(prRow).join('')}`;
+      if (prs.length > shown.length) html += `<p class="more-line"><a data-act="issues">${t('e mais {n}', { n: prs.length - shown.length })}</a></p>`;
     }
     if (tasks.length) {
       const shown = tasks.slice(0, 8);
-      html += `<div class="sec">Tarefas abertas</div>${shown.map(t => taskRow(t, add(t, 'task'))).join('')}`;
-      if (tasks.length > shown.length) html += `<p class="more-line">e mais ${tasks.length - shown.length} nas notas</p>`;
+      html += `<div class="sec">${t('Tarefas abertas')}</div>${shown.map(task => taskRow(task, add(task, 'task'))).join('')}`;
+      if (tasks.length > shown.length) html += `<p class="more-line">${t('e mais {n} nas notas', { n: tasks.length - shown.length })}</p>`;
     }
-    if (empty) html += '<p class="none">Nada pendente aqui.</p>';
-    if (next.length) html += `<div class="sec">Próximos dias</div><div class="next">${next.map(o => `<div class="next-item"><span>${esc(whenText(o.at, o.time))}</span>${esc(o.title)}</div>`).join('')}</div>`;
-    if (recent.length) html += `<div class="sec">Mexeu recentemente</div><div class="recent">${recent.map(r => `<a data-open="${esc(r.file)}"><span>${esc(noteName(r.file))}</span><em>${ago(r.mtime)}</em></a>`).join('')}</div>`;
+    if (empty) html += `<p class="none">${t('Nada pendente aqui.')}</p>`;
+    if (next.length) html += `<div class="sec">${t('Próximos dias')}</div><div class="next">${next.map(o => `<div class="next-item"><span>${esc(whenText(o.at, o.time))}</span>${esc(o.title)}</div>`).join('')}</div>`;
+    if (recent.length) html += `<div class="sec">${t('Mexeu recentemente')}</div><div class="recent">${recent.map(r => `<a data-open="${esc(r.file)}"><span>${esc(noteName(r.file))}</span><em>${ago(r.mtime)}</em></a>`).join('')}</div>`;
     return html + '</section>';
   }).join('');
   S.rows = rows;
 
   const hour = now.getHours();
-  const hello = hour < 5 ? 'Boa noite' : hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
-  const dateLong = now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const hello = hour < 5 ? t('Boa noite') : hour < 12 ? t('Bom dia') : hour < 18 ? t('Boa tarde') : t('Boa noite');
+  const dateLong = now.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
   const summary = [
-    total.today ? `${total.today} para hoje` : 'nada marcado para hoje',
-    total.late && `${total.late} atrasado${total.late > 1 ? 's' : ''}`,
-    total.tasks && `${total.tasks} tarefa${total.tasks > 1 ? 's' : ''} aberta${total.tasks > 1 ? 's' : ''}`,
-    total.issues && `${total.issues} issue${total.issues > 1 ? 's' : ''}`,
-    total.prs && `${total.prs} PR${total.prs > 1 ? 's' : ''}`,
-    total.alerts && `${total.alerts} alerta${total.alerts > 1 ? 's' : ''} de produção`,
+    total.today ? t('{n} para hoje', { n: total.today }) : t('nada marcado para hoje'),
+    total.late && tn(total.late, '{n} atrasado', '{n} atrasados'),
+    total.tasks && tn(total.tasks, '{n} tarefa aberta', '{n} tarefas abertas'),
+    total.issues && tn(total.issues, '{n} issue', '{n} issues'),
+    total.prs && tn(total.prs, '{n} PR', '{n} PRs'),
+    total.alerts && tn(total.alerts, '{n} alerta de produção', '{n} alertas de produção'),
   ].filter(Boolean).join(' · ');
   const setup = !S.areas.length
-    ? `<div class="setup-card"><div><b>Trabalha para mais de uma empresa?</b><br>Crie uma área para cada uma (e uma pessoal). Cada área tem as próprias notas, tarefas e lembretes, e você vê tudo separado aqui.</div><button class="btn primary small" data-act="area">Criar a primeira área</button></div>`
+    ? `<div class="setup-card"><div><b>${t('Trabalha para mais de uma empresa?')}</b><br>${t('Crie uma área para cada uma (e uma pessoal). Cada área tem as próprias notas, tarefas e lembretes, e você vê tudo separado aqui.')}</div><button class="btn primary small" data-act="area">${t('Criar a primeira área')}</button></div>`
     : '';
   el.innerHTML = `<div class="today-inner">
     <header class="today-head">
@@ -2226,8 +2249,8 @@ function renderToday() {
         <p>${esc(cap(dateLong))}${S.area ? ` · <b style="color:${S.area.color}">${esc(S.area.name)}</b>` : ''} · ${esc(summary)}</p>
       </div>
       <span class="grow"></span>
-      <button class="btn small" data-act="new-rem">+ Lembrete</button>
-      <button class="btn primary small" data-act="start">Começar o dia</button>
+      <button class="btn small" data-act="new-rem">${t('+ Lembrete')}</button>
+      <button class="btn primary small" data-act="start">${t('Começar o dia')}</button>
     </header>
     ${setup}
     <div class="day-cards${groups.length === 1 ? ' single' : ''}">${cards}</div>
@@ -2289,8 +2312,8 @@ function navConn(el, { busy = false, error = false, logos = [], count = 0, hot =
   if (!el) return;
   el.className = 'cnt conn-state';
   if (busy) { el.innerHTML = '<i class="cs-spin"></i>'; return; }
-  if (error) { el.innerHTML = '<i class="cs-warn" title="Uma conexão precisa de atenção">!</i>'; return; }
-  if (!logos.length) { el.innerHTML = '<i class="cs-add" title="Conectar">+</i>'; return; }
+  if (error) { el.innerHTML = `<i class="cs-warn" title="${t('Uma conexão precisa de atenção')}">!</i>`; return; }
+  if (!logos.length) { el.innerHTML = `<i class="cs-add" title="${t('Conectar')}">+</i>`; return; }
   const uniq = [...new Set(logos)].slice(0, 3);
   el.innerHTML = `<span class="cs-logos">${uniq.map(l => `<img src="${l}" alt="">`).join('')}</span>${count ? `<i class="cs-count${hot ? ' hot' : ''}">${count}</i>` : ''}`;
 }
@@ -2311,7 +2334,7 @@ const MEETING_SOURCES = [
     connect: () => api.granolaConnect(),
     sync: () => api.granolaSync(),
     disconnect: () => api.granolaDisconnect(),
-    planNote: g => (g.plan === 'free' ? 'No plano gratuito do Granola, chegam as reuniões dos últimos 30 dias, sem a transcrição.' : ''),
+    planNote: g => (g.plan === 'free' ? t('No plano gratuito do Granola, chegam as reuniões dos últimos 30 dias, sem a transcrição.') : ''),
   },
 ];
 
@@ -2320,21 +2343,21 @@ function sourceCard(src) {
   const waiting = g.busy && g.step === 'login';
   let line, btns = '', details = '';
   if (waiting) {
-    line = 'Esperando o login no navegador…';
-    details = `<div class="g-wait"><div class="spin"></div><div>Abrimos o ${esc(src.name)} no seu navegador. Entre na sua conta e autorize o Morrow; depois é só voltar para cá.</div></div>`;
+    line = t('Esperando o login no navegador…');
+    details = `<div class="g-wait"><div class="spin"></div><div>${t('Abrimos o {service} no seu navegador. Entre na sua conta e autorize o Morrow; depois é só voltar para cá.', { service: esc(src.name) })}</div></div>`;
   } else if (!g.connected) {
-    line = 'Não conectado';
-    btns = `<button class="btn primary small" data-act="connect">Conectar</button>`;
-    details = `<p class="src-foot">Usa o conector oficial do ${esc(src.name)}. A sua senha fica só no ${esc(src.name)}.</p>`;
+    line = t('Não conectado');
+    btns = `<button class="btn primary small" data-act="connect">${t('Conectar')}</button>`;
+    details = `<p class="src-foot">${t('Usa o conector oficial do {service}. A sua senha fica só no {service}.', { service: esc(src.name) })}</p>`;
   } else {
-    line = `Conectado${g.email ? ` como ${esc(g.email)}` : ''}`;
-    btns = `<button class="btn primary small" data-act="sync"${g.busy ? ' disabled' : ''}>${g.busy ? 'Sincronizando…' : 'Sincronizar agora'}</button>`;
-    const last = g.lastSync ? ago(new Date(g.lastSync).getTime()) : 'ainda não';
+    line = g.email ? t('Conectado como {email}', { email: esc(g.email) }) : t('Conectado');
+    btns = `<button class="btn primary small" data-act="sync"${g.busy ? ' disabled' : ''}>${g.busy ? t('Sincronizando…') : t('Sincronizar agora')}</button>`;
+    const last = g.lastSync ? ago(new Date(g.lastSync).getTime()) : t('ainda não');
     const plan = src.planNote ? src.planNote(g) : '';
-    details = `<div class="g-stats"><span><b>${g.imported || 0}</b> reuniões importadas</span><span>Última sincronização: <b>${g.busy ? 'agora…' : esc(last)}</b></span></div>
+    details = `<div class="g-stats"><span>${t('<b>{n}</b> reuniões importadas', { n: g.imported || 0 })}</span><span>${t('Última sincronização:')} <b>${g.busy ? t('agora…') : esc(last)}</b></span></div>
       ${plan ? `<p class="g-note">${esc(plan)}</p>` : ''}
-      ${g.inbox ? `<div class="g-inbox"><b>${g.inbox} ${g.inbox === 1 ? 'reunião' : 'reuniões'} a classificar.</b> Arraste para a pasta do cliente certo e o Morrow aprende: as próximas daquela empresa já vão direto.<button class="btn small" data-act="inbox">Ver</button></div>` : ''}
-      <button class="linkish" data-act="disconnect">Desconectar o ${esc(src.name)}</button>`;
+      ${g.inbox ? `<div class="g-inbox"><b>${tn(g.inbox, '{n} reunião a classificar.', '{n} reuniões a classificar.')}</b> ${t('Arraste para a pasta do cliente certo e o Morrow aprende: as próximas daquela empresa já vão direto.')}<button class="btn small" data-act="inbox">${t('Ver')}</button></div>` : ''}
+      <button class="linkish" data-act="disconnect">${t('Desconectar o {service}', { service: esc(src.name) })}</button>`;
   }
   const err = g.error && !waiting ? `<p class="g-error">${esc(g.error)}</p>` : '';
   return `<section class="src-card${g.connected ? ' on' : ''}" data-src="${src.id}">
@@ -2353,10 +2376,10 @@ function meetingsDialog() {
   const box = document.createElement('div');
   box.className = 'dialog meetings-dialog';
   const paint = () => {
-    box.innerHTML = `<h2>${svg('<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/>', 18)} Reuniões</h2>
-      <p class="g-lead">Traga as reuniões do app que você usa para anotar. Elas chegam como notas na pasta do cliente certo, com o resumo e os próximos passos como tarefas.</p>
+    box.innerHTML = `<h2>${svg('<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/>', 18)} ${t('Reuniões')}</h2>
+      <p class="g-lead">${t('Traga as reuniões do app que você usa para anotar. Elas chegam como notas na pasta do cliente certo, com o resumo e os próximos passos como tarefas.')}</p>
       <div class="src-list">${MEETING_SOURCES.map(sourceCard).join('')}</div>
-      <div class="actions"><span class="src-legal">Os nomes e logos identificam as integrações; o Morrow não tem vínculo com esses apps.</span><button class="btn" data-act="close">Fechar</button></div>`;
+      <div class="actions"><span class="src-legal">${t('Os nomes e logos identificam as integrações; o Morrow não tem vínculo com esses apps.')}</span><button class="btn" data-act="close">${t('Fechar')}</button></div>`;
   };
   paint();
   meetingsBox = { paint };
@@ -2376,9 +2399,9 @@ function meetingsDialog() {
       if (!r.ok) { S.granola = { ...S.granola, busy: false, step: null, error: r.error }; paint(); renderGranolaNav(); }
     } else if (act === 'sync') {
       const r = await src.sync();
-      if (r.ok) toast(r.added ? granolaImportedText(r) : `Nenhuma reunião nova no ${src.name}`);
+      if (r.ok) toast(r.added ? granolaImportedText(r) : t('Nenhuma reunião nova no {service}', { service: src.name }));
     } else if (act === 'disconnect') {
-      const ok = await api.confirm(`Desconectar o ${src.name}?`, 'As reuniões que já viraram notas continuam no Morrow. Só para de chegar reunião nova.', 'Desconectar');
+      const ok = await api.confirm(t('Desconectar o {service}?', { service: src.name }), t('As reuniões que já viraram notas continuam no Morrow. Só para de chegar reunião nova.'), t('Desconectar'));
       if (ok) await src.disconnect();
     } else if (act === 'inbox') {
       close();
@@ -2388,7 +2411,7 @@ function meetingsDialog() {
 }
 
 function openGranolaInbox() {
-  const dir = trimSep(S.root) + '\\Reuniões a classificar';
+  const dir = trimSep(S.root) + '\\Reuniões a classificar'; // folder name is a data path (see granola.js)
   setArea(null).then(() => {
     S.expanded.add(dir.toLowerCase());
     saveExpanded();
@@ -2398,7 +2421,7 @@ function openGranolaInbox() {
   });
 }
 
-const granolaImportedText = r => `${r.added} ${r.added === 1 ? 'reunião nova' : 'reuniões novas'} do Granola${r.toInbox ? ` · ${r.toInbox} para classificar` : ''}`;
+const granolaImportedText = r => tn(r.added, '{n} reunião nova do Granola', '{n} reuniões novas do Granola') + (r.toInbox ? ' · ' + t('{n} para classificar', { n: r.toInbox }) : '');
 
 api.onGranolaStatus(s => {
   S.granola = s;
@@ -2407,7 +2430,7 @@ api.onGranolaStatus(s => {
 });
 api.onGranolaImported(r => { toast(granolaImportedText(r)); refreshTree(); loadReminders(); });
 api.onGranolaLearned(l => {
-  toast(`Aprendi: reuniões de ${l.domains.join(', ')} vão para ${l.area}${l.moved ? ` (${l.moved} ${l.moved === 1 ? 'movida' : 'movidas'} agora)` : ''}`);
+  toast(t('Aprendi: reuniões de {domains} vão para {area}', { domains: l.domains.join(', '), area: l.area }) + (l.moved ? ' ' + tn(l.moved, '({n} movida agora)', '({n} movidas agora)') : ''));
   refreshTree();
 });
 
@@ -2415,25 +2438,25 @@ api.onGranolaLearned(l => {
 S.issues = [];
 S.issuesStatus = { connections: [] };
 const ISSUE_SOURCES = [
-  { id: 'jira', name: 'Jira', logo: 'assets/integrations/jira.svg', hint: 'Cada empresa pode ter o próprio Jira: conecte uma conta para cada uma. Para entrar com outra conta, troque de conta na tela da Atlassian. Se as duas empresas estão na mesma conta, conecte de novo e escolha o outro site.' },
-  { id: 'linear', name: 'Linear', logo: 'assets/integrations/linear.png', hint: 'Na tela do Linear, escolha o workspace da empresa. Para outro workspace, conecte de novo.' },
-  { id: 'github', name: 'GitHub', logo: 'assets/integrations/github.svg', hint: 'Mostra os seus PRs abertos e os que pedem o seu review. Usa outra conta do GitHub em outra empresa? Conecte de novo e entre com ela. Se uma conta serve a mais de uma empresa, marque as organizações de cada área.' },
+  { id: 'jira', name: 'Jira', logo: 'assets/integrations/jira.svg', hint: t('Cada empresa pode ter o próprio Jira: conecte uma conta para cada uma. Para entrar com outra conta, troque de conta na tela da Atlassian. Se as duas empresas estão na mesma conta, conecte de novo e escolha o outro site.') },
+  { id: 'linear', name: 'Linear', logo: 'assets/integrations/linear.png', hint: t('Na tela do Linear, escolha o workspace da empresa. Para outro workspace, conecte de novo.') },
+  { id: 'github', name: 'GitHub', logo: 'assets/integrations/github.svg', hint: t('Mostra os seus PRs abertos e os que pedem o seu review. Usa outra conta do GitHub em outra empresa? Conecte de novo e entre com ela. Se uma conta serve a mais de uma empresa, marque as organizações de cada área.') },
 ];
 const ALERT_SOURCES = [
-  { id: 'sentry', name: 'Sentry', logo: 'assets/integrations/sentry.svg', hint: 'Mostra os erros sem resolver atribuídos a você e os novos das últimas 24 horas, na organização de cada área. Para outra empresa, conecte de novo. O filtro aceita a busca do Sentry, por exemplo project:api environment:production.' },
-  { id: 'datadog', name: 'Datadog', logo: 'assets/integrations/datadog.svg', hint: 'Mostra os monitores em alerta ou aviso (os silenciados ficam de fora) e os incidentes em andamento. Para outra empresa, conecte de novo. O filtro aceita a busca de monitores do Datadog, por exemplo team:pagamentos ou service:api.' },
+  { id: 'sentry', name: 'Sentry', logo: 'assets/integrations/sentry.svg', hint: t('Mostra os erros sem resolver atribuídos a você e os novos das últimas 24 horas, na organização de cada área. Para outra empresa, conecte de novo. O filtro aceita a busca do Sentry, por exemplo project:api environment:production.') },
+  { id: 'datadog', name: 'Datadog', logo: 'assets/integrations/datadog.svg', hint: t('Mostra os monitores em alerta ou aviso (os silenciados ficam de fora) e os incidentes em andamento. Para outra empresa, conecte de novo. O filtro aceita a busca de monitores do Datadog, por exemplo team:pagamentos ou service:api.') },
 ];
 const ALL_SOURCES = () => [...ISSUE_SOURCES, ...ALERT_SOURCES];
 const isAlertItem = i => i.service === 'sentry' || i.service === 'datadog';
 const ICO_ALERT = '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.5"/>';
 function alertRow(a) {
   const when = a.when ? ago(new Date(a.when).getTime()) : '';
-  const meta = [a.detail && esc(a.detail), a.count ? `${a.count} ${a.count === 1 ? 'evento' : 'eventos'}` : '', a.users ? `${a.users} ${a.users === 1 ? 'usuário' : 'usuários'}` : '', when && esc(when)].filter(Boolean).join(' · ');
+  const meta = [a.detail && esc(a.detail), a.count ? tn(a.count, '{n} evento', '{n} eventos') : '', a.users ? tn(a.users, '{n} usuário', '{n} usuários') : '', when && esc(when)].filter(Boolean).join(' · ');
   return `<div class="rem issue alert lv-${esc(a.level)}" data-issue="${esc(a.conn)}|${esc(a.key)}">
     <img class="iss-logo" src="${issueLogo(a.service)}" alt="" title="${esc(a.serviceName)}">
     <div class="rem-body">
-      <div class="rem-title">${a.kind === 'issue' ? `<a class="iss-key" data-act="iss-open" title="Abrir no ${esc(a.serviceName)}">${esc(a.key)}</a> ` : ''}<a class="al-title" data-act="iss-open" title="Abrir no ${esc(a.serviceName)}">${esc(a.title)}</a></div>
-      <div class="rem-meta"><span class="iss-st al-${esc(a.level)}">${esc(a.status)}</span>${meta ? ' · ' + meta : ''}</div>
+      <div class="rem-title">${a.kind === 'issue' ? `<a class="iss-key" data-act="iss-open" title="${t('Abrir no {service}', { service: esc(a.serviceName) })}">${esc(a.key)}</a> ` : ''}<a class="al-title" data-act="iss-open" title="${t('Abrir no {service}', { service: esc(a.serviceName) })}">${esc(a.title)}</a></div>
+      <div class="rem-meta"><span class="iss-st al-${esc(a.level)}">${esc(tv(a.status))}</span>${meta ? ' · ' + meta : ''}</div>
     </div>
   </div>`;
 }
@@ -2444,14 +2467,15 @@ function prsOfIssue(issue) {
   const re = new RegExp(`(^|[^A-Z0-9])${reEsc(issue.key.toUpperCase())}($|[^0-9])`);
   return S.issues.filter(p => isPR(p) && p.area === issue.area && p.kind === 'mine' && re.test(`${p.branch} ${p.title}`.toUpperCase()));
 }
+// keys are the Portuguese status values from github-core.js (data); the screen shows tv(status)
 const PR_TONE = { 'pede o seu review': 'ask', conflito: 'bad', 'CI falhou': 'bad', 'pediram mudanças': 'bad', aprovado: 'good', 'aprovado, CI rodando': 'good', rascunho: 'mute' };
 function prRow(p) {
   const issue = S.issues.find(i => !isPR(i) && i.area === p.area && prsOfIssue(i).includes(p));
   return `<div class="rem issue pr" data-issue="${esc(p.conn)}|${esc(p.key)}">
     <img class="iss-logo" src="${issueLogo('github')}" alt="" title="GitHub">
     <div class="rem-body">
-      <div class="rem-title"><a class="iss-key" data-act="iss-open" title="Abrir no GitHub">${esc(p.key)}</a> ${esc(p.title)}</div>
-      <div class="rem-meta"><span class="iss-st pr-${PR_TONE[p.status] || 'wait'}">${esc(p.status)}</span>${p.comments ? ` · ${p.comments} ${p.comments === 1 ? 'comentário' : 'comentários'}` : ''}${issue ? ` · ${esc(issue.key)}` : ''}</div>
+      <div class="rem-title"><a class="iss-key" data-act="iss-open" title="${t('Abrir no {service}', { service: 'GitHub' })}">${esc(p.key)}</a> ${esc(p.title)}</div>
+      <div class="rem-meta"><span class="iss-st pr-${PR_TONE[p.status] || 'wait'}">${esc(tv(p.status))}</span>${p.comments ? ` · ${tn(p.comments, '{n} comentário', '{n} comentários')}` : ''}${issue ? ` · ${esc(issue.key)}` : ''}</div>
     </div>
   </div>`;
 }
@@ -2460,26 +2484,26 @@ const icoNote = svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 
 const issueLogo = svc => (ALL_SOURCES().find(s => s.id === svc) || {}).logo || '';
 const areaByFolder = f => (f ? S.areas.find(a => a.folder === f) || null : null);
 const issueInArea = i => !S.area || i.area === S.area.folder;
-const fmtDue = d => d.split('-').reverse().slice(0, 2).join('/');
+const fmtDue = d => fmtDate(d, { day: '2-digit', month: '2-digit' });
 
 // atrasadas e com prazo primeiro, depois em andamento, depois o resto
 function sortedIssues(list) {
-  const t = core.ymd(new Date());
-  const rank = i => (i.due && i.due < t ? 0 : i.due === t ? 1 : i.stage === 'doing' ? 2 : i.due ? 3 : 4);
+  const today = core.ymd(new Date());
+  const rank = i => (i.due && i.due < today ? 0 : i.due === today ? 1 : i.stage === 'doing' ? 2 : i.due ? 3 : 4);
   return list.slice().sort((a, b) => rank(a) - rank(b) || String(a.due || '9').localeCompare(String(b.due || '9')) || String(b.updated || '').localeCompare(String(a.updated || '')));
 }
 
 function issueRow(i) {
-  const t = core.ymd(new Date());
-  const due = i.due ? (i.due < t ? `venceu ${fmtDue(i.due)}` : i.due === t ? 'vence hoje' : `prazo ${fmtDue(i.due)}`) : '';
-  const late = i.due && i.due <= t;
+  const today = core.ymd(new Date());
+  const due = i.due ? (i.due < today ? t('venceu {date}', { date: fmtDue(i.due) }) : i.due === today ? t('vence hoje') : t('prazo {date}', { date: fmtDue(i.due) })) : '';
+  const late = i.due && i.due <= today;
   return `<div class="rem issue${late ? ' late' : ''}" data-issue="${esc(i.conn)}|${esc(i.key)}">
     <img class="iss-logo" src="${issueLogo(i.service)}" alt="" title="${esc(i.serviceName)}">
     <div class="rem-body">
-      <div class="rem-title"><a class="iss-key" data-act="iss-open" title="Abrir no ${esc(i.serviceName)}">${esc(i.key)}</a> ${esc(i.title)}</div>
-      <div class="rem-meta"><span class="iss-st ${esc(i.stage)}">${esc(i.status || '—')}</span>${due ? ` · <span class="iss-due">${due}</span>` : ''}${(() => { const ps = prsOfIssue(i); return ps.length ? ` · PR ${esc(ps.map(p => p.status).join(', '))}` : ''; })()}${i.note ? ' · <a data-act="iss-note">Onde parei</a>' : ''}</div>
+      <div class="rem-title"><a class="iss-key" data-act="iss-open" title="${t('Abrir no {service}', { service: esc(i.serviceName) })}">${esc(i.key)}</a> ${esc(i.title)}</div>
+      <div class="rem-meta"><span class="iss-st ${esc(i.stage)}">${esc(i.status || '—')}</span>${due ? ` · <span class="iss-due">${due}</span>` : ''}${(() => { const ps = prsOfIssue(i); return ps.length ? ` · PR ${esc(ps.map(p => tv(p.status)).join(', '))}` : ''; })()}${i.note ? ` · <a data-act="iss-note">${t('Onde parei')}</a>` : ''}</div>
     </div>
-    <button class="icon-btn" data-act="iss-note" title="${i.note ? 'Abrir a nota “Onde parei”' : 'Criar a nota “Onde parei” desta issue'}">${icoNote}</button>
+    <button class="icon-btn" data-act="iss-note" title="${i.note ? t('Abrir a nota “Onde parei”') : t('Criar a nota “Onde parei” desta issue')}">${icoNote}</button>
   </div>`;
 }
 
@@ -2507,14 +2531,14 @@ async function issueClick(e) {
 function renderIssuesNav() {
   renderAlertsNav();
   const cs = (S.issuesStatus.connections || []).filter(x => !x.alerts);
-  const t = core.ymd(new Date());
+  const today = core.ymd(new Date());
   const mine = S.issues.filter(i => issueInArea(i) && !isAlertItem(i) && (!isPR(i) || i.kind === 'review' || PR_TONE[i.status] === 'bad'));
   navConn($('#cnt-issues'), {
     busy: cs.some(x => x.busy),
     error: cs.some(x => x.error || x.needsSite || !x.connected),
     logos: cs.map(x => issueLogo(x.service)),
     count: mine.length,
-    hot: mine.some(i => (i.due && i.due <= t) || (isPR(i) && i.kind === 'review')),
+    hot: mine.some(i => (i.due && i.due <= today) || (isPR(i) && i.kind === 'review')),
   });
 }
 
@@ -2536,38 +2560,38 @@ let issuesPick = null; // serviço escolhendo a área antes do login
 function connRow(c) {
   if (c.busy && c.step === 'code') {
     return `<div class="conn" data-id="${c.id}"><div class="gh-code">
-      <div class="gh-code-top"><div class="spin"></div><div>Abrimos o GitHub no navegador. Cole este código lá (já está copiado) e autorize o Morrow${c.areaName ? ` com a conta da <b>${esc(c.areaName)}</b>` : ''}:</div></div>
-      <div class="gh-code-row"><code>${esc(c.userCode || '')}</code><button class="btn small" data-act="copy-code">Copiar</button><button class="btn small" data-act="open-code">Abrir o GitHub</button><button class="btn small" data-act="remove-now">Cancelar</button></div>
+      <div class="gh-code-top"><div class="spin"></div><div>${c.areaName ? t('Abrimos o GitHub no navegador. Cole este código lá (já está copiado) e autorize o Morrow com a conta da <b>{area}</b>:', { area: esc(c.areaName) }) : t('Abrimos o GitHub no navegador. Cole este código lá (já está copiado) e autorize o Morrow:')}</div></div>
+      <div class="gh-code-row"><code>${esc(c.userCode || '')}</code><button class="btn small" data-act="copy-code">${t('Copiar')}</button><button class="btn small" data-act="open-code">${t('Abrir o GitHub')}</button><button class="btn small" data-act="remove-now">${t('Cancelar')}</button></div>
     </div></div>`;
   }
   if (c.busy && c.step === 'login') {
-    return `<div class="conn" data-id="${c.id}"><div class="g-wait"><div class="spin"></div><div>Abrimos o ${esc(c.name)} no seu navegador. Entre na conta${c.areaName ? ` da <b>${esc(c.areaName)}</b>` : ''} e autorize o Morrow; depois é só voltar para cá.</div></div></div>`;
+    return `<div class="conn" data-id="${c.id}"><div class="g-wait"><div class="spin"></div><div>${c.areaName ? t('Abrimos o {service} no seu navegador. Entre na conta da <b>{area}</b> e autorize o Morrow; depois é só voltar para cá.', { service: esc(c.name), area: esc(c.areaName) }) : t('Abrimos o {service} no seu navegador. Entre na conta e autorize o Morrow; depois é só voltar para cá.', { service: esc(c.name) })}</div></div></div>`;
   }
-  const line = !c.connected ? 'O acesso expirou'
-    : c.busy ? 'Sincronizando…'
-      : c.needsSite ? (c.service === 'sentry' ? 'Escolha a organização do Sentry desta empresa' : 'Escolha o site do Jira desta empresa')
-        : `${c.count} ${c.alerts ? (c.count === 1 ? 'alerta agora' : 'alertas agora') : c.service === 'github' ? (c.count === 1 ? 'PR aberto' : 'PRs abertos') : (c.count === 1 ? 'issue aberta' : 'issues abertas')} · ${c.lastSync ? ago(new Date(c.lastSync).getTime()) : 'ainda não sincronizou'}`;
+  const line = !c.connected ? t('O acesso expirou')
+    : c.busy ? t('Sincronizando…')
+      : c.needsSite ? (c.service === 'sentry' ? t('Escolha a organização do Sentry desta empresa') : t('Escolha o site do Jira desta empresa'))
+        : `${c.alerts ? tn(c.count, '{n} alerta agora', '{n} alertas agora') : c.service === 'github' ? tn(c.count, '{n} PR aberto', '{n} PRs abertos') : tn(c.count, '{n} issue aberta', '{n} issues abertas')} · ${c.lastSync ? ago(new Date(c.lastSync).getTime()) : t('ainda não sincronizou')}`;
   const areaSel = S.areas.length
-    ? `<label class="conn-field">Área <select data-act="area"><option value="">Geral (sem área)</option>${S.areas.map(a => `<option value="${esc(a.folder)}"${a.folder === c.area ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>`
+    ? `<label class="conn-field">${t('Área')} <select data-act="area"><option value="">${t('Geral (sem área)')}</option>${S.areas.map(a => `<option value="${esc(a.folder)}"${a.folder === c.area ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>`
     : '';
   const site = c.sites.length > 1
-    ? `<label class="conn-field">${c.service === 'sentry' ? 'Organização' : 'Site'} <select data-act="site"><option value="">Escolha…</option>${c.sites.map(s => `<option value="${esc(s.id)}"${c.site && c.site.id === s.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>`
+    ? `<label class="conn-field">${c.service === 'sentry' ? t('Organização') : t('Site')} <select data-act="site"><option value="">${t('Escolha…')}</option>${c.sites.map(s => `<option value="${esc(s.id)}"${c.site && c.site.id === s.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>`
     : c.site ? `<span class="conn-site">${esc(c.site.name)}</span>` : c.region ? `<span class="conn-site">${esc(((S.issuesStatus.datadogSites || []).find(x => x.id === c.region) || {}).name || c.region)}</span>` : '';
   const filter = c.alerts
-    ? `<label class="conn-field conn-filter">Filtro <input type="text" data-act="filter" value="${esc(c.filter || '')}" placeholder="${c.service === 'sentry' ? 'ex.: project:api environment:production' : 'ex.: team:pagamentos service:api'}" spellcheck="false"></label>`
+    ? `<label class="conn-field conn-filter">${t('Filtro')} <input type="text" data-act="filter" value="${esc(c.filter || '')}" placeholder="${c.service === 'sentry' ? t('ex.: project:api environment:production') : t('ex.: team:pagamentos service:api')}" spellcheck="false"></label>`
     : '';
   const owners = c.service === 'github'
     ? (c.ownersSeen.length
-      ? `<div class="conn-owners"><span>Organizações desta área</span>${c.ownersSeen.map(o => `<label class="own"><input type="checkbox" data-act="owner" value="${esc(o)}"${c.owners.includes(o) ? ' checked' : ''}>${esc(o)}</label>`).join('')}<em>${c.owners.length ? '' : 'Nenhuma marcada: mostra os PRs de todas.'}</em></div>`
-      : '<div class="conn-owners"><em>As organizações aparecem aqui depois da primeira sincronização.</em></div>')
+      ? `<div class="conn-owners"><span>${t('Organizações desta área')}</span>${c.ownersSeen.map(o => `<label class="own"><input type="checkbox" data-act="owner" value="${esc(o)}"${c.owners.includes(o) ? ' checked' : ''}>${esc(o)}</label>`).join('')}<em>${c.owners.length ? '' : t('Nenhuma marcada: mostra os PRs de todas.')}</em></div>`
+      : `<div class="conn-owners"><em>${t('As organizações aparecem aqui depois da primeira sincronização.')}</em></div>`)
     : '';
   const area = areaByFolder(c.area);
   return `<div class="conn${c.error || c.needsSite || !c.connected ? ' warn' : ''}" data-id="${c.id}">
     <div class="conn-main">
       ${area ? areaMark(area, 'mark conn-mark') : ''}
       <div class="conn-id"><b>${esc(c.label || c.name)}</b><span>${esc(line)}</span></div>
-      ${!c.connected ? '<button class="btn small primary" data-act="reconnect">Conectar de novo</button>' : ''}
-      <button class="icon-btn" data-act="remove" title="Desconectar esta conta">${icoTrash}</button>
+      ${!c.connected ? `<button class="btn small primary" data-act="reconnect">${t('Conectar de novo')}</button>` : ''}
+      <button class="icon-btn" data-act="remove" title="${t('Desconectar esta conta')}">${icoTrash}</button>
     </div>
     ${areaSel || site ? `<div class="conn-fields">${areaSel}${site}</div>` : ''}
     ${filter ? `<div class="conn-fields">${filter}</div>` : ''}
@@ -2584,42 +2608,42 @@ function issueSourceCard(src) {
   const unavailable = src.id === 'github' && !S.issuesStatus.githubReady;
   const picking = issuesPick === src.id;
   const picker = picking
-    ? `<div class="conn-pick"><span>${src.id === 'sentry' || src.id === 'datadog' ? 'Esses alertas são de qual empresa?' : 'Essas issues são de qual empresa?'}</span>
-        ${S.areas.length ? `<select data-pick-area>${S.areas.map(a => `<option value="${esc(a.folder)}"${S.area && S.area.folder === a.folder ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}<option value="">Nenhuma (Geral)</option></select>` : ''}
-        ${src.id === 'datadog' ? `<select data-pick-region title="Região da conta no Datadog (está no endereço que você usa: app.datadoghq.com, us5.datadoghq.com...)">${(S.issuesStatus.datadogSites || []).map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select>` : ''}
-        <button class="btn primary small" data-act="go">Entrar no ${esc(src.name)}</button><button class="btn small" data-act="cancel">Cancelar</button></div>`
+    ? `<div class="conn-pick"><span>${src.id === 'sentry' || src.id === 'datadog' ? t('Esses alertas são de qual empresa?') : t('Essas issues são de qual empresa?')}</span>
+        ${S.areas.length ? `<select data-pick-area>${S.areas.map(a => `<option value="${esc(a.folder)}"${S.area && S.area.folder === a.folder ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}<option value="">${t('Nenhuma (Geral)')}</option></select>` : ''}
+        ${src.id === 'datadog' ? `<select data-pick-region title="${t('Região da conta no Datadog (está no endereço que você usa: app.datadoghq.com, us5.datadoghq.com...)')}">${(S.issuesStatus.datadogSites || []).map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select>` : ''}
+        <button class="btn primary small" data-act="go">${t('Entrar no {service}', { service: esc(src.name) })}</button><button class="btn small" data-act="cancel">${t('Cancelar')}</button></div>`
     : '';
   return `<section class="src-card${any ? ' on' : ''}" data-src="${src.id}">
     <header>
       <img class="src-logo" src="${src.logo}" alt="">
-      <div class="src-id"><b>${esc(src.name)}</b><span class="${any ? 'ok' : ''}">${any ? `${list.length} ${list.length === 1 ? 'conta conectada' : 'contas conectadas'}` : 'Não conectado'}</span></div>
-      <div class="src-btns">${picking || waiting ? '' : unavailable ? '<span class="soon">em breve</span>' : `<button class="btn ${any ? '' : 'primary '}small" data-act="add">${any ? '+ Outra conta' : 'Conectar'}</button>`}</div>
+      <div class="src-id"><b>${esc(src.name)}</b><span class="${any ? 'ok' : ''}">${any ? tn(list.length, '{n} conta conectada', '{n} contas conectadas') : t('Não conectado')}</span></div>
+      <div class="src-btns">${picking || waiting ? '' : unavailable ? `<span class="soon">${t('em breve')}</span>` : `<button class="btn ${any ? '' : 'primary '}small" data-act="add">${any ? t('+ Outra conta') : t('Conectar')}</button>`}</div>
     </header>
     ${picker}
     ${list.length ? `<div class="conn-list">${list.map(connRow).join('')}</div>` : ''}
-    <p class="src-foot">${any ? esc(src.hint) : src.id === 'sentry' ? 'Usa o conector oficial do Sentry, só para ler os erros. A senha fica no Sentry.' : src.id === 'datadog' ? 'Usa o conector oficial do Datadog, só para ler monitores e incidentes. A senha fica no Datadog. Escolha a região da conta antes de entrar.' : src.id === 'github' ? 'Login por código no próprio GitHub, só para ler os seus PRs e os reviews pedidos a você. A senha fica no GitHub.' : `Usa o conector oficial do ${esc(src.name)}, só para ler as issues atribuídas a você. A senha fica no ${esc(src.name)}.`}</p>
+    <p class="src-foot">${any ? esc(src.hint) : src.id === 'sentry' ? t('Usa o conector oficial do Sentry, só para ler os erros. A senha fica no Sentry.') : src.id === 'datadog' ? t('Usa o conector oficial do Datadog, só para ler monitores e incidentes. A senha fica no Datadog. Escolha a região da conta antes de entrar.') : src.id === 'github' ? t('Login por código no próprio GitHub, só para ler os seus PRs e os reviews pedidos a você. A senha fica no GitHub.') : t('Usa o conector oficial do {service}, só para ler as issues atribuídas a você. A senha fica no {service}.', { service: esc(src.name) })}</p>
   </section>`;
 }
 
 async function connectIssues(service, area, opts) {
   const r = await api.issuesConnect(service, area, opts);
   const alerts = service === 'sentry' || service === 'datadog';
-  if (!r.ok) toast(r.error || 'Não deu para conectar');
-  else if (r.needsSite) toast(service === 'sentry' ? 'Escolha qual organização do Sentry é desta empresa' : 'Escolha qual site do Jira é desta empresa');
-  else toast(alerts ? 'Conectado! Os alertas aparecem na tela Hoje' : 'Conectado! As issues aparecem na tela Hoje');
+  if (!r.ok) toast(r.error || t('Não deu para conectar'));
+  else if (r.needsSite) toast(service === 'sentry' ? t('Escolha qual organização do Sentry é desta empresa') : t('Escolha qual site do Jira é desta empresa'));
+  else toast(alerts ? t('Conectado! Os alertas aparecem na tela Hoje') : t('Conectado! As issues aparecem na tela Hoje'));
   loadReminders();
   return r;
 }
 
 const ISSUES_DIALOG = {
-  cls: 'issues-dialog', icon: ICO_ISSUES, title: 'Issues e PRs', sources: () => ISSUE_SOURCES,
-  lead: 'Veja no Morrow as issues atribuídas a você e os seus pull requests, separados por empresa. Aparecem na tela Hoje e, quando têm prazo, no calendário. Cada issue pode ganhar uma nota “Onde parei”.',
-  legal: 'Só leitura: o Morrow nunca muda nada no Jira, no Linear ou no GitHub. Os nomes e logos identificam as integrações; o Morrow não tem vínculo com esses apps.',
+  cls: 'issues-dialog', icon: ICO_ISSUES, title: t('Issues e PRs'), sources: () => ISSUE_SOURCES,
+  lead: t('Veja no Morrow as issues atribuídas a você e os seus pull requests, separados por empresa. Aparecem na tela Hoje e, quando têm prazo, no calendário. Cada issue pode ganhar uma nota “Onde parei”.'),
+  legal: t('Só leitura: o Morrow nunca muda nada no Jira, no Linear ou no GitHub. Os nomes e logos identificam as integrações; o Morrow não tem vínculo com esses apps.'),
 };
 const ALERTS_DIALOG = {
-  cls: 'alerts-dialog', icon: ICO_ALERT, title: 'Produção', sources: () => ALERT_SOURCES,
-  lead: 'Veja no Morrow os alertas de produção de cada empresa: erros do Sentry e monitores e incidentes do Datadog. Aparecem no topo da tela Hoje daquele cliente, e alerta novo vira notificação do Windows (o Morrow confere a cada 5 minutos).',
-  legal: 'Só leitura: o Morrow nunca muda nada no Sentry ou no Datadog. Os nomes e logos identificam as integrações; o Morrow não tem vínculo com esses apps.',
+  cls: 'alerts-dialog', icon: ICO_ALERT, title: t('Produção'), sources: () => ALERT_SOURCES,
+  lead: t('Veja no Morrow os alertas de produção de cada empresa: erros do Sentry e monitores e incidentes do Datadog. Aparecem no topo da tela Hoje daquele cliente, e alerta novo vira notificação do Windows (o Morrow confere a cada 5 minutos).'),
+  legal: t('Só leitura: o Morrow nunca muda nada no Sentry ou no Datadog. Os nomes e logos identificam as integrações; o Morrow não tem vínculo com esses apps.'),
 };
 const alertsDialog = () => issuesDialog(ALERTS_DIALOG);
 function issuesDialog(cfg = ISSUES_DIALOG) {
@@ -2634,7 +2658,7 @@ function issuesDialog(cfg = ISSUES_DIALOG) {
     box.innerHTML = `<h2>${svg(cfg.icon, 18)} ${esc(cfg.title)}</h2>
       <p class="g-lead">${esc(cfg.lead)}</p>
       <div class="src-list">${cfg.sources().map(issueSourceCard).join('')}</div>
-      <div class="actions"><span class="src-legal">${esc(cfg.legal)}</span>${cs.length ? '<button class="btn" data-act="sync">Sincronizar</button>' : ''}<button class="btn" data-act="close">Fechar</button></div>`;
+      <div class="actions"><span class="src-legal">${esc(cfg.legal)}</span>${cs.length ? `<button class="btn" data-act="sync">${t('Sincronizar')}</button>` : ''}<button class="btn" data-act="close">${t('Fechar')}</button></div>`;
   };
   paint();
   issuesBox = { paint };
@@ -2660,7 +2684,7 @@ function issuesDialog(cfg = ISSUES_DIALOG) {
     if (act === 'sync') {
       b.disabled = true;
       const r = await api.issuesSync();
-      toast(r.ok ? 'Issues atualizadas' : r.error);
+      toast(r.ok ? t('Issues atualizadas') : r.error);
       loadReminders();
       return;
     }
@@ -2680,9 +2704,9 @@ function issuesDialog(cfg = ISSUES_DIALOG) {
       paint();
       connectIssues(svc, area, regionSel ? { region: regionSel.value } : {});
     } else if (act === 'remove' && c) {
-      const ok = await api.confirm(`Desconectar ${c.label || c.name}?`, c.alerts ? 'Os alertas desta conta somem do Morrow.' : 'As issues desta conta somem do Morrow. As notas “Onde parei” continuam nas suas pastas.', 'Desconectar');
+      const ok = await api.confirm(t('Desconectar {name}?', { name: c.label || c.name }), c.alerts ? t('Os alertas desta conta somem do Morrow.') : t('As issues desta conta somem do Morrow. As notas “Onde parei” continuam nas suas pastas.'), t('Desconectar'));
       if (ok) { await api.issuesDisconnect(c.id); loadReminders(); }
-    } else if (act === 'copy-code' && c) { navigator.clipboard.writeText(c.userCode || '').then(() => toast('Código copiado'), () => {}); }
+    } else if (act === 'copy-code' && c) { navigator.clipboard.writeText(c.userCode || '').then(() => toast(t('Código copiado')), () => {}); }
     else if (act === 'open-code' && c) api.openLink(c.verifyUrl || 'https://github.com/login/device');
     else if (act === 'remove-now' && c) { await api.issuesDisconnect(c.id); loadReminders(); }
     else if (act === 'reconnect' && c) {
@@ -2715,7 +2739,7 @@ function setAiAllowed(g, on) {
   api.setConfig('aiAreas', S.config.aiAreas);
 }
 const aiReady = () => S.ai.connected && S.ai.plan;
-const areaName = g => (g ? g.name : (S.areas.length ? 'Geral' : 'Tudo'));
+const areaName = g => (g ? g.name : (S.areas.length ? t('Geral') : t('Tudo')));
 
 // ---------- bolinha de uso ----------
 const fmtTok = n => (n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',')} mi` : n >= 1000 ? `${Math.round(n / 1000)} mil` : String(n || 0));
@@ -2728,17 +2752,17 @@ function usageRing(p, size = 16, label = '') {
 function resetText(iso) {
   if (!iso) return '';
   const ms = new Date(iso).getTime() - Date.now();
-  if (ms <= 0) return 'renova agora';
+  if (ms <= 0) return t('renova agora');
   const total = Math.max(1, Math.round(ms / 60000));
   const h = Math.floor(total / 60), m = total % 60;
-  return h >= 24 ? `renova em ${Math.round(h / 24)} dia${Math.round(h / 24) > 1 ? 's' : ''}` : h ? `renova em ${h} h ${m} min` : `renova em ${m} min`;
+  return h >= 24 ? tn(Math.round(h / 24), 'renova em {n} dia', 'renova em {n} dias') : h ? t('renova em {h} h {m} min', { h, m }) : t('renova em {m} min', { m });
 }
 // o número principal da bolinha: o do plano, se a OpenAI mandou; senão, o limite diário do Morrow
 function usageMain() {
   const plan = S.ai.usage && S.ai.usage.plan && S.ai.usage.plan.primary;
   if (!plan) return { pct: null, text: '' };
   const h = plan.windowMinutes ? Math.round(plan.windowMinutes / 60) : 5;
-  return { pct: Math.round(plan.used), text: `${Math.round(plan.used)}% da janela de ${h} h${plan.resetsAt ? ' · ' + resetText(plan.resetsAt) : ''}` };
+  return { pct: Math.round(plan.used), text: t('{pct}% da janela de {h} h', { pct: Math.round(plan.used), h }) + (plan.resetsAt ? ' · ' + resetText(plan.resetsAt) : '') };
 }
 
 const OPENAI_MARK = '<path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/>';
@@ -2763,12 +2787,12 @@ function renderAiNav() {
   dock.classList.toggle('off', !a.connected);
   dock.classList.toggle('busy', !!a.busy);
   const title = $('#ai-dock-title'), sub = $('#ai-dock-sub');
-  if (a.busy === 'login') { title.textContent = 'Assistente'; sub.textContent = 'Esperando o login…'; }
-  else if (!a.connected) { title.textContent = 'Assistente'; sub.textContent = 'Conectar o ChatGPT'; }
-  else if (!a.plan) { title.textContent = 'Assistente'; sub.textContent = 'Autorizar o uso do plano'; }
-  else if (plan) { title.textContent = `${Math.round(plan.used)}% da janela de ${plan.windowMinutes ? Math.round(plan.windowMinutes / 60) : 5} h`; sub.textContent = plan.resetsAt ? cap(resetText(plan.resetsAt)) : 'Plano do ChatGPT'; }
-  else { title.textContent = 'Assistente'; sub.textContent = 'ChatGPT conectado'; }
-  dock.title = m.text ? `Plano do ChatGPT: ${m.text}` : 'Assistente com o seu plano do ChatGPT';
+  if (a.busy === 'login') { title.textContent = t('Assistente'); sub.textContent = t('Esperando o login…'); }
+  else if (!a.connected) { title.textContent = t('Assistente'); sub.textContent = t('Conectar o ChatGPT'); }
+  else if (!a.plan) { title.textContent = t('Assistente'); sub.textContent = t('Autorizar o uso do plano'); }
+  else if (plan) { title.textContent = t('{pct}% da janela de {h} h', { pct: Math.round(plan.used), h: plan.windowMinutes ? Math.round(plan.windowMinutes / 60) : 5 }); sub.textContent = plan.resetsAt ? cap(resetText(plan.resetsAt)) : t('Plano do ChatGPT'); }
+  else { title.textContent = t('Assistente'); sub.textContent = t('ChatGPT conectado'); }
+  dock.title = m.text ? t('Plano do ChatGPT: {usage}', { usage: m.text }) : t('Assistente com o seu plano do ChatGPT');
 }
 
 // respostas em pedaços
@@ -2781,11 +2805,11 @@ async function aiRun({ instructions, input, onText }) {
   try { return await api.aiAsk(id, { instructions, input }); } finally { aiStreams.delete(id); }
 }
 
-const aiUsageLine = () => { const m = usageMain(); return `<div class="ai-usage"><span class="ai-badge">Usando o plano do ChatGPT</span>${m.pct == null ? '' : `${usageRing(m.pct, 14)}<span class="u-mini">${esc(m.text)}</span>`}<button class="linkish" data-ai-act="usage">Gerenciar uso</button></div>`; };
+const aiUsageLine = () => { const m = usageMain(); return `<div class="ai-usage"><span class="ai-badge">${t('Usando o plano do ChatGPT')}</span>${m.pct == null ? '' : `${usageRing(m.pct, 14)}<span class="u-mini">${esc(m.text)}</span>`}<button class="linkish" data-ai-act="usage">${t('Gerenciar uso')}</button></div>`; };
 function aiErrorHtml(r) {
-  if (r.limit) return `<div class="ai-limit"><b>Limite de uso atingido</b><p>Confira o limite do seu plano ou deste app nas configurações do ChatGPT.</p><button class="btn primary small" data-ai-act="usage">Gerenciar uso</button></div>`;
+  if (r.limit) return `<div class="ai-limit"><b>${t('Limite de uso atingido')}</b><p>${t('Confira o limite do seu plano ou deste app nas configurações do ChatGPT.')}</p><button class="btn primary small" data-ai-act="usage">${t('Gerenciar uso')}</button></div>`;
   const reconnect = ['not_connected', 'session_ended', 'subscription_sharing_invalid_user', 'unauthorized', 'plan_disabled'].includes(r.code);
-  return `<p class="g-error">${esc(r.error || 'Algo deu errado.')}</p>${reconnect ? '<button class="btn small" data-ai-act="open">Conectar o ChatGPT</button>' : ''}`;
+  return `<p class="g-error">${esc(r.error || t('Algo deu errado.'))}</p>${reconnect ? `<button class="btn small" data-ai-act="open">${t('Conectar o ChatGPT')}</button>` : ''}`;
 }
 
 // ---------- contexto que o Morrow monta para a IA (só da área pedida) ----------
@@ -2793,7 +2817,7 @@ const inAreaG = (p, g) => (g ? areaOf(p) === g : !areaOf(p));
 function areaFacts(g) {
   const now = new Date();
   const t0 = dayStart(now).getTime(), t1 = t0 + DAY;
-  const t = core.ymd(now);
+  const ymdNow = core.ymd(now);
   const iss = S.issues.filter(i => (g ? i.area === g.folder : !areaByFolder(i.area)));
   return {
     issues: sortedIssues(iss.filter(i => !isPR(i) && !isAlertItem(i))),
@@ -2804,27 +2828,28 @@ function areaFacts(g) {
     late: S.reminders.filter(r => !r.done && !r.recur && r.at < t0 && inAreaG(r.file, g)),
     recent: S.recent.filter(r => inAreaG(r.file, g) && r.mtime >= Date.now() - 1.5 * DAY),
     meetings: flatFiles().filter(f => inAreaG(f, g) && /[\\/]Reuni[õo]es[\\/]/i.test(f) && isNote(f)).sort((a, b) => basename(b).localeCompare(basename(a))),
-    todayYmd: t,
+    todayYmd: ymdNow,
   };
 }
-const issueLine = i => `${i.key} ${i.title} (${i.status || '—'}${i.due ? `, prazo ${i.due}` : ''})`;
-const prLine = p => `${p.key} ${p.title} (${p.kind === 'review' ? 'pedem o seu review' : p.status})`;
-const alertLine = a => `${a.serviceName}: ${a.title} (${a.status}${a.count ? `, ${a.count} eventos` : ''})`;
+// context lines sent to the AI, in the app's language
+const issueLine = i => `${i.key} ${i.title} (${i.status || '—'}${i.due ? ', ' + t('prazo {date}', { date: i.due }) : ''})`;
+const prLine = p => `${p.key} ${p.title} (${p.kind === 'review' ? t('pedem o seu review') : tv(p.status)})`;
+const alertLine = a => `${a.serviceName}: ${a.title} (${tv(a.status)}${a.count ? ', ' + tn(a.count, '{n} evento', '{n} eventos') : ''})`;
 const remLine = r => `${r.title} (${whenText(r.at, r.time)})`;
 
 async function readCut(p, max) {
   try { const s = hideFrontmatter(await api.read(p)).replace(/\n{3,}/g, '\n\n').trim(); return s.length > max ? s.slice(0, max) + '\n[…]' : s; } catch { return ''; }
 }
 async function factsText(g, f, { notes = [] } = {}) {
-  const parts = [`Cliente/área: ${areaName(g)}`, `Hoje é ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}.`];
+  const parts = [t('Cliente/área: {area}', { area: areaName(g) }), t('Hoje é {date}.', { date: new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) })];
   const list = (title, arr, fn, n = 25) => { if (arr.length) parts.push(`\n## ${title}\n` + arr.slice(0, n).map(x => `- ${fn(x)}`).join('\n')); };
-  list('Alertas de produção abertos', f.alerts, alertLine);
-  list('Lembretes atrasados', f.late, remLine);
-  list('Lembretes de hoje', f.today, remLine);
-  list('Issues atribuídas a mim', f.issues, issueLine);
-  list('Pull requests', f.prs, prLine);
-  list('Tarefas abertas nas notas', f.tasks, x => `${x.title} (nota: ${noteName(x.file)})`, 30);
-  list('Notas mexidas nas últimas 36 h', f.recent, r => `${noteName(r.file)} (${ago(r.mtime)})`);
+  list(t('Alertas de produção abertos'), f.alerts, alertLine);
+  list(t('Lembretes atrasados'), f.late, remLine);
+  list(t('Lembretes de hoje'), f.today, remLine);
+  list(t('Issues atribuídas a mim'), f.issues, issueLine);
+  list(t('Pull requests'), f.prs, prLine);
+  list(t('Tarefas abertas nas notas'), f.tasks, x => t('{title} (nota: {note})', { title: x.title, note: noteName(x.file) }), 30);
+  list(t('Notas mexidas nas últimas 36 h'), f.recent, r => `${noteName(r.file)} (${ago(r.mtime)})`);
   let budget = 36000;
   const seen = new Set();
   for (const p of notes) {
@@ -2833,7 +2858,7 @@ async function factsText(g, f, { notes = [] } = {}) {
     const body = await readCut(p, Math.min(6000, budget));
     if (!body) continue;
     budget -= body.length;
-    parts.push(`\n## Nota: ${noteName(p)}\n${body}`);
+    parts.push(`\n## ${t('Nota: {note}', { note: noteName(p) })}\n${body}`);
   }
   return parts.join('\n');
 }
@@ -2842,26 +2867,27 @@ async function factsText(g, f, { notes = [] } = {}) {
 // versão sem IA, por regras, com o estado de agora
 function dailyRules(g, f) {
   const ontem = [];
-  for (const m of f.meetings.slice(0, 6)) { const d = (basename(m).match(/^(\d{4}-\d{2}-\d{2})/) || [])[1]; if (d && d >= core.ymd(new Date(Date.now() - DAY))) ontem.push(`Reunião: ${noteName(m).replace(/^\d{4}-\d{2}-\d{2}\s*/, '')}`); }
-  for (const r of f.recent.slice(0, 5)) ontem.push(`Mexi na nota: ${noteName(r.file)}`);
+  for (const m of f.meetings.slice(0, 6)) { const d = (basename(m).match(/^(\d{4}-\d{2}-\d{2})/) || [])[1]; if (d && d >= core.ymd(new Date(Date.now() - DAY))) ontem.push(t('Reunião: {title}', { title: noteName(m).replace(/^\d{4}-\d{2}-\d{2}\s*/, '') })); }
+  for (const r of f.recent.slice(0, 5)) ontem.push(t('Mexi na nota: {note}', { note: noteName(r.file) }));
   const hoje = [];
-  for (const r of f.today) hoje.push(`Lembrete ${r.time || ''}: ${r.title}`.replace('  ', ' '));
-  for (const i of f.issues.filter(i => i.stage === 'doing' || (i.due && i.due <= f.todayYmd)).slice(0, 6)) hoje.push(`${i.key} ${i.title} · ${i.status}${i.due ? (i.due < f.todayYmd ? ' · venceu' : i.due === f.todayYmd ? ' · vence hoje' : '') : ''}`);
-  for (const p of f.prs.filter(p => p.kind === 'review' || PR_TONE[p.status] === 'good')) hoje.push(p.kind === 'review' ? `Review pedido: ${p.key}` : `PR ${p.key} · ${p.status}`);
+  for (const r of f.today) hoje.push(t('Lembrete {time}: {title}', { time: r.time || '', title: r.title }).replace('  ', ' '));
+  for (const i of f.issues.filter(i => i.stage === 'doing' || (i.due && i.due <= f.todayYmd)).slice(0, 6)) hoje.push(`${i.key} ${i.title} · ${i.status}${i.due ? (i.due < f.todayYmd ? ' · ' + t('venceu') : i.due === f.todayYmd ? ' · ' + t('vence hoje') : '') : ''}`);
+  for (const p of f.prs.filter(p => p.kind === 'review' || PR_TONE[p.status] === 'good')) hoje.push(p.kind === 'review' ? t('Review pedido: {key}', { key: p.key }) : `PR ${p.key} · ${tv(p.status)}`);
   const bloq = [];
-  for (const a of f.alerts.slice(0, 4)) bloq.push(`${a.serviceName}: ${a.title} · ${a.status}`);
-  for (const p of f.prs.filter(p => p.kind === 'mine' && PR_TONE[p.status] === 'bad')) bloq.push(`PR ${p.key} · ${p.status}`);
-  for (const r of f.late.slice(0, 3)) bloq.push(`Atrasado: ${r.title}`);
-  const sec = (t, arr) => `**${t}**\n${arr.length ? arr.map(x => `- ${x}`).join('\n') : '- (nada registrado)'}`;
-  return [sec('Ontem', ontem), sec('Hoje', hoje), sec('Bloqueios', bloq)].join('\n\n');
+  for (const a of f.alerts.slice(0, 4)) bloq.push(`${a.serviceName}: ${a.title} · ${tv(a.status)}`);
+  for (const p of f.prs.filter(p => p.kind === 'mine' && PR_TONE[p.status] === 'bad')) bloq.push(`PR ${p.key} · ${tv(p.status)}`);
+  for (const r of f.late.slice(0, 3)) bloq.push(t('Atrasado: {title}', { title: r.title }));
+  const sec = (head, arr) => `**${head}**\n${arr.length ? arr.map(x => `- ${x}`).join('\n') : '- ' + t('(nada registrado)')}`;
+  return [sec(t('Ontem'), ontem), sec(t('Hoje'), hoje), sec(t('Bloqueios'), bloq)].join('\n\n');
 }
 
-const AI_RULES = 'Responda em português do Brasil, direto e curto. Use só os fatos do contexto que o app Morrow mandou; se algo não estiver lá, diga que não encontrou. Nunca invente prazos, nomes ou números.';
+// in English the model is told to answer in English (the key is the Portuguese rule)
+const AI_RULES = t('Responda em português do Brasil, direto e curto. Use só os fatos do contexto que o app Morrow mandou; se algo não estiver lá, diga que não encontrou. Nunca invente prazos, nomes ou números.');
 
 function aiAreaGate(g) {
-  if (!S.ai.connected) return `<div class="ai-gate"><p>Conecte o ChatGPT para escrever com IA, usando o seu plano.</p><button class="btn small" data-ai-act="open">Continuar com o ChatGPT</button></div>`;
-  if (!S.ai.plan) return `<div class="ai-gate"><p>O Morrow ainda não tem permissão para usar o seu plano do ChatGPT.</p><button class="btn small" data-ai-act="open">Autorizar o uso do plano</button></div>`;
-  if (!aiAllowed(g)) return `<div class="ai-gate"><p>A IA está desligada para <b>${esc(areaName(g))}</b>. Ao ligar, as notas e pendências desta área passam a ser enviadas ao ChatGPT quando você pedir. Confira o contrato do cliente (NDA) antes.</p><button class="btn small" data-ai-act="allow">Ligar a IA para ${esc(areaName(g))}</button></div>`;
+  if (!S.ai.connected) return `<div class="ai-gate"><p>${t('Conecte o ChatGPT para escrever com IA, usando o seu plano.')}</p><button class="btn small" data-ai-act="open">${t('Continuar com o ChatGPT')}</button></div>`;
+  if (!S.ai.plan) return `<div class="ai-gate"><p>${t('O Morrow ainda não tem permissão para usar o seu plano do ChatGPT.')}</p><button class="btn small" data-ai-act="open">${t('Autorizar o uso do plano')}</button></div>`;
+  if (!aiAllowed(g)) return `<div class="ai-gate"><p>${t('A IA está desligada para <b>{area}</b>. Ao ligar, as notas e pendências desta área passam a ser enviadas ao ChatGPT quando você pedir. Confira o contrato do cliente (NDA) antes.', { area: esc(areaName(g)) })}</p><button class="btn small" data-ai-act="allow">${t('Ligar a IA para {area}', { area: esc(areaName(g)) })}</button></div>`;
   return '';
 }
 
@@ -2873,11 +2899,11 @@ async function dailyDialog(g) {
   box.className = 'dialog ai-dialog';
   const paint = (extra = '') => {
     box.innerHTML = `<h2>${svg(ICO_DAILY, 18)} Daily · ${esc(areaName(g))}</h2>
-      <p class="g-lead">${usedAi ? 'Escrita pelo ChatGPT com as pendências e notas desta área. Revise antes de mandar.' : 'Montada por regras, sem IA, com o estado de agora desta área.'}</p>
+      <p class="g-lead">${usedAi ? t('Escrita pelo ChatGPT com as pendências e notas desta área. Revise antes de mandar.') : t('Montada por regras, sem IA, com o estado de agora desta área.')}</p>
       <div class="ai-out md">${DOMPurify.sanitize(md.render(text))}</div>
       ${extra}
       ${usedAi ? aiUsageLine() : aiAreaGate(g)}
-      <div class="actions"><span class="grow"></span>${aiReady() && aiAllowed(g) ? '<button class="btn" data-ai-act="write">Escrever com o ChatGPT</button>' : ''}<button class="btn" data-ai-act="copy">Copiar</button><button class="btn primary" data-ai-act="close">Fechar</button></div>`;
+      <div class="actions"><span class="grow"></span>${aiReady() && aiAllowed(g) ? `<button class="btn" data-ai-act="write">${t('Escrever com o ChatGPT')}</button>` : ''}<button class="btn" data-ai-act="copy">${t('Copiar')}</button><button class="btn primary" data-ai-act="close">${t('Fechar')}</button></div>`;
   };
   paint();
   const close = overlay(box);
@@ -2886,17 +2912,17 @@ async function dailyDialog(g) {
     if (!b) return;
     const act = b.dataset.aiAct;
     if (act === 'close') close();
-    else if (act === 'copy') { navigator.clipboard.writeText(text.replace(/\*\*/g, '')).then(() => toast('Daily copiada'), () => {}); }
+    else if (act === 'copy') { navigator.clipboard.writeText(text.replace(/\*\*/g, '')).then(() => toast(t('Daily copiada')), () => {}); }
     else if (act === 'usage') api.aiUsage();
     else if (act === 'open') { close(); aiDialog(); }
     else if (act === 'allow') { setAiAllowed(g, true); paint(); }
     else if (act === 'write') {
-      b.disabled = true; b.textContent = 'Escrevendo…';
+      b.disabled = true; b.textContent = t('Escrevendo…');
       const input = await factsText(g, f, { notes: [...f.meetings.slice(0, 2), ...f.recent.slice(0, 4).map(r => r.file)] });
       const out = box.querySelector('.ai-out');
       const r = await aiRun({
-        instructions: `${AI_RULES} Você escreve a daily (reunião diária) de um dev para o cliente "${areaName(g)}". Use exatamente três seções em Markdown: **Ontem**, **Hoje** e **Bloqueios**, cada uma com no máximo 5 tópicos curtos na primeira pessoa. Ontem: o que foi feito ou discutido nas últimas 24-36 h (reuniões, notas mexidas, PRs). Hoje: o que está em andamento, vence ou pede ação. Bloqueios: alertas de produção, CI quebrado, mudanças pedidas, atrasos; se não houver, escreva "Nenhum".`,
-        input: `Contexto da área:\n\n${input}`,
+        instructions: `${AI_RULES} ${t('Você escreve a daily (reunião diária) de um dev para o cliente "{area}". Use exatamente três seções em Markdown: **Ontem**, **Hoje** e **Bloqueios**, cada uma com no máximo 5 tópicos curtos na primeira pessoa. Ontem: o que foi feito ou discutido nas últimas 24-36 h (reuniões, notas mexidas, PRs). Hoje: o que está em andamento, vence ou pede ação. Bloqueios: alertas de produção, CI quebrado, mudanças pedidas, atrasos; se não houver, escreva "Nenhum".', { area: areaName(g) })}`,
+        input: `${t('Contexto da área:')}\n\n${input}`,
         onText: s => { out.innerHTML = DOMPurify.sanitize(md.render(s)); },
       });
       if (r.ok) { text = r.text; usedAi = true; paint(); }
@@ -2906,7 +2932,9 @@ async function dailyDialog(g) {
 }
 
 // ---------- perguntar ao cliente ----------
-const STOP_PT = new Set('para pelo pela pelos pelas como qual quais quando onde porque quem sobre entre depois antes isso essa esse esta este aquele aquela ainda muito mais menos tudo todo toda todos todas cliente combinamos fizemos ficou fica sendo foram será seria tinha temos tem nosso nossa vocês voce você'.split(' '));
+// words left out of the note search (Portuguese and English questions)
+const STOP_PT = new Set(('para pelo pela pelos pelas como qual quais quando onde porque quem sobre entre depois antes isso essa esse esta este aquele aquela ainda muito mais menos tudo todo toda todos todas cliente combinamos fizemos ficou fica sendo foram será seria tinha temos tem nosso nossa vocês voce você'
+  + ' what which when where why who whom whose about with without from into that this these those there their they them then than have has had were was been being does did done will would should could shall might must also just only some many much more most other others over under after before again still client agreed said says what\'s').split(' '));
 async function notesFor(question, g) {
   const words = [...new Set(question.toLowerCase().normalize('NFC').split(/[^\p{L}\p{N}-]+/u).filter(w => w.length >= 4 && !STOP_PT.has(w)))].slice(0, 6);
   const score = new Map();
@@ -2925,15 +2953,15 @@ function askDialog(g) {
   const box = document.createElement('div');
   box.className = 'dialog ai-dialog';
   let lastSources = [];
-  box.innerHTML = `<h2>${svg(ICO_ASK, 18)} Perguntar sobre ${esc(areaName(g))}</h2>
-    <p class="g-lead">O ChatGPT responde só com as notas, atas e pendências desta área, e diz de qual nota tirou a resposta.</p>
+  box.innerHTML = `<h2>${svg(ICO_ASK, 18)} ${t('Perguntar sobre {area}', { area: esc(areaName(g)) })}</h2>
+    <p class="g-lead">${t('O ChatGPT responde só com as notas, atas e pendências desta área, e diz de qual nota tirou a resposta.')}</p>
     ${aiAreaGate(g)}
-    <div class="ai-ask"><textarea id="ai-q" rows="2" placeholder="Ex.: o que combinamos sobre o prazo da API de split?"></textarea><button class="btn primary" data-ai-act="ask"${aiReady() && aiAllowed(g) ? '' : ' disabled'}>Perguntar</button></div>
+    <div class="ai-ask"><textarea id="ai-q" rows="2" placeholder="${t('Ex.: o que combinamos sobre o prazo da API de split?')}"></textarea><button class="btn primary" data-ai-act="ask"${aiReady() && aiAllowed(g) ? '' : ' disabled'}>${t('Perguntar')}</button></div>
     <div class="ai-out md" hidden></div>
     <div class="ai-src" hidden></div>
     <div class="ai-err"></div>
     <div class="ai-foot">${aiReady() ? aiUsageLine() : ''}</div>
-    <div class="actions"><span class="grow"></span><button class="btn" data-ai-act="close">Fechar</button></div>`;
+    <div class="actions"><span class="grow"></span><button class="btn" data-ai-act="close">${t('Fechar')}</button></div>`;
   const close = overlay(box);
   const q = box.querySelector('#ai-q');
   setTimeout(() => q.focus(), 30);
@@ -2941,24 +2969,24 @@ function askDialog(g) {
     const question = q.value.trim();
     if (!question || !aiReady() || !aiAllowed(g)) return;
     const btn = box.querySelector('[data-ai-act=ask]');
-    btn.disabled = true; btn.textContent = 'Procurando…';
+    btn.disabled = true; btn.textContent = t('Procurando…');
     const out = box.querySelector('.ai-out'), src = box.querySelector('.ai-src'), err = box.querySelector('.ai-err');
     err.innerHTML = ''; src.hidden = true;
     const f = areaFacts(g);
     lastSources = await notesFor(question, g);
     const input = await factsText(g, f, { notes: [...lastSources, ...f.meetings.slice(0, 2)] });
-    btn.textContent = 'Respondendo…';
+    btn.textContent = t('Respondendo…');
     out.hidden = false; out.innerHTML = '<p class="muted">…</p>';
     const r = await aiRun({
-      instructions: `${AI_RULES} Você responde perguntas sobre o trabalho de um dev para o cliente "${areaName(g)}". Ao usar uma nota, cite o nome dela entre colchetes, por exemplo [2026-11-28 Planning da sprint].`,
-      input: `Pergunta: ${question}\n\nContexto da área:\n\n${input}`,
+      instructions: `${AI_RULES} ${t('Você responde perguntas sobre o trabalho de um dev para o cliente "{area}". Ao usar uma nota, cite o nome dela entre colchetes, por exemplo [2026-11-28 Planning da sprint].', { area: areaName(g) })}`,
+      input: `${t('Pergunta: {question}', { question })}\n\n${t('Contexto da área:')}\n\n${input}`,
       onText: s => { out.innerHTML = DOMPurify.sanitize(md.render(s)); },
     });
-    btn.disabled = false; btn.textContent = 'Perguntar';
+    btn.disabled = false; btn.textContent = t('Perguntar');
     if (!r.ok) { err.innerHTML = aiErrorHtml(r); if (!r.partial) out.hidden = true; return; }
     out.innerHTML = DOMPurify.sanitize(md.render(r.text));
     const used = [...lastSources, ...f.meetings.slice(0, 2)].filter((p, i, a) => a.indexOf(p) === i);
-    if (used.length) { src.hidden = false; src.innerHTML = `<span>Notas enviadas:</span>${used.map(p => `<a data-open-note="${esc(p)}">${esc(noteName(p))}</a>`).join('')}`; }
+    if (used.length) { src.hidden = false; src.innerHTML = `<span>${t('Notas enviadas:')}</span>${used.map(p => `<a data-open-note="${esc(p)}">${esc(noteName(p))}</a>`).join('')}`; }
   };
   q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); run(); } });
   box.addEventListener('click', async e => {
@@ -2980,9 +3008,9 @@ let aiBox = null;
 function aiWelcome() {
   const box = document.createElement('div');
   box.className = 'dialog ai-dialog ai-welcome';
-  box.innerHTML = `<h2>${svg(ICO_AI, 18)} Você está usando o seu plano do ChatGPT</h2>
-    <p class="g-lead">O que você pedir à IA no Morrow usa o seu plano do ChatGPT. Você acompanha e limita o uso nas configurações do ChatGPT.</p>
-    <div class="actions"><button class="linkish" data-ai-act="usage">Gerenciar uso</button><span class="grow"></span><button class="btn primary" data-ai-act="ok">Entendi</button></div>`;
+  box.innerHTML = `<h2>${svg(ICO_AI, 18)} ${t('Você está usando o seu plano do ChatGPT')}</h2>
+    <p class="g-lead">${t('O que você pedir à IA no Morrow usa o seu plano do ChatGPT. Você acompanha e limita o uso nas configurações do ChatGPT.')}</p>
+    <div class="actions"><button class="linkish" data-ai-act="usage">${t('Gerenciar uso')}</button><span class="grow"></span><button class="btn primary" data-ai-act="ok">${t('Entendi')}</button></div>`;
   const close = overlay(box);
   box.addEventListener('click', async e => {
     const b = e.target.closest('[data-ai-act]');
@@ -2995,8 +3023,8 @@ function aiWelcome() {
 function planMeters() {
   const plan = S.ai.usage && S.ai.usage.plan;
   const meter = (label, w) => `<div class="meter">${usageRing(Math.round(w.used), 44)}<div><b>${Math.round(w.used)}%</b><span>${label}</span><em>${esc(resetText(w.resetsAt) || '')}</em></div></div>`;
-  if (!plan || (!plan.primary && !plan.secondary)) return '<p class="ai-muted">O limite do plano aparece aqui quando o Codex está instalado neste computador.</p>';
-  return `<div class="meters">${plan.primary ? meter(`Janela de ${plan.primary.windowMinutes ? Math.round(plan.primary.windowMinutes / 60) : 5} horas`, plan.primary) : ''}${plan.secondary ? meter('Semanal', plan.secondary) : ''}</div>`;
+  if (!plan || (!plan.primary && !plan.secondary)) return `<p class="ai-muted">${t('O limite do plano aparece aqui quando o Codex está instalado neste computador.')}</p>`;
+  return `<div class="meters">${plan.primary ? meter(t('Janela de {h} horas', { h: plan.primary.windowMinutes ? Math.round(plan.primary.windowMinutes / 60) : 5 }), plan.primary) : ''}${plan.secondary ? meter(t('Semanal'), plan.secondary) : ''}</div>`;
 }
 
 function aiDialog() {
@@ -3009,19 +3037,19 @@ function aiDialog() {
     if (box.contains(document.activeElement) && /^(SELECT|INPUT)$/.test(document.activeElement.tagName)) return;
     const a = S.ai;
     const plan = a.usage && a.usage.plan;
-    const head = `<div class="ai-head"><div class="ai-logo">${svg(ICO_AI, 22)}</div><div class="ai-who"><b>ChatGPT</b><span class="${a.connected ? 'ok' : ''}">${a.connected ? esc(a.email || 'Conectado') : 'Não conectado'}</span></div>${a.connected ? '<button class="linkish" data-ai-act="disconnect">Desconectar</button>' : ''}</div>`;
+    const head = `<div class="ai-head"><div class="ai-logo">${svg(ICO_AI, 22)}</div><div class="ai-who"><b>ChatGPT</b><span class="${a.connected ? 'ok' : ''}">${a.connected ? esc(a.email || t('Conectado')) : t('Não conectado')}</span></div>${a.connected ? `<button class="linkish" data-ai-act="disconnect">${t('Desconectar')}</button>` : ''}</div>`;
     let secs;
-    if (a.busy === 'login') secs = `<div class="ai-sec"><div class="g-wait"><div class="spin"></div><div>Abrimos o ChatGPT no navegador. Entre na sua conta e autorize o Morrow a usar o seu plano; depois é só voltar para cá.</div></div></div>`;
-    else if (!a.connected) secs = `<div class="ai-sec"><p class="ai-muted">Sem chave de API: o Morrow usa o seu plano do ChatGPT (Plus ou Pro), pelo login oficial da OpenAI para apps de código aberto. Nada é enviado sem você pedir, e cada área precisa ser liberada uma a uma.</p><div><button class="btn primary" data-ai-act="connect">Continuar com o ChatGPT</button></div></div>`;
-    else if (!a.plan) secs = `<div class="ai-sec"><p class="ai-muted">O Morrow precisa da sua permissão para usar o plano do ChatGPT.</p><div><button class="btn primary" data-ai-act="connect">Autorizar o uso do plano</button></div></div>`;
+    if (a.busy === 'login') secs = `<div class="ai-sec"><div class="g-wait"><div class="spin"></div><div>${t('Abrimos o ChatGPT no navegador. Entre na sua conta e autorize o Morrow a usar o seu plano; depois é só voltar para cá.')}</div></div></div>`;
+    else if (!a.connected) secs = `<div class="ai-sec"><p class="ai-muted">${t('Sem chave de API: o Morrow usa o seu plano do ChatGPT (Plus ou Pro), pelo login oficial da OpenAI para apps de código aberto. Nada é enviado sem você pedir, e cada área precisa ser liberada uma a uma.')}</p><div><button class="btn primary" data-ai-act="connect">${t('Continuar com o ChatGPT')}</button></div></div>`;
+    else if (!a.plan) secs = `<div class="ai-sec"><p class="ai-muted">${t('O Morrow precisa da sua permissão para usar o plano do ChatGPT.')}</p><div><button class="btn primary" data-ai-act="connect">${t('Autorizar o uso do plano')}</button></div></div>`;
     else secs = `
-      <div class="ai-sec"><div class="ai-sec-t">Uso do plano${plan && plan.planType ? `<span class="ai-plan">${esc(String(plan.planType).toUpperCase())}</span>` : ''}<span class="grow"></span><button class="linkish" data-ai-act="usage">Gerenciar uso</button></div>${planMeters()}</div>
-      <div class="ai-sec"><div class="ai-sec-t">Modelo</div><select id="ai-model">${models.length ? models.map(m => `<option value="${esc(m.slug)}"${m.slug === a.model ? ' selected' : ''}>${esc(m.name)}</option>`).join('') : `<option>${esc(a.model || 'carregando…')}</option>`}</select>${modelsError ? `<p class="ai-muted ai-models-err">Não consegui atualizar a lista de modelos: ${esc(modelsError)} <button class="linkish" data-ai-act="models">Tentar de novo</button></p>` : ''}</div>
-      <div class="ai-sec"><div class="ai-sec-t">Áreas que a IA pode ler</div><div class="ai-chips">${groups.map(g => `<label class="own"><input type="checkbox" data-ai-area="${esc(aiKey(g))}"${aiAllowed(g) ? ' checked' : ''}>${g ? areaMark(g, 'mark conn-mark') : ''}${esc(areaName(g))}</label>`).join('')}</div><p class="ai-muted">Todas começam desligadas. Só o que é de uma área liberada vai para o ChatGPT, e só quando você pede. Confira o contrato de cada cliente (NDA) antes.</p></div>`;
-    box.innerHTML = `<h2>${svg(ICO_AI, 18)} Assistente</h2>
-      <p class="g-lead">Escreva a daily de cada cliente e pergunte sobre as notas, atas e pendências de uma área. Sem conectar, o Morrow continua montando a daily por regras.</p>
+      <div class="ai-sec"><div class="ai-sec-t">${t('Uso do plano')}${plan && plan.planType ? `<span class="ai-plan">${esc(String(plan.planType).toUpperCase())}</span>` : ''}<span class="grow"></span><button class="linkish" data-ai-act="usage">${t('Gerenciar uso')}</button></div>${planMeters()}</div>
+      <div class="ai-sec"><div class="ai-sec-t">${t('Modelo')}</div><select id="ai-model">${models.length ? models.map(m => `<option value="${esc(m.slug)}"${m.slug === a.model ? ' selected' : ''}>${esc(m.name)}</option>`).join('') : `<option>${esc(a.model || t('carregando…'))}</option>`}</select>${modelsError ? `<p class="ai-muted ai-models-err">${t('Não consegui atualizar a lista de modelos: {error}', { error: esc(modelsError) })} <button class="linkish" data-ai-act="models">${t('Tentar de novo')}</button></p>` : ''}</div>
+      <div class="ai-sec"><div class="ai-sec-t">${t('Áreas que a IA pode ler')}</div><div class="ai-chips">${groups.map(g => `<label class="own"><input type="checkbox" data-ai-area="${esc(aiKey(g))}"${aiAllowed(g) ? ' checked' : ''}>${g ? areaMark(g, 'mark conn-mark') : ''}${esc(areaName(g))}</label>`).join('')}</div><p class="ai-muted">${t('Todas começam desligadas. Só o que é de uma área liberada vai para o ChatGPT, e só quando você pede. Confira o contrato de cada cliente (NDA) antes.')}</p></div>`;
+    box.innerHTML = `<h2>${svg(ICO_AI, 18)} ${t('Assistente')}</h2>
+      <p class="g-lead">${t('Escreva a daily de cada cliente e pergunte sobre as notas, atas e pendências de uma área. Sem conectar, o Morrow continua montando a daily por regras.')}</p>
       <div class="ai-panel">${head}${secs}</div>
-      <div class="actions"><span class="src-legal">Usa o login oficial da OpenAI. O Morrow não tem vínculo com a OpenAI.</span><button class="btn" data-ai-act="close">Fechar</button></div>`;
+      <div class="actions"><span class="src-legal">${t('Usa o login oficial da OpenAI. O Morrow não tem vínculo com a OpenAI.')}</span><button class="btn" data-ai-act="close">${t('Fechar')}</button></div>`;
   };
   paint();
   aiBox = { paint };
@@ -3029,7 +3057,7 @@ function aiDialog() {
   const loadModels = async () => {
     const r = await api.aiModels();
     if (r.ok) { models = r.models; modelsError = ''; S.ai = await api.aiStatus(); }
-    else modelsError = /fetch failed|ENOTFOUND|ECONN|network/i.test(r.error || '') ? 'sem conexão com a OpenAI agora.' : r.error || 'erro desconhecido.';
+    else modelsError = /fetch failed|ENOTFOUND|ECONN|network/i.test(r.error || '') ? t('sem conexão com a OpenAI agora.') : r.error || t('erro desconhecido.');
     paint();
   };
   if (S.ai.connected && S.ai.plan) { loadModels(); api.aiRefreshPlan(false).then(st => { S.ai = st; renderAiNav(); paint(); }).catch(() => {}); }
@@ -3055,7 +3083,7 @@ function aiDialog() {
       paint();
       loadModels();
     } else if (act === 'disconnect') {
-      const ok = await api.confirm('Desconectar o ChatGPT?', 'O Morrow para de usar o seu plano. A daily continua funcionando por regras.', 'Desconectar');
+      const ok = await api.confirm(t('Desconectar o ChatGPT?'), t('O Morrow para de usar o seu plano. A daily continua funcionando por regras.'), t('Desconectar'));
       if (ok) { const r = await api.aiDisconnect(); if (r.ok) S.ai = r; paint(); }
     }
   });
@@ -3067,21 +3095,21 @@ api.onAiStatus(s => { S.ai = s; renderAiNav(); if (aiBox) aiBox.paint(); });
 // ---------- temas (Morrow, e paletas conhecidas como Dracula, One Dark, Catppuccin...) ----------
 let appliedVars = [];
 function applyTheme(id, { preview = false } = {}) {
-  const t = themeById(id || 'system');
+  const th = themeById(id || 'system');
   const root = document.documentElement;
   for (const k of appliedVars) root.style.removeProperty(k);
   appliedVars = [];
-  if (t.type === 'auto') delete root.dataset.theme;
-  else root.dataset.theme = t.type;
-  const vars = themeVars(t);
+  if (th.type === 'auto') delete root.dataset.theme;
+  else root.dataset.theme = th.type;
+  const vars = themeVars(th);
   if (vars) for (const [k, v] of Object.entries(vars)) { root.style.setProperty(k, v); appliedVars.push(k); }
-  root.dataset.palette = t.id;
+  root.dataset.palette = th.id;
   if (preview) return;
-  S.config.theme = t.id;
+  S.config.theme = th.id;
   const b = $('#btn-theme');
-  const dark = t.type === 'dark' || (t.type === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  b.innerHTML = t.type === 'auto' ? I.auto : dark ? I.moon : I.sun;
-  b.title = `Tema: ${t.name}${t.note ? ' (' + t.note.toLowerCase() + ')' : ''}`;
+  const dark = th.type === 'dark' || (th.type === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  b.innerHTML = th.type === 'auto' ? I.auto : dark ? I.moon : I.sun;
+  b.title = t('Tema e idioma') + ' · ' + t(th.name) + (th.note ? ' (' + t(th.note).toLowerCase() + ')' : '');
 }
 
 // cores da miniatura de cada tema
@@ -3089,13 +3117,13 @@ const MORROW_PREVIEW = {
   light: { bg: '#FBF7F2', side: '#F3ECE3', panel: '#FFFFFF', text: '#1B1824', muted: '#5C5669', accent: '#6A3FD4', kw: '#7A3FD6', str: '#1F7A4D', fn: '#1D5FC0' },
   dark: { bg: '#13111B', side: '#0D0C14', panel: '#1A1724', text: '#EEE6DD', muted: '#A8A3B5', accent: '#895EEE', kw: '#C4A5FF', str: '#8FD6A8', fn: '#8EC5FF' },
 };
-function themeThumb(t) {
+function themeThumb(th) {
   const one = c => `<div class="tp" style="--b:${c.bg};--s:${c.side};--p:${c.panel};--t:${c.text};--m:${c.muted};--a:${c.accent};--k:${c.kw};--g:${c.str};--f:${c.fn}">
       <i class="tp-side"><b></b><b></b><b></b></i>
       <div class="tp-main"><i class="tp-l w1"></i><i class="tp-l m w2"></i><div class="tp-card"><i class="tp-k"></i><i class="tp-g"></i><i class="tp-f"></i></div><span class="tp-btn"></span></div>
     </div>`;
-  if (t.type === 'auto') return `<div class="tp-split">${one(MORROW_PREVIEW.light)}${one(MORROW_PREVIEW.dark)}</div>`;
-  return one(t.c || MORROW_PREVIEW[t.type]);
+  if (th.type === 'auto') return `<div class="tp-split">${one(MORROW_PREVIEW.light)}${one(MORROW_PREVIEW.dark)}</div>`;
+  return one(th.c || MORROW_PREVIEW[th.type]);
 }
 
 function themeDialog() {
@@ -3103,27 +3131,31 @@ function themeDialog() {
   box.className = 'dialog theme-dialog';
   let current = S.config.theme || 'system';
   const groups = ['Morrow', 'Escuros', 'Claros'];
+  const langPref = S.langPref || 'auto';
+  const langOpts = [['auto', t('Automático (idioma do Windows)')], ['pt-BR', 'Português (Brasil)'], ['en', 'English']];
   const paint = () => {
-    box.innerHTML = `<h2>${svg('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>', 18)} Tema</h2>
-      <p class="g-lead">Passe o mouse para ver o tema no app; clique para usar. Os temas seguem as paletas oficiais de cada projeto.</p>
-      <div class="theme-list">${groups.map(g => `<div class="theme-group"><div class="theme-group-t">${g}</div><div class="theme-grid">${THEME_LIST.filter(t => t.group === g).map(t => `
-        <button class="theme-card${t.id === current ? ' on' : ''}" data-theme-id="${t.id}">${themeThumb(t)}<span class="theme-name"><b>${esc(t.name)}</b><em>${esc(t.note || t.by || (t.type === 'dark' ? 'Escuro' : 'Claro'))}</em></span></button>`).join('')}</div></div>`).join('')}</div>
-      <div class="actions"><span class="src-legal">Nomes e paletas pertencem aos seus autores; o Morrow só usa as cores publicadas.</span><button class="btn primary" data-act="close">Pronto</button></div>`;
+    box.innerHTML = `<h2>${svg('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>', 18)} ${t('Tema e idioma')}</h2>
+      <div class="fields one theme-lang"><label>${t('Idioma')}<select data-lang>${langOpts.map(([v, label]) => `<option value="${v}"${v === langPref ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select></label></div>
+      <p class="g-lead">${t('Passe o mouse para ver o tema no app; clique para usar. Os temas seguem as paletas oficiais de cada projeto.')}</p>
+      <div class="theme-list">${groups.map(g => `<div class="theme-group"><div class="theme-group-t">${esc(t(g))}</div><div class="theme-grid">${THEME_LIST.filter(th => th.group === g).map(th => `
+        <button class="theme-card${th.id === current ? ' on' : ''}" data-theme-id="${th.id}">${themeThumb(th)}<span class="theme-name"><b>${esc(t(th.name))}</b><em>${esc(th.note ? t(th.note) : th.by || (th.type === 'dark' ? t('Escuro') : t('Claro')))}</em></span></button>`).join('')}</div></div>`).join('')}</div>
+      <div class="actions"><span class="src-legal">${t('Nomes e paletas pertencem aos seus autores; o Morrow só usa as cores publicadas.')}</span><button class="btn primary" data-act="close">${t('Pronto')}</button></div>`;
   };
   paint();
   const close = overlay(box, () => applyTheme(current));
   box.addEventListener('mouseover', e => { const c = e.target.closest('[data-theme-id]'); if (c) applyTheme(c.dataset.themeId, { preview: true }); });
   box.addEventListener('mouseleave', () => applyTheme(current, { preview: true }));
   box.addEventListener('focusin', e => { const c = e.target.closest('[data-theme-id]'); if (c) applyTheme(c.dataset.themeId, { preview: true }); });
+  box.addEventListener('change', e => { if (e.target.matches('[data-lang]')) { close(); setLanguage(e.target.value); } });
   box.addEventListener('click', e => {
     const c = e.target.closest('[data-theme-id]');
     if (c) {
       current = c.dataset.themeId;
       applyTheme(current);
       api.setConfig('theme', current);
-      const t = themeById(current);
-      api.setConfig('themeBg', t.c ? t.c.bg : null);
-      api.setConfig('themeType', t.type);
+      const th = themeById(current);
+      api.setConfig('themeBg', th.c ? th.c.bg : null);
+      api.setConfig('themeType', th.type);
       box.querySelectorAll('.theme-card').forEach(x => x.classList.toggle('on', x.dataset.themeId === current));
       return;
     }
@@ -3131,6 +3163,14 @@ function themeDialog() {
   });
 }
 $('#btn-theme').onclick = () => themeDialog();
+
+// language: 'auto' (follows Windows), 'pt-BR' or 'en'. Saves the open note and reloads the window,
+// so every screen is drawn again in the new language (main.js reloads it and rebuilds the menus and the tray).
+async function setLanguage(pref) {
+  if (!pref || pref === (S.langPref || 'auto')) return;
+  await save();
+  await api.setSetting('lang', pref);
+}
 
 function toggleSidebar() {
   const hidden = document.body.classList.toggle('no-sidebar');
@@ -3225,12 +3265,12 @@ function renderUpdate() {
   const u = S.update || {};
   if (u.state === 'available') {
     b.hidden = false; b.className = 'update-pill ready';
-    b.innerHTML = `${svg('<path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z"/>', 13)}<span>Nova versão ${esc(u.version || '')}</span>`;
-    b.title = 'Há uma versão nova do Morrow. Clique para ver o que mudou.';
+    b.innerHTML = `${svg('<path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z"/>', 13)}<span>${t('Nova versão {version}', { version: esc(u.version || '') })}</span>`;
+    b.title = t('Há uma versão nova do Morrow. Clique para ver o que mudou.');
   } else if (u.state === 'downloading' || u.state === 'ready') {
     b.hidden = false; b.className = 'update-pill';
-    b.innerHTML = `<i class="cs-spin"></i><span>${u.state === 'ready' ? 'Reiniciando…' : `Atualizando${u.percent ? ' · ' + u.percent + '%' : '…'}`}</span>`;
-    b.title = 'Baixando a versão que você pediu';
+    b.innerHTML = `<i class="cs-spin"></i><span>${u.state === 'ready' ? t('Reiniciando…') : u.percent ? `${t('Atualizando')} · ${u.percent}%` : t('Atualizando…')}</span>`;
+    b.title = t('Baixando a versão que você pediu');
   } else b.hidden = true;
 }
 const fmtMB = n => (n ? `${Math.round(n / 1048576)} MB` : '');
@@ -3240,11 +3280,11 @@ function updateDialog() {
   const box = document.createElement('div');
   box.className = 'dialog update-dialog';
   box.innerHTML = `<h2>${svg('<path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z"/>', 18)} Morrow ${esc(u.version)}</h2>
-    <p class="g-lead">Você está na ${esc(u.current || '')}. O que mudou:</p>
-    <div class="update-notes">${u.notes ? DOMPurify.sanitize(md.render(u.notes)) : '<p class="ai-muted">Sem descrição.</p>'}</div>
+    <p class="g-lead">${t('Você está na {version}. O que mudou:', { version: esc(u.current || '') })}</p>
+    <div class="update-notes">${u.notes ? DOMPurify.sanitize(md.render(u.notes)) : `<p class="ai-muted">${t('Sem descrição.')}</p>`}</div>
     ${u.error ? `<p class="g-error">${esc(u.error)}</p>` : ''}
-    <p class="update-fine">Ao clicar, o Morrow baixa a versão nova${u.size ? ` (${fmtMB(u.size)})` : ''} do GitHub do projeto, fecha e abre de novo já atualizado. As suas notas não mudam.</p>
-    <div class="actions"><span class="grow"></span><button class="btn" data-act="later">Agora não</button><button class="btn primary" data-act="install">Baixar e instalar</button></div>`;
+    <p class="update-fine">${u.size ? t('Ao clicar, o Morrow baixa a versão nova ({size}) do GitHub do projeto, fecha e abre de novo já atualizado. As suas notas não mudam.', { size: fmtMB(u.size) }) : t('Ao clicar, o Morrow baixa a versão nova do GitHub do projeto, fecha e abre de novo já atualizado. As suas notas não mudam.')}</p>
+    <div class="actions"><span class="grow"></span><button class="btn" data-act="later">${t('Agora não')}</button><button class="btn primary" data-act="install">${t('Baixar e instalar')}</button></div>`;
   const close = overlay(box);
   box.addEventListener('click', async e => {
     const a = e.target.closest('[data-act]');
@@ -3258,8 +3298,8 @@ api.onUpdateStatus(u => {
   const was = (S.update || {}).state;
   S.update = { ...(S.update || {}), ...u };
   renderUpdate();
-  if (u.state === 'available' && was !== 'available') toast(`Nova versão do Morrow: ${u.version}. Veja o que mudou no rodapé.`);
-  if (u.state === 'available' && u.error && was === 'downloading') toast(`Não deu para baixar a atualização: ${u.error}`);
+  if (u.state === 'available' && was !== 'available') toast(t('Nova versão do Morrow: {version}. Veja o que mudou no rodapé.', { version: u.version }));
+  if (u.state === 'available' && u.error && was === 'downloading') toast(t('Não deu para baixar a atualização: {error}', { error: u.error }));
 });
 api.updateStatus().then(u => { S.update = u; renderUpdate(); }).catch(() => {});
 api.aiStatus().then(st => { S.ai = st; renderAiNav(); }).catch(() => {});
@@ -3293,6 +3333,7 @@ function errMsg(err) {
 async function init() {
   const data = await api.init();
   S.config = data.config || {};
+  S.langPref = S.config.lang || 'auto';
   applyTheme(S.config.theme || 'system');
   if (S.config.sidebarWidth) document.documentElement.style.setProperty('--side-w', S.config.sidebarWidth + 'px');
   if (S.config.sidebarHidden) document.body.classList.add('no-sidebar');
@@ -3311,4 +3352,4 @@ async function init() {
 init();
 
 // para os testes locais
-window.__notas = { S, view, openFile, setMode, setView, setArea, areaDialog, saveAreas, renderToday, toggleTask, newNote, quickOpen, searchAll, refreshTree, getContent, reminderDialog, reminderAlert, loadReminders, aboutDialog, showWelcome };
+window.__notas = { S, view, openFile, setMode, setView, setArea, areaDialog, saveAreas, renderToday, toggleTask, newNote, quickOpen, searchAll, refreshTree, getContent, reminderDialog, reminderAlert, loadReminders, aboutDialog, showWelcome, themeDialog, issuesDialog, aiDialog, meetingsDialog, lang: getLang };

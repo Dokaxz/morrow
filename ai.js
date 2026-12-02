@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { secretStore } from './mcp-connection.js';
 import { findCodex, readCodexLimits } from './codex-limits.js';
+import { t, getLang } from './i18n.js';
 
 // MORROW_OPENAI_* só são usados nos testes locais (servidor falso)
 const AUTH = (process.env.MORROW_OPENAI_AUTH || 'https://auth.openai.com').replace(/\/+$/, '');
@@ -158,7 +159,7 @@ export function createAI({ userData, safeStorage, openExternal, onStatus = () =>
   function listen(expectedState) {
     return new Promise((resolve, reject) => {
       const tryPort = i => {
-        if (i >= PORTS.length) { reject(fail('port', 'Não consegui abrir uma porta local para o login')); return; }
+        if (i >= PORTS.length) { reject(fail('port', t('Não consegui abrir uma porta local para o login'))); return; }
         let done;
         const result = new Promise((res, rej) => { done = { res, rej }; });
         const server = http.createServer((req, res) => {
@@ -169,15 +170,15 @@ export function createAI({ userData, safeStorage, openExternal, onStatus = () =>
           const code = u.searchParams.get('code');
           const ok = okState && code && !err;
           res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-          res.end(`<!doctype html><meta charset="utf-8"><title>Morrow</title><body style="font-family:Segoe UI,sans-serif;background:#1b1b1f;color:#e7e5e0;display:grid;place-items:center;height:100vh;margin:0"><div style="text-align:center"><h2>${ok ? 'Pronto! O ChatGPT está conectado ao Morrow.' : 'O login não foi concluído.'}</h2><p style="color:#a29e97">${ok ? 'Pode fechar esta aba e voltar para o Morrow.' : 'Volte para o Morrow e tente de novo.'}</p></div>`);
-          if (!okState) done.rej(fail('state', 'O retorno do login não confere. Tente de novo.'));
-          else if (err) done.rej(fail(err, err === 'access_denied' ? 'Você não autorizou o Morrow no ChatGPT.' : (u.searchParams.get('error_description') || err)));
-          else if (!code) done.rej(fail('no_code', 'O ChatGPT não devolveu o código de login.'));
+          res.end(`<!doctype html><html lang="${getLang()}"><meta charset="utf-8"><title>Morrow</title><body style="font-family:Segoe UI,sans-serif;background:#1b1b1f;color:#e7e5e0;display:grid;place-items:center;height:100vh;margin:0"><div style="text-align:center"><h2>${ok ? t('Pronto! O ChatGPT está conectado ao Morrow.') : t('O login não foi concluído.')}</h2><p style="color:#a29e97">${ok ? t('Pode fechar esta aba e voltar para o Morrow.') : t('Volte para o Morrow e tente de novo.')}</p></div>`);
+          if (!okState) done.rej(fail('state', t('O retorno do login não confere. Tente de novo.')));
+          else if (err) done.rej(fail(err, err === 'access_denied' ? t('Você não autorizou o Morrow no ChatGPT.') : (u.searchParams.get('error_description') || err)));
+          else if (!code) done.rej(fail('no_code', t('O ChatGPT não devolveu o código de login.')));
           else done.res({ code, clientId: u.searchParams.get('client_id') });
         });
         server.once('error', () => tryPort(i + 1));
         server.listen(PORTS[i], '127.0.0.1', () => {
-          const timer = setTimeout(() => done.rej(fail('timeout', 'O login demorou demais. Tente de novo.')), 5 * 60 * 1000);
+          const timer = setTimeout(() => done.rej(fail('timeout', t('O login demorou demais. Tente de novo.'))), 5 * 60 * 1000);
           const close = () => { clearTimeout(timer); server.close(); };
           resolve({ port: PORTS[i], result: result.finally(close), close });
         });
@@ -198,30 +199,30 @@ export function createAI({ userData, safeStorage, openExternal, onStatus = () =>
   let jwksCache = null;
   async function verifyIdToken(idToken, clientId, nonce) {
     const [h, p, s] = String(idToken || '').split('.');
-    if (!h || !p || !s) throw fail('id_token', 'O ChatGPT devolveu um login inválido.');
+    if (!h || !p || !s) throw fail('id_token', t('O ChatGPT devolveu um login inválido.'));
     const header = JSON.parse(Buffer.from(h, 'base64url').toString('utf8'));
     const claims = JSON.parse(Buffer.from(p, 'base64url').toString('utf8'));
-    if (header.alg !== 'RS256') throw fail('id_token', 'Assinatura do login em formato inesperado.');
+    if (header.alg !== 'RS256') throw fail('id_token', t('Assinatura do login em formato inesperado.'));
     if (!jwksCache || !jwksCache.keys.some(k => k.kid === header.kid)) {
       const r = await fetch(`${AUTH}/.well-known/jwks.json`);
       jwksCache = await r.json();
     }
     const jwk = (jwksCache.keys || []).find(k => k.kid === header.kid) || (jwksCache.keys || [])[0];
-    if (!jwk) throw fail('id_token', 'Não achei a chave para conferir o login.');
+    if (!jwk) throw fail('id_token', t('Não achei a chave para conferir o login.'));
     const key = crypto.createPublicKey({ key: jwk, format: 'jwk' });
     const valid = crypto.verify('RSA-SHA256', Buffer.from(`${h}.${p}`), key, Buffer.from(s, 'base64url'));
-    if (!valid) throw fail('id_token', 'A assinatura do login não confere.');
+    if (!valid) throw fail('id_token', t('A assinatura do login não confere.'));
     const now = Date.now() / 1000;
     const aud = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-    if (claims.iss !== AUTH) throw fail('id_token', 'O login veio de um emissor inesperado.');
-    if (!aud.includes(clientId)) throw fail('id_token', 'O login não é deste app.');
-    if (claims.exp && claims.exp < now - 60) throw fail('id_token', 'O login expirou. Tente de novo.');
-    if (nonce && claims.nonce !== nonce) throw fail('id_token', 'O retorno do login não confere. Tente de novo.');
+    if (claims.iss !== AUTH) throw fail('id_token', t('O login veio de um emissor inesperado.'));
+    if (!aud.includes(clientId)) throw fail('id_token', t('O login não é deste app.'));
+    if (claims.exp && claims.exp < now - 60) throw fail('id_token', t('O login expirou. Tente de novo.'));
+    if (nonce && claims.nonce !== nonce) throw fail('id_token', t('O retorno do login não confere. Tente de novo.'));
     return claims;
   }
 
   async function connect() {
-    if (busy === 'login') throw fail('busy', 'O login já está aberto no navegador.');
+    if (busy === 'login') throw fail('busy', t('O login já está aberto no navegador.'));
     emit({ busy: 'login' });
     const state = rand(), nonce = rand(), verifier = rand();
     const challenge = b64url(crypto.createHash('sha256').update(verifier).digest());
@@ -248,25 +249,25 @@ export function createAI({ userData, safeStorage, openExternal, onStatus = () =>
       const { code, clientId: issued } = await srv.result;
       let clientId = auth.client_id;
       if (firstTime) {
-        if (!issued || issued === 'dynamic_agent_client') throw fail('registration', 'O ChatGPT não concluiu o registro do Morrow. Tente de novo.');
+        if (!issued || issued === 'dynamic_agent_client') throw fail('registration', t('O ChatGPT não concluiu o registro do Morrow. Tente de novo.'));
         clientId = issued;
       } else if (issued && issued !== auth.client_id) {
-        throw fail('registration', 'O ChatGPT devolveu outro registro do app. Tente de novo.');
+        throw fail('registration', t('O ChatGPT devolveu outro registro do app. Tente de novo.'));
       }
-      const t = await postForm(`${AUTH}/api/accounts/oauth/token`, { grant_type: 'authorization_code', client_id: clientId, code, code_verifier: verifier, redirect_uri: redirect, resource: RESOURCE });
-      if (!t.ok || !t.json.access_token) throw fail(t.json.error || 'token', t.json.error_description || 'O ChatGPT recusou o login. Tente de novo.');
-      const claims = await verifyIdToken(t.json.id_token, clientId, nonce);
-      if (auth.sub && auth.client_id === clientId && claims.sub !== auth.sub) throw fail('account', 'Você entrou com outra conta do ChatGPT. Saia do ChatGPT no navegador e tente de novo.');
+      const tok = await postForm(`${AUTH}/api/accounts/oauth/token`, { grant_type: 'authorization_code', client_id: clientId, code, code_verifier: verifier, redirect_uri: redirect, resource: RESOURCE });
+      if (!tok.ok || !tok.json.access_token) throw fail(tok.json.error || 'token', tok.json.error_description || t('O ChatGPT recusou o login. Tente de novo.'));
+      const claims = await verifyIdToken(tok.json.id_token, clientId, nonce);
+      if (auth.sub && auth.client_id === clientId && claims.sub !== auth.sub) throw fail('account', t('Você entrou com outra conta do ChatGPT. Saia do ChatGPT no navegador e tente de novo.'));
       auth = {
         ...auth,
         client_id: clientId,
         sub: claims.sub,
         email: claims.email || auth.email || null,
-        id_token: t.json.id_token,
-        access_token: t.json.access_token,
-        refresh_token: t.json.refresh_token || auth.refresh_token,
-        expires_at: Date.now() + (t.json.expires_in || 3600) * 1000,
-        scopes: String(t.json.scope || '').split(/\s+/).filter(Boolean),
+        id_token: tok.json.id_token,
+        access_token: tok.json.access_token,
+        refresh_token: tok.json.refresh_token || auth.refresh_token,
+        expires_at: Date.now() + (tok.json.expires_in || 3600) * 1000,
+        scopes: String(tok.json.scope || '').split(/\s+/).filter(Boolean),
         account_id: ((claims['https://api.openai.com/auth'] || {}).chatgpt_account_id) || auth.account_id || null,
       };
       save();
@@ -283,7 +284,7 @@ export function createAI({ userData, safeStorage, openExternal, onStatus = () =>
 
   // renova o acesso perto do fim (o acesso dura 1 h; a renovação, 30 dias e se renova junto)
   async function accessToken() {
-    if (!auth.refresh_token) throw fail('not_connected', 'Conecte o ChatGPT primeiro.');
+    if (!auth.refresh_token) throw fail('not_connected', t('Conecte o ChatGPT primeiro.'));
     if (auth.access_token && auth.expires_at - Date.now() > 2 * 60 * 1000) return auth.access_token;
     if (!refreshing) {
       refreshing = (async () => {
@@ -291,9 +292,9 @@ export function createAI({ userData, safeStorage, openExternal, onStatus = () =>
         if (!r.ok || !r.json.access_token) {
           if (r.status >= 400 && r.status < 500) {
             delete auth.access_token; delete auth.refresh_token; save(); emit({});
-            throw fail('session_ended', 'O acesso ao ChatGPT acabou ou foi desconectado. Conecte de novo.');
+            throw fail('session_ended', t('O acesso ao ChatGPT acabou ou foi desconectado. Conecte de novo.'));
           }
-          throw fail('refresh', 'Não consegui renovar o acesso ao ChatGPT agora. Tente de novo em instantes.');
+          throw fail('refresh', t('Não consegui renovar o acesso ao ChatGPT agora. Tente de novo em instantes.'));
         }
         auth.access_token = r.json.access_token;
         if (r.json.refresh_token) auth.refresh_token = r.json.refresh_token;
@@ -336,22 +337,22 @@ export function createAI({ userData, safeStorage, openExternal, onStatus = () =>
     const e = (body && body.error) || {};
     const code = e.code || (httpStatus === 401 ? 'unauthorized' : httpStatus === 403 ? 'forbidden' : httpStatus === 503 ? 'unavailable' : 'http_' + httpStatus);
     const msgs = {
-      subscription_sharing_usage_limit_exceeded: 'Você chegou ao limite de uso do ChatGPT para o Morrow (do plano ou deste app).',
-      subscription_sharing_user_not_eligible: 'O seu plano ou workspace do ChatGPT não permite usar o plano neste app.',
-      subscription_sharing_usage_unavailable: 'O ChatGPT não conseguiu conferir o seu uso agora. Tente de novo em instantes.',
-      subscription_sharing_user_unavailable: 'O ChatGPT está indisponível agora. Tente de novo em instantes.',
-      subscription_sharing_invalid_user: 'O ChatGPT não reconheceu a sua conta. Conecte de novo.',
-      unauthorized: 'O ChatGPT não aceitou o acesso. Conecte de novo.',
-      forbidden: 'O ChatGPT bloqueou o pedido (região ou permissão).',
-      unavailable: 'O uso do plano do ChatGPT está indisponível agora. Tente de novo em instantes.',
+      subscription_sharing_usage_limit_exceeded: t('Você chegou ao limite de uso do ChatGPT para o Morrow (do plano ou deste app).'),
+      subscription_sharing_user_not_eligible: t('O seu plano ou workspace do ChatGPT não permite usar o plano neste app.'),
+      subscription_sharing_usage_unavailable: t('O ChatGPT não conseguiu conferir o seu uso agora. Tente de novo em instantes.'),
+      subscription_sharing_user_unavailable: t('O ChatGPT está indisponível agora. Tente de novo em instantes.'),
+      subscription_sharing_invalid_user: t('O ChatGPT não reconheceu a sua conta. Conecte de novo.'),
+      unauthorized: t('O ChatGPT não aceitou o acesso. Conecte de novo.'),
+      forbidden: t('O ChatGPT bloqueou o pedido (região ou permissão).'),
+      unavailable: t('O uso do plano do ChatGPT está indisponível agora. Tente de novo em instantes.'),
     };
-    return fail(code, msgs[code] || e.message || (body && body.detail) || `O ChatGPT respondeu ${httpStatus}.`, { limit: code === 'subscription_sharing_usage_limit_exceeded' });
+    return fail(code, msgs[code] || e.message || (body && body.detail) || t('O ChatGPT respondeu {status}.', { status: httpStatus }), { limit: code === 'subscription_sharing_usage_limit_exceeded' });
   }
 
   // ---------- respostas (Responses API em streaming) ----------
   // instructions: orientação do app; input: texto do usuário com o contexto montado pelo Morrow.
   async function ask({ instructions, input, onDelta = () => {} }) {
-    if (!planEnabled()) throw fail('plan_disabled', 'O Morrow não tem permissão para usar o seu plano do ChatGPT. Conecte de novo e autorize o uso do plano.');
+    if (!planEnabled()) throw fail('plan_disabled', t('O Morrow não tem permissão para usar o seu plano do ChatGPT. Conecte de novo e autorize o uso do plano.'));
     const token = await accessToken();
     if (!auth.model) await models().catch(() => {});
     const body = {
@@ -387,11 +388,11 @@ export function createAI({ userData, safeStorage, openExternal, onStatus = () =>
           const err = (ev.response && ev.response.error) || ev.error || ev;
           throw apiError(429, { error: err });
         } else if (ev.type === 'response.incomplete') {
-          throw fail('incomplete', 'A resposta do ChatGPT veio incompleta. Tente de novo.', { partial: text });
+          throw fail('incomplete', t('A resposta do ChatGPT veio incompleta. Tente de novo.'), { partial: text });
         }
       }
     }
-    if (!completed) throw fail('interrupted', 'A resposta do ChatGPT foi interrompida. Tente de novo.', { partial: text });
+    if (!completed) throw fail('interrupted', t('A resposta do ChatGPT foi interrompida. Tente de novo.'), { partial: text });
     try { recordUsage(usage); } catch { /* informativo */ }
     emit({});
     refreshPlan().catch(() => {});

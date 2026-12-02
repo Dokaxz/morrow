@@ -5,9 +5,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import core from './granola-core.js';
 import { createMcpConnection, secretStore, friendly } from './mcp-connection.js';
+import { t } from './i18n.js';
 
 // MORROW_GRANOLA_MCP só é usado nos testes locais (servidor falso)
 const SERVER = new URL(process.env.MORROW_GRANOLA_MCP || 'https://mcp.granola.ai/mcp');
+// folder names are data paths inside the notes folder: they stay the same in every language
 const INBOX = 'Reuniões a classificar';
 const NO_AREAS = 'Reuniões';
 const DAY = 24 * 3600 * 1000;
@@ -41,7 +43,7 @@ export function createGranola({ userData, getRoot, getAreas, safeStorage, openEx
 
   async function refreshAccount(client) {
     try {
-      const tools = (await client.listTools()).tools.map(t => t.name);
+      const tools = (await client.listTools()).tools.map(x => x.name);
       if (!tools.includes('get_account_info')) return;
       const info = JSON.parse(await call(client, 'get_account_info', {}));
       conn.auth.email = info.email || null;
@@ -73,9 +75,9 @@ export function createGranola({ userData, getRoot, getAreas, safeStorage, openEx
 
   // ---------- sincronização ----------
   async function listIds(client, fromDate) {
-    const tools = (await client.listTools()).tools.map(t => t.name);
+    const tools = (await client.listTools()).tools.map(x => x.name);
     if (!tools.includes('search_meetings') || !tools.includes('get_meetings')) {
-      throw new Error('O Granola mudou a forma de listar reuniões. Atualize o Morrow para a versão mais nova.');
+      throw new Error(t('O Granola mudou a forma de listar reuniões. Atualize o Morrow para a versão mais nova.'));
     }
     const ids = [];
     let cursor;

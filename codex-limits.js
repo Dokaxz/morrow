@@ -5,6 +5,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { t } from './i18n.js';
 
 // onde o Codex costuma ficar no Windows (app da loja, app desktop e CLI)
 export function findCodex() {
@@ -39,9 +40,9 @@ export function readCodexLimits(exe, { timeoutMs = 15000, version = '0' } = {}) 
     let id = 0;
     const pending = new Map();
     const done = (err, val) => { clearTimeout(timer); try { p.kill(); } catch { /* já saiu */ } if (err) reject(err); else resolve(val); };
-    const timer = setTimeout(() => done(new Error('O Codex não respondeu a tempo')), timeoutMs);
+    const timer = setTimeout(() => done(new Error(t('O Codex não respondeu a tempo'))), timeoutMs);
     p.on('error', e => done(e));
-    p.on('exit', code => { if (pending.size) done(new Error(`O Codex fechou (código ${code})`)); });
+    p.on('exit', code => { if (pending.size) done(new Error(t('O Codex fechou (código {code})', { code }))); });
     const send = (method, params) => new Promise(res => { const i = ++id; pending.set(i, res); p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: i, method, params }) + '\n'); });
     p.stdout.on('data', d => {
       buf += d;
@@ -55,10 +56,10 @@ export function readCodexLimits(exe, { timeoutMs = 15000, version = '0' } = {}) 
     });
     (async () => {
       const init = await send('initialize', { clientInfo: { name: 'morrow', title: 'Morrow', version } });
-      if (init.error) throw new Error(init.error.message || 'O Codex recusou a conexão');
+      if (init.error) throw new Error(init.error.message || t('O Codex recusou a conexão'));
       p.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'initialized' }) + '\n');
       const r = await send('account/rateLimits/read', {});
-      if (r.error) throw new Error(r.error.message || 'O Codex não informou o limite');
+      if (r.error) throw new Error(r.error.message || t('O Codex não informou o limite'));
       const rl = (r.result && r.result.rateLimits) || {};
       return {
         planType: rl.planType || null,

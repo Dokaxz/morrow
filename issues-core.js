@@ -2,6 +2,7 @@
 // Lógica pura das issues (Jira e Linear): lê as respostas dos servidores MCP e monta a nota "Onde parei".
 // Sem rede e sem Electron, para dar para testar sozinho.
 const { safeFileName } = require('./granola-core.js');
+const { t, fmtDate } = require('./i18n.js');
 
 const parse = text => { try { return JSON.parse(text); } catch { return null; } };
 
@@ -110,8 +111,9 @@ function issueNote(issue, serviceName) {
     issue.url ? `link: ${issue.url}` : null,
     '---',
   ].filter(Boolean).join('\n');
-  const meta = [`Status no ${serviceName}: **${issue.status || '—'}**`, issue.due ? `prazo ${issue.due.split('-').reverse().join('/')}` : null, issue.project || null].filter(Boolean).join(' · ');
-  const content = `${fm}\n# ${issue.key} · ${issue.title}\n\n${issue.url ? `[Abrir no ${serviceName}](${issue.url}) · ` : ''}${meta}\n\n## Onde parei\n\n\n\n## Próximos passos\n\n\n\n## Anotações\n\n`;
+  const meta = [t('Status no {service}: **{status}**', { service: serviceName, status: issue.status || '—' }), issue.due ? t('prazo {date}', { date: fmtDate(issue.due) }) : null, issue.project || null].filter(Boolean).join(' · ');
+  const open = issue.url ? `[${t('Abrir no {service}', { service: serviceName })}](${issue.url}) · ` : '';
+  const content = `${fm}\n# ${issue.key} · ${issue.title}\n\n${open}${meta}\n\n## ${t('Onde parei')}\n\n\n\n## ${t('Próximos passos')}\n\n\n\n## ${t('Anotações')}\n\n`;
   return { fileName: safeFileName(safeFileName(`${issue.key} ${issue.title}`).slice(0, 90)) + '.md', content };
 }
 

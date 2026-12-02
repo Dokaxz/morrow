@@ -3,6 +3,8 @@
 // Morrow usa o app OAuth "Morrow" do projeto (o Client ID é público; não há segredo no app).
 // O token fica criptografado pelo Windows (safeStorage), como os outros.
 
+import { t } from './i18n.js';
+
 // MORROW_GITHUB_* só são usados nos testes locais (servidor falso)
 const LOGIN = process.env.MORROW_GITHUB_LOGIN || 'https://github.com';
 const API = process.env.MORROW_GITHUB_API || 'https://api.github.com';
@@ -24,48 +26,48 @@ export function createGithubConnection({ store, openExternal, version = '0' }) {
     const res = await fetch(url, { method: 'POST', headers: headers(), body: JSON.stringify(body) });
     const text = await res.text();
     let json;
-    try { json = JSON.parse(text); } catch { throw new Error(`O GitHub respondeu ${res.status}`); }
-    if (!res.ok && !json.error) throw new Error(json.message || `O GitHub respondeu ${res.status}`);
+    try { json = JSON.parse(text); } catch { throw new Error(t('O GitHub respondeu {status}', { status: res.status })); }
+    if (!res.ok && !json.error) throw new Error(json.message || t('O GitHub respondeu {status}', { status: res.status }));
     return json;
   }
 
   // onCode({ userCode, url }) mostra o código na tela enquanto espera a autorização
   async function login(onCode) {
-    if (!GITHUB_CLIENT_ID) throw new Error('Esta versão do Morrow ainda não tem o app do GitHub configurado.');
+    if (!GITHUB_CLIENT_ID) throw new Error(t('Esta versão do Morrow ainda não tem o app do GitHub configurado.'));
     cancelled = false;
     const d = await post(`${LOGIN}/login/device/code`, { client_id: GITHUB_CLIENT_ID, scope: SCOPE });
-    if (d.error) throw new Error(d.error === 'device_flow_disabled' ? 'O login por código está desligado no app do GitHub.' : d.error_description || d.error);
+    if (d.error) throw new Error(d.error === 'device_flow_disabled' ? t('O login por código está desligado no app do GitHub.') : d.error_description || d.error);
     onCode({ userCode: d.user_code, url: d.verification_uri });
     openExternal(d.verification_uri);
     let wait = Math.max(1, d.interval || 5) * 1000;
     const end = Date.now() + (d.expires_in || 900) * 1000;
     while (Date.now() < end) {
       await sleep(wait);
-      if (cancelled) throw new Error('Login cancelado');
-      const t = await post(`${LOGIN}/login/oauth/access_token`, { client_id: GITHUB_CLIENT_ID, device_code: d.device_code, grant_type: 'urn:ietf:params:oauth:grant-type:device_code' });
-      if (t.access_token) {
-        auth = { token: t.access_token, scope: t.scope || '' };
+      if (cancelled) throw new Error(t('Login cancelado'));
+      const r = await post(`${LOGIN}/login/oauth/access_token`, { client_id: GITHUB_CLIENT_ID, device_code: d.device_code, grant_type: 'urn:ietf:params:oauth:grant-type:device_code' });
+      if (r.access_token) {
+        auth = { token: r.access_token, scope: r.scope || '' };
         save();
         return;
       }
-      if (t.error === 'authorization_pending') continue;
-      if (t.error === 'slow_down') { wait = (t.interval ? t.interval * 1000 : wait + 5000); continue; }
-      if (t.error === 'expired_token') throw new Error('O código expirou. Conecte de novo.');
-      if (t.error === 'access_denied') throw new Error('Login cancelado no GitHub');
-      throw new Error(t.error_description || t.error || 'O GitHub recusou o login');
+      if (r.error === 'authorization_pending') continue;
+      if (r.error === 'slow_down') { wait = (r.interval ? r.interval * 1000 : wait + 5000); continue; }
+      if (r.error === 'expired_token') throw new Error(t('O código expirou. Conecte de novo.'));
+      if (r.error === 'access_denied') throw new Error(t('Login cancelado no GitHub'));
+      throw new Error(r.error_description || r.error || t('O GitHub recusou o login'));
     }
-    throw new Error('O código expirou. Conecte de novo.');
+    throw new Error(t('O código expirou. Conecte de novo.'));
   }
 
   async function graphql(query, variables) {
-    if (!auth.token) throw Object.assign(new Error('Conecte o GitHub primeiro'), { needsLogin: true });
+    if (!auth.token) throw Object.assign(new Error(t('Conecte o GitHub primeiro')), { needsLogin: true });
     const res = await fetch(`${API}/graphql`, { method: 'POST', headers: headers({ Authorization: `Bearer ${auth.token}` }), body: JSON.stringify({ query, variables }) });
     if (res.status === 401) {
       auth = {}; save();
-      throw Object.assign(new Error('O acesso ao GitHub foi revogado ou expirou. Conecte de novo.'), { needsLogin: true });
+      throw Object.assign(new Error(t('O acesso ao GitHub foi revogado ou expirou. Conecte de novo.')), { needsLogin: true });
     }
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json.message || `O GitHub respondeu ${res.status}`);
+    if (!res.ok) throw new Error(json.message || t('O GitHub respondeu {status}', { status: res.status }));
     if (!json.data && json.errors) throw new Error(json.errors.map(e => e.message).join('; '));
     return json; // pode vir com "errors" parciais (organização com SSO)
   }
