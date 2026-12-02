@@ -6,6 +6,20 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.16.0 · December 2, 2026
+
+### New
+- **Ready for contributions.** The code is now organized by where it runs: `src/main` (the app process, one module per topic), `src/core` (pure logic, with tests), `src/integrations` (Jira, Linear, GitHub, Sentry, Datadog, Granola, ChatGPT) and `src/renderer` (the window, split into editor, views, dialogs, connections, Assistant and theme). The map is in `docs/architecture.md`.
+- Contribution guide in Portuguese and English, PR template, issue forms, security policy and code of conduct.
+- Automatic checks on every change: tests (`npm test`) and a check that every text has an English translation and every name in the code is imported (`npm run check`).
+- The app works exactly as before: same screens, notes, settings and data folders.
+
+### Novidades
+- **Pronto para receber contribuições.** O código agora está organizado por onde roda: `src/main` (o processo do app, um módulo por assunto), `src/core` (lógica pura, com testes), `src/integrations` (Jira, Linear, GitHub, Sentry, Datadog, Granola, ChatGPT) e `src/renderer` (a janela, dividida em editor, telas, caixas de diálogo, conexões, Assistente e tema). O mapa está em `docs/architecture.md`.
+- Guia de contribuição em português e inglês, modelo de PR, formulários de issue, política de segurança e código de conduta.
+- Checagens automáticas em toda mudança: testes (`npm test`) e a conferência de que todo texto tem tradução para o inglês e todo nome no código tem import (`npm run check`).
+- O app funciona exatamente como antes: mesmas telas, notas, configurações e pastas de dados.
+
 ## 0.15.3 · December 2, 2026
 
 ### New

@@ -28,22 +28,23 @@ npm start        # compila src/ para dist/ e abre o app
 
 ## Onde fica cada coisa
 
-| Arquivo | O que faz |
+| Pasta | O que tem |
 | --- | --- |
-| `main.js` | Processo principal: arquivos, lembretes, bandeja, menus, atualização |
-| `preload.js` | Ponte entre a janela e o processo principal (`window.notas`) |
-| `src/renderer.js` | A interface inteira (editor, Hoje, calendário, diálogos) |
-| `reminder-core.js` | Leitura dos lembretes `(@AAAA-MM-DD HH:mm)` e da repetição 🔁 |
-| `issues.js`, `granola.js`, `ai.js`… | Integrações (Jira, Linear, GitHub, Sentry, Datadog, Granola, ChatGPT) |
-| `i18n.js`, `locales/en.js` | Idiomas: português (as chaves) e inglês |
-| `styles/tokens.css`, `style.css` | Design System: tokens e estilos |
+| `src/main/` | Processo principal: um módulo por assunto (pasta de notas, arquivos, lembretes, integrações, atualização, janela…) |
+| `src/main/preload.js` | Ponte entre a janela e o processo principal (`window.notas`) |
+| `src/core/` | Lógica pura, sem Electron: lembretes `(@AAAA-MM-DD HH:mm)` e 🔁, idiomas, leitura das integrações |
+| `src/core/i18n/locales/en.js` | Traduções para o inglês (a chave é o texto em português) |
+| `src/integrations/` | Rede e login das integrações (Jira, Linear, GitHub, Sentry, Datadog, Granola, ChatGPT) |
+| `src/renderer/` | A janela, em módulos: `editor/`, `views/`, `dialogs/`, `connections/`, `assistant/`, `lib/`… |
+| `src/renderer/styles/` | Design System: `tokens.css` e `app.css` |
+| `test/core/` | Testes do `src/core` (`npm test`) |
 
-As regras completas para quem mexe no código (pessoas e agentes de IA) estão no [AGENTS.md](AGENTS.md); o guia visual, no [DESIGN.md](DESIGN.md).
+O mapa completo, arquivo por arquivo, está em [docs/architecture.md](docs/architecture.md). As regras para quem mexe no código (pessoas e agentes de IA) estão no [AGENTS.md](AGENTS.md); o guia visual, no [DESIGN.md](DESIGN.md).
 
 ## Regras do projeto
 
-1. **Dois idiomas.** Todo texto que aparece para o usuário passa por `t('texto em português')` e ganha a tradução em `locales/en.js`. Plural com `tn(n, '{n} nota', '{n} notas')`. Datas e números com `locale()`/`fmtDate()`, nunca `'pt-BR'` fixo.
-2. **Design System.** Nada de cor ou tamanho literal no CSS ou no HTML gerado: use os tokens de `styles/tokens.css`. Ícones pelo helper `svg()`, sem emoji como ícone e sem biblioteca nova de ícones.
+1. **Dois idiomas.** Todo texto que aparece para o usuário passa por `t('texto em português')` e ganha a tradução em `src/core/i18n/locales/en.js`. Plural com `tn(n, '{n} nota', '{n} notas')`. Datas e números com `locale()`/`fmtDate()`, nunca `'pt-BR'` fixo.
+2. **Design System.** Nada de cor ou tamanho literal no CSS ou no HTML gerado: use os tokens de `src/renderer/styles/tokens.css`. Ícones pelo helper `svg()`, sem emoji como ícone e sem biblioteca nova de ícones.
 3. **Não mude sem combinar antes** (abra uma issue): `appId`, nome do produto, caminhos de dados (`userData`, `.morrow/`), associação de arquivos `.md`, mecanismo de atualização, formato dos arquivos Markdown do usuário, a sintaxe dos lembretes, os fluxos de login e onde os segredos ficam.
 4. **Sem telemetria**, sem conta e sem nuvem. O Morrow não manda nada para lugar nenhum sem o usuário pedir.
 5. **Dependência nova** só com motivo forte e combinada na issue. O app é pequeno de propósito.
@@ -53,8 +54,8 @@ As regras completas para quem mexe no código (pessoas e agentes de IA) estão n
 
 ```powershell
 npm run build
-node --check main.js; node --check preload.js
-node scripts/i18n-check.mjs     # não pode faltar tradução
+npm test          # testes do src/core
+npm run check     # traduções completas e nenhum nome sem import
 ```
 
 - Teste a mudança no app, **em português e em inglês** (Tema e idioma, no rodapé da barra lateral).

@@ -406,18 +406,15 @@ npm run dist       # gera o instalador em release/
 <details>
 <summary><b>Como o código está organizado</b></summary>
 
-| Arquivo | Papel |
+| Pasta | Papel |
 | :--- | :--- |
-| `main.js` | Processo principal do Electron: janela, arquivos, busca, áreas, bandeja, notificações e resumo da manhã. |
-| `preload.js` | Ponte entre a janela e o sistema (`contextIsolation` e `sandbox` ligados). |
-| `reminders.js` | Índice de lembretes, tarefas e notas recentes, e o relógio que dispara os avisos. |
-| `reminder-core.js` | Lê `(@data hora)` e as tarefas, calcula repetições. Usado pelos dois lados. |
-| `src/renderer.js` | Interface: editor (CodeMirror 6), árvore, leitura (markdown-it + DOMPurify), Hoje, calendário e áreas. Compilado para `dist/` pelo `build.mjs` (esbuild). |
-| `index.html`, `style.css` | Estrutura e estilos dos componentes (só com tokens, sem cores soltas). |
-| `styles/tokens.css` | Design System: fontes locais, paleta da marca e tokens dos temas Morrow claro e escuro. Guia em [`DESIGN.md`](DESIGN.md). |
-| `src/themes.js` | Paletas de terceiros (Dracula, Nord, GitHub…) por cima dos tokens. |
-| `scripts/brand-assets.js` | Gera os logos do app e os ícones (`build/icon.png`, `build/icon.ico`) a partir do kit da marca em `docs/brand/` (`npm run icon`). |
-| `scripts/copy-fonts.mjs` | Copia Inter e JetBrains Mono para `assets/fonts/` (`npm run fonts`). |
+| `src/main/` | Processo principal do Electron, um módulo por assunto: pasta de notas, arquivos, áreas, lembretes, integrações, atualização, janela, bandeja e menus. |
+| `src/core/` | Lógica pura, sem Electron e sem rede: lembretes, idiomas, leitura das respostas das integrações. Tem testes em `test/core/`. |
+| `src/integrations/` | Rede e login: Granola, Jira, Linear, GitHub, Sentry, Datadog e ChatGPT. Só leitura. |
+| `src/renderer/` | A janela: editor (CodeMirror 6), leitura (markdown-it + DOMPurify), Hoje, calendário, áreas e diálogos, em módulos. Os estilos ficam em `src/renderer/styles/`. |
+| `scripts/` | Build (esbuild), checagens (`npm run check`), notas de release, assets da marca (`npm run icon`) e fontes (`npm run fonts`). |
+
+O mapa completo, arquivo por arquivo, está em [`docs/architecture.md`](docs/architecture.md). `npm test` roda os testes e `npm run check` confere traduções e imports.
 
 **Teste sem clicar:** `NOTAS_USERDATA=<pasta> NOTAS_SMOKE=<roteiro.json> npx electron .` abre a janela fora da tela, executa os passos `{ "js": "...", "wait": 500, "shot": "print.png" }` e tira prints. Só funciona fora do instalador. Os prints deste README foram feitos assim.
 </details>

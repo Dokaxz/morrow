@@ -1,13 +1,13 @@
 # Tokens
 
-Source: [`styles/tokens.css`](../../styles/tokens.css). Loaded before `style.css` in `index.html`.
+Source: [`src/renderer/styles/tokens.css`](../../src/renderer/styles/tokens.css). Loaded before `src/renderer/styles/app.css` in `src/renderer/index.html`.
 
 ## How the theme is chosen
 
 - `:root` has `color-scheme: light dark`; `data-theme="light"` or `"dark"` pins one of them. Without `data-theme` (the "Morrow" theme, which follows Windows), the system preference applies.
 - Each Morrow semantic token is `light-dark(light-value, dark-value)`.
-- Third-party palettes (`src/themes.js`) set `data-theme` by type (light/dark) and override, through inline style, surfaces, text, lines, accent, states and syntax (`themeVars()`). **Status, scales, typography and motion still come from here**, so overdue red is red in any theme.
-- The window opens with the theme's background (`main.js`, `backgroundColor`): `#13111B` in dark, `#FBF7F2` in light.
+- Third-party palettes (`src/renderer/theme/themes.js`) set `data-theme` by type (light/dark) and override, through inline style, surfaces, text, lines, accent, states and syntax (`themeVars()`). **Status, scales, typography and motion still come from here**, so overdue red is red in any theme.
+- The window opens with the theme's background (`src/main/window.js`, `backgroundColor`): `#13111B` in dark, `#FBF7F2` in light.
 
 ## Primitives
 
@@ -94,4 +94,4 @@ Old aliases (`--ui`, `--prose`, `--mono`, `--shadow`) still work and point to th
 
 ## Client colors
 
-Area colors (`AREA_COLORS` in `src/renderer.js`) belong to the user and are saved in `.morrow/areas.json`. They are not tokens and don't change with the theme. Use them only for identification: the bar on top of the card, a dot, the area button, the chip border in the calendar.
+Area colors (`AREA_COLORS` in `src/renderer/areas/areas.js`) belong to the user and are saved in `.morrow/areas.json`. They are not tokens and don't change with the theme. Use them only for identification: the bar on top of the card, a dot, the area button, the chip border in the calendar.

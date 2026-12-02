@@ -2,7 +2,7 @@
 
 This is Morrow's visual guide. It applies to any interface change, whether made by a person or by an AI agent (Claude Code, Codex and others). The details live in [`docs/design-system/`](docs/design-system/README.md).
 
-> **Summary for the impatient:** use the tokens from [`styles/tokens.css`](styles/tokens.css), never loose colors or sizes; purple only for emphasis; status always with text or an icon, not just color; visible focus; no long animations; the logo is never redrawn.
+> **Summary for the impatient:** use the tokens from [`src/renderer/styles/tokens.css`](src/renderer/styles/tokens.css), never loose colors or sizes; purple only for emphasis; status always with text or an icon, not just color; visible focus; no long animations; the logo is never redrawn.
 
 ## 1. Philosophy
 
@@ -48,7 +48,7 @@ Status colors (independent of theme and brand): **danger/overdue** red, **succes
 
 ## 4. Tokens
 
-Everything is in [`styles/tokens.css`](styles/tokens.css), in three layers:
+Everything is in [`src/renderer/styles/tokens.css`](src/renderer/styles/tokens.css), in three layers:
 
 1. **Local fonts** (Inter and JetBrains Mono in `assets/fonts/`, no CDN).
 2. **Primitives** (`--night-*`, `--cream-*`, `--purple-*`, `--red-*`…, spacing, radius, font and timing scales). Don't use them directly in components.
@@ -66,7 +66,7 @@ Everything is in [`styles/tokens.css`](styles/tokens.css), in three layers:
 | Elevation | `--shadow-1` (selection), `--shadow-2` (toast, popover), `--shadow-3` (dialog), `--overlay` |
 | Scales | `--sp-*` (4 px), `--r-*` (radii), `--fs-*` (sizes), `--fw-*`, `--ctrl-*` (heights), `--icon-*`, `--dur-*`, `--ease-*` |
 
-The Morrow light and dark themes come from `light-dark()`; the mode comes from `data-theme` (or from Windows). Third-party palettes (`src/themes.js`) override only surfaces, text, accent and syntax. Full table in [`docs/design-system/design-tokens.md`](docs/design-system/design-tokens.md).
+The Morrow light and dark themes come from `light-dark()`; the mode comes from `data-theme` (or from Windows). Third-party palettes (`src/renderer/theme/themes.js`) override only surfaces, text, accent and syntax. Full table in [`docs/design-system/design-tokens.md`](docs/design-system/design-tokens.md).
 
 ## 5. Typography
 
@@ -93,7 +93,7 @@ Numbers that change or line up (times, counters, dates) use `font-variant-numeri
 
 ## 7. Iconography
 
-- **Stroke SVG** icons (24×24, `stroke-width` 1.8, round caps), via the `svg()` helper in `src/renderer.js`. It is the same language as Lucide; don't add a library.
+- **Stroke SVG** icons (24×24, `stroke-width` 1.8, round caps), via the `svg()` helper in `src/renderer/lib/icons.js`. It is the same language as Lucide; don't add a library.
 - Sizes: 14 (inline), 16 (default), 18 (dialog header).
 - Inherited color (`currentColor`): `--muted` at rest, `--text` on hover, `--accent` when active.
 - **No emoji as icons** in the interface. (🔁 still applies inside Markdown, because it is part of the recurrence syntax.)
@@ -151,10 +151,10 @@ Short and functional: `--dur-1` 90 ms (color, hover), `--dur-2` 140 ms (press, s
 
 | What | Where |
 | :--- | :--- |
-| Tokens | `styles/tokens.css` |
-| Components | `style.css` (no literal colors) |
-| Third-party palettes | `src/themes.js` |
-| Editor theme (CodeMirror) | `src/renderer.js` (`highlight`, `theme`) |
+| Tokens | `src/renderer/styles/tokens.css` |
+| Components | `src/renderer/styles/app.css` (no literal colors) |
+| Third-party palettes | `src/renderer/theme/themes.js` |
+| Editor theme (CodeMirror) | `src/renderer/editor/editor.js` (`highlight`, `theme`) |
 | Original brand kit | `docs/brand/` (logos, icons, guide, social preview) |
 | Assets used by the app | `assets/brand/`, `assets/fonts/`, `assets/integrations/` |
 | App icon | `build/icon.png` (window, tray, notification) and `build/icon.ico` (exe, installer) |

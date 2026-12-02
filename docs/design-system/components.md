@@ -1,6 +1,6 @@
 # Components
 
-All of them are in [`style.css`](../../style.css), built in `src/renderer.js` (HTML in template strings). There is no component framework: the pattern is **one class per role**, with modifiers.
+All of them are in [`src/renderer/styles/app.css`](../../src/renderer/styles/app.css), built by the modules in `src/renderer/` (HTML in template strings). There is no component framework: the pattern is **one class per role**, with modifiers.
 
 ## Buttons
 
@@ -107,7 +107,7 @@ Counters: `.cnt.hot` and `.cs-count.hot` (solid danger, white text), `.cnt.warn`
 
 ## Editor (CodeMirror)
 
-In `src/renderer.js`: `highlight` (headings in `--text-strong`, links `--accent`, code `--code`) and `theme` (cursor and selection, search with `--highlight`, search fields matching the app's). Decorations:
+In `src/renderer/editor/editor.js`: `highlight` (headings in `--text-strong`, links `--accent`, code `--code`) and `theme` (cursor and selection, search with `--highlight`, search fields matching the app's). Decorations:
 
 - `.cm-codeline`: code blocks with a `--code-bg` background and mono font.
 - `.cm-frontmatter`: the YAML between `---` at the top of a note becomes a subtle mono block. **Appearance only**; the file doesn't change.

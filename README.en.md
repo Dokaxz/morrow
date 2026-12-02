@@ -408,18 +408,15 @@ npm run dist       # builds the installer in release/
 <details>
 <summary><b>How the code is organized</b></summary>
 
-| File | Role |
+| Folder | Role |
 | :--- | :--- |
-| `main.js` | Electron main process: window, files, search, areas, tray, notifications and morning summary. |
-| `preload.js` | Bridge between the window and the system (`contextIsolation` and `sandbox` on). |
-| `reminders.js` | Index of reminders, tasks and recent notes, and the clock that fires the reminders. |
-| `reminder-core.js` | Parses `(@date time)` and tasks, computes recurrences. Used by both sides. |
-| `src/renderer.js` | Interface: editor (CodeMirror 6), tree, reading view (markdown-it + DOMPurify), Today, calendar and areas. Compiled into `dist/` by `build.mjs` (esbuild). |
-| `index.html`, `style.css` | Structure and component styles (tokens only, no loose colors). |
-| `styles/tokens.css` | Design System: local fonts, brand palette and tokens for the Morrow light and dark themes. Guide in [`DESIGN.md`](DESIGN.md). |
-| `src/themes.js` | Third-party palettes (Dracula, Nord, GitHub…) on top of the tokens. |
-| `scripts/brand-assets.js` | Generates the app logos and icons (`build/icon.png`, `build/icon.ico`) from the brand kit in `docs/brand/` (`npm run icon`). |
-| `scripts/copy-fonts.mjs` | Copies Inter and JetBrains Mono into `assets/fonts/` (`npm run fonts`). |
+| `src/main/` | Electron main process, one module per topic: notes folder, files, areas, reminders, integrations, updates, window, tray and menus. |
+| `src/core/` | Pure logic, no Electron and no network: reminders, languages, reading the integrations' answers. Tested in `test/core/`. |
+| `src/integrations/` | Network and sign-in: Granola, Jira, Linear, GitHub, Sentry, Datadog and ChatGPT. Read-only. |
+| `src/renderer/` | The window: editor (CodeMirror 6), reading view (markdown-it + DOMPurify), Today, calendar, areas and dialogs, as modules. Styles are in `src/renderer/styles/`. |
+| `scripts/` | Build (esbuild), checks (`npm run check`), release notes, brand assets (`npm run icon`) and fonts (`npm run fonts`). |
+
+The full map, file by file, is in [`docs/architecture.md`](docs/architecture.md). `npm test` runs the tests and `npm run check` checks translations and imports.
 
 **Test without clicking:** `NOTAS_USERDATA=<folder> NOTAS_SMOKE=<script.json> npx electron .` opens the window off-screen, runs the `{ "js": "...", "wait": 500, "shot": "print.png" }` steps and takes screenshots. It only works outside the installer. The screenshots in this README were made this way.
 </details>
