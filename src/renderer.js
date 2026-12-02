@@ -1896,6 +1896,7 @@ api.onCommand((name, payload) => {
   else if (name === 'reminder-alert' && payload) reminderAlert(payload);
   else if (name === 'update') updateDialog();
   else if (name === 'about') aboutDialog();
+  else if (name === 'check-update') checkForUpdates();
   else if (name === 'set-lang') setLanguage(payload);
 });
 
@@ -1909,11 +1910,13 @@ async function aboutDialog() {
     <p class="about-tag">${t('Organize hoje. Planeje amanhã.')}</p>
     <p class="about-ver">${t('Versão <b>{version}</b> · Windows · código aberto (MIT)', { version: esc(ver || '—') })}</p>
     <div class="about-links"><a data-link="https://github.com/lucasfbb/morrow${getLang() === 'en' ? '/blob/main/README.en.md' : ''}">${t('Projeto no GitHub')}</a><a data-link="https://github.com/lucasfbb/morrow/blob/main/CHANGELOG.md">${t('Novidades')}</a><a data-link="https://github.com/lucasfbb/morrow/issues">${t('Relatar um problema')}</a></div>
-    <div class="actions"><button class="btn primary" data-act="close">${t('Fechar')}</button></div>`;
+    <p class="about-update" aria-live="polite"></p>
+    <div class="actions"><button class="btn" data-act="check">${t('Procurar atualizações')}</button><button class="btn primary" data-act="close">${t('Fechar')}</button></div>`;
   const close = overlay(box);
   box.addEventListener('click', e => {
     const a = e.target.closest('[data-link]');
     if (a) { api.openLink(a.dataset.link); return; }
+    if (e.target.closest('[data-act=check]')) { checkForUpdates({ btn: e.target.closest('[data-act=check]'), line: box.querySelector('.about-update'), close }); return; }
     if (e.target.closest('[data-act=close]')) close();
   });
   box.querySelector('[data-act=close]').focus();
@@ -3294,6 +3297,25 @@ function updateDialog() {
   });
 }
 $('#update-pill').onclick = () => updateDialog();
+
+// "Check for updates" (About, Help menu, tray): asks GitHub now and says what it found.
+// With a new version it opens the update dialog; the download still waits for "Download and install".
+async function checkForUpdates({ btn = null, line = null, close = null } = {}) {
+  const say = msg => { if (line) line.textContent = msg; else toast(msg); };
+  if (btn) { btn.disabled = true; btn.textContent = t('Procurando…'); }
+  else toast(t('Procurando atualizações…'));
+  const r = await api.updateCheck().catch(err => ({ ok: false, error: errMsg(err) }));
+  if (btn) { btn.disabled = false; btn.textContent = t('Procurar atualizações'); }
+  if (!r.ok) { say(t('Não deu para procurar atualizações: {error}', { error: r.error || t('erro desconhecido.') })); return; }
+  if (r.available) {
+    try { S.update = await api.updateStatus(); } catch { /* fica o que já se sabe */ }
+    renderUpdate();
+    if (S.update.state === 'available') { if (close) close(); updateDialog(); return; }
+    say(t('Nova versão {version} encontrada.', { version: r.version }));
+    return;
+  }
+  say(t('Você está na versão mais nova ({version}).', { version: r.current || '' }));
+}
 api.onUpdateStatus(u => {
   const was = (S.update || {}).state;
   S.update = { ...(S.update || {}), ...u };

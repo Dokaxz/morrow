@@ -593,6 +593,10 @@ module.exports = {
   'Baixar e instalar': 'Download and install',
   'Nova versão do Morrow: {version}. Veja o que mudou no rodapé.': 'New Morrow version: {version}. See what changed in the sidebar footer.',
   'Não deu para baixar a atualização: {error}': 'Couldn’t download the update: {error}',
+  'Procurando atualizações…': 'Checking for updates…',
+  'Não deu para procurar atualizações: {error}': 'Couldn’t check for updates: {error}',
+  'Nova versão {version} encontrada.': 'New version {version} found.',
+  'Você está na versão mais nova ({version}).': 'You’re on the latest version ({version}).',
 
   // ---------- index.html (translated at startup) ----------
   'Conexões': 'Connections',

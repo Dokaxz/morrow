@@ -71,8 +71,20 @@ function setupUpdater() {
 ipcMain.handle('update:status', () => ({ ...updatePayload(), current: app.getVersion(), enabled: !!updater, auto: config.autoUpdate !== false }));
 ipcMain.handle('update:check', async () => {
   if (!updater) return { ok: false, error: t('A atualização automática só funciona no app instalado.') };
-  try { const r = await updater.checkForUpdates(); return { ok: true, version: r && r.updateInfo && r.updateInfo.version }; } catch (e) { return { ok: false, error: String(e.message || e) }; }
+  try {
+    const r = await updater.checkForUpdates();
+    const version = r && r.updateInfo && r.updateInfo.version;
+    // newer than the installed one? (the 'update-available' event also fills updateState)
+    const available = updateState.state === 'available' || isNewer(version, app.getVersion());
+    return { ok: true, version, current: app.getVersion(), available };
+  } catch (e) { return { ok: false, error: String(e.message || e).split('\n')[0].slice(0, 200) }; }
 });
+// '0.15.2' > '0.15.1'
+function isNewer(a, b) {
+  const pa = String(a || '').split('.').map(Number), pb = String(b || '').split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
+  return false;
+}
 // baixa a versão nova (só quando a pessoa pede) e reinicia nela ao terminar
 ipcMain.handle('update:install', async () => {
   if (!updater || !['available', 'error'].includes(updateState.state)) return false;
@@ -1012,7 +1024,7 @@ function updateTrayMenu() {
     { label: t('Abrir junto com o Windows'), type: 'checkbox', checked: loginEnabled(), enabled: app.isPackaged, click: mi => { setLogin(mi.checked); updateTrayMenu(); } },
     { label: t('Fechar a janela deixa na bandeja'), type: 'checkbox', checked: config.closeToTray !== false, click: mi => { config.closeToTray = mi.checked; saveConfig(); } },
     { type: 'separator' },
-    ...(updateState.state === 'available' ? [{ label: t('Nova versão {version} disponível…', { version: updateState.version }), click: () => { showWindow(); command('update'); } }] : [{ label: t('Procurar atualizações'), enabled: !!updater && updateState.state !== 'downloading', click: () => { if (updater) updater.checkForUpdates().catch(() => {}); } }]),
+    ...(updateState.state === 'available' ? [{ label: t('Nova versão {version} disponível…', { version: updateState.version }), click: () => { showWindow(); command('update'); } }] : [{ label: t('Procurar atualizações'), enabled: !!updater && updateState.state !== 'downloading', click: () => command('check-update') }]),
     { label: t('Sobre o Morrow'), click: () => { showWindow(); command('about'); } },
     { label: t('Sair'), click: () => { quitting = true; app.quit(); } },
   ]));
@@ -1045,7 +1057,10 @@ function buildAppMenu() {
     ],
   }, {
     label: t('Ajuda'),
-    submenu: [{ label: t('Sobre o Morrow'), click: () => { showWindow(); command('about'); } }],
+    submenu: [
+      { label: t('Procurar atualizações'), click: () => command('check-update') },
+      { label: t('Sobre o Morrow'), click: () => { showWindow(); command('about'); } },
+    ],
   }]));
 }
 

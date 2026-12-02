@@ -809,6 +809,8 @@ img.mark.card { width: 22px; height: 22px; border-radius: 6px; margin-right: 8px
 .about-dialog .about-links { display: flex; justify-content: center; gap: 16px; margin: 14px 16px 0; font-size: var(--fs-sm); }
 .about-dialog .about-links a { color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--accent) 35%, transparent); }
 .about-dialog .about-links a:hover { text-decoration-color: currentColor; }
+.about-dialog .about-update { margin: 12px 16px 0; color: var(--muted); font-size: var(--fs-sm); }
+.about-dialog .about-update:empty { display: none; }
 .about-dialog .actions { justify-content: center; }
 
 /* ---------- movimento (curto; prefers-reduced-motion zera as durações nos tokens) ---------- */

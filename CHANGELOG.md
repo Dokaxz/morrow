@@ -6,6 +6,14 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.15.3 · December 2, 2026
+
+### New
+- **Check for updates** button in About Morrow, also in **Help → Check for updates** and in the tray menu. It tells you if you're already on the latest version, or opens the new version's notes; nothing is downloaded until you click "Download and install".
+
+### Novidades
+- Botão **Procurar atualizações** em Sobre o Morrow, também em **Ajuda → Procurar atualizações** e no menu da bandeja. Ele avisa se você já está na versão mais nova ou abre as novidades da versão nova; nada é baixado até você clicar em "Baixar e instalar".
+
 ## 0.15.2 · December 2, 2026
 
 ### Fixes
