@@ -1908,7 +1908,7 @@ async function aboutDialog() {
   box.innerHTML = `<img class="brand-logo brand-dark" src="assets/brand/logo-dark.png" alt="Morrow"><img class="brand-logo brand-light" src="assets/brand/logo-light.png" alt="Morrow">
     <p class="about-tag">${t('Organize hoje. Planeje amanhã.')}</p>
     <p class="about-ver">${t('Versão <b>{version}</b> · Windows · código aberto (MIT)', { version: esc(ver || '—') })}</p>
-    <div class="about-links"><a data-link="https://github.com/lucasfbb/morrow${getLang() === 'en' ? '' : '/blob/main/README.pt-BR.md'}">${t('Projeto no GitHub')}</a><a data-link="https://github.com/lucasfbb/morrow/blob/main/CHANGELOG.md">${t('Novidades')}</a><a data-link="https://github.com/lucasfbb/morrow/issues">${t('Relatar um problema')}</a></div>
+    <div class="about-links"><a data-link="https://github.com/lucasfbb/morrow${getLang() === 'en' ? '/blob/main/README.en.md' : ''}">${t('Projeto no GitHub')}</a><a data-link="https://github.com/lucasfbb/morrow/blob/main/CHANGELOG.md">${t('Novidades')}</a><a data-link="https://github.com/lucasfbb/morrow/issues">${t('Relatar um problema')}</a></div>
     <div class="actions"><button class="btn primary" data-act="close">${t('Fechar')}</button></div>`;
   const close = overlay(box);
   box.addEventListener('click', e => {
