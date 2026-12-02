@@ -1,4 +1,5 @@
 // areas (one per client): selection, colors, images, saving
+import { loadClaude } from '../connections/claude.js';
 import { renderIssuesNav } from '../connections/issues.js';
 import { save } from '../editor/save.js';
 import { $, api, errMsg, esc, toast } from '../lib/dom.js';
@@ -50,6 +51,7 @@ export async function loadAreas() {
   S.area = S.areas.find(a => a.folder === saved) || null;
   renderRail();
   updateRootLabel();
+  loadClaude();
 }
 
 // emblema (logo) da área, guardado em .morrow/icons dentro da pasta de notas

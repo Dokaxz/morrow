@@ -7,16 +7,17 @@ window) and by **what it depends on** (pure logic, network). Everything lives un
 src/
 ├─ main/            Electron main process (Node, CommonJS). Loaded as is, not bundled.
 ├─ core/            Pure logic: no Electron, no network. Used by main, integrations and the window. Tested in test/core.
+├─ mcp/             MCP server: Claude reads and fills in the notes. No Electron, no network. Bundled to dist/mcp.js.
 ├─ integrations/    Network and sign-in (MCP, OAuth, GitHub, ChatGPT). Bundled to dist/integrations.js.
 └─ renderer/        The window (ES modules). Bundled to dist/renderer.js; index.html and styles/ load as they are.
-test/core/          Tests for src/core (node:test).
+test/core, test/mcp Tests for src/core and src/mcp (node:test).
 scripts/            build, i18n and import checks, release notes, brand assets, fonts.
 assets/             Fonts, brand images, integration logos (shipped with the app).
 build/              Installer and window icons.
 docs/               Screenshots, brand kit, design system and this file.
 ```
 
-`npm run build` (`scripts/build.mjs`, esbuild) writes `dist/renderer.js` and `dist/integrations.js`.
+`npm run build` (`scripts/build.mjs`, esbuild) writes `dist/renderer.js`, `dist/integrations.js` and `dist/mcp.js`.
 The installer ships `src/main`, `src/core`, `src/renderer/index.html`, `src/renderer/styles`, `dist`,
 `assets` and `build/icon.png` (see `build.files` in `package.json`).
 
@@ -48,6 +49,7 @@ The installer ships `src/main`, `src/core`, `src/renderer/index.html`, `src/rend
 | `files.js` | File IPC: read, write, create, rename, move, trash, search, pasted images |
 | `areas.js` | Areas (one per client) and their images, in `.morrow/areas.json` |
 | `reminders.js` | Reminder notifications, repeating reminders, morning summary |
+| `claude.js` | Claude (MCP): access per area (`config.claudeAreas`), adding the server to Claude Code, what Claude changed |
 | `integrations.js` | Creates Granola, issues/PRs/alerts and the ChatGPT Assistant; sync timers and IPC |
 | `updater.js` | Updates from GitHub (only downloads when the person asks) |
 | `window.js` | The window, close-to-tray, text context menu, `command()` to the window |
@@ -65,6 +67,8 @@ The installer ships `src/main`, `src/core`, `src/renderer/index.html`, `src/rend
 | `reminders/scheduler.js` | Reminder index of the notes folder and the clock that fires them |
 | `i18n/index.js`, `i18n/locales/en.js` | `t()`, `tn()`, `tv()`, dates; English strings keyed by the Portuguese text |
 | `issues.js`, `alerts.js`, `github.js`, `granola.js` | Parse what Jira/Linear, Sentry/Datadog, GitHub and Granola return; build notes |
+| `vault-files.js` | Which files are notes, names, walking the notes folder, reading `areas.json` (main process and MCP server) |
+| `merge.js` | A note changed in the editor and on disk at the same time |
 | `updates.js` | Release notes shown in the update dialog, version comparison |
 
 ## src/integrations — network
@@ -73,6 +77,17 @@ The installer ships `src/main`, `src/core`, `src/renderer/index.html`, `src/rend
 OAuth (Granola, Jira, Linear, Sentry, Datadog); `github.js` is GitHub's device sign-in; `ai.js` is the
 ChatGPT plan sign-in and the Responses API; `codex-limits.js` reads the plan limits through Codex.
 Integrations are **read-only**. Credentials are encrypted with `safeStorage`.
+
+## src/mcp — Claude reads and fills in the notes
+
+`index.js` registers the MCP tools over stdio; `vault.js` does the work. The MCP client (Claude Code, Claude
+Desktop…) starts it with Morrow's own executable: `ELECTRON_RUN_AS_NODE=1 Morrow.exe dist/mcp.js --data <userData>`,
+so it works with the app closed. Rules:
+
+- Settings are read again on every call, and areas are **off by default**: `config.claudeAreas[root][area]` is `read` or `write`.
+- Every path goes through `resolve()` in `vault.js`: inside the notes folder (links resolved), not hidden, a note, in a shared area.
+- It never deletes, moves or renames. Changes are made one at a time (`claude.lock`) and logged in `claude-log.jsonl`, in the app data folder.
+- The window picks the changes up from the folder watcher; `absorbExternal()` (`editor/save.js`) merges them into a note being typed in.
 
 ## src/renderer — the window
 
@@ -88,7 +103,7 @@ built) and then starts the app.
 | `reminders/` | Reminder data from the main process; completing, editing, deleting lines |
 | `areas/` | Area selection and saving |
 | `dialogs/` | `overlay()` and every dialog: quick open/search, reminder, area, about, update… |
-| `connections/` | Meetings (Granola), Issues and PRs, Production alerts |
+| `connections/` | Meetings (Granola), Issues and PRs, Production alerts, Claude (MCP) |
 | `assistant/` | The ChatGPT Assistant: state and usage, context sent to the AI, daily, ask, settings |
 | `theme/` | Themes (`themes.js`) and the Theme and language dialog |
 | `shell/` | Layout, keyboard shortcuts, toolbar buttons, commands from the main process |
@@ -105,8 +120,8 @@ Rules for modules in the window:
 
 | Command | What it checks |
 | --- | --- |
-| `npm run build` | Bundles the window and the integrations |
-| `npm test` | Tests in `test/core` |
+| `npm run build` | Bundles the window, the integrations and the MCP server |
+| `npm test` | Tests in `test/core` and `test/mcp` |
 | `npm run check` | Every UI string has an English translation; every name is imported or declared |
 
 CI runs all three on every PR (job `build`, required on `main`).

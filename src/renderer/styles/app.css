@@ -421,7 +421,7 @@ body.no-sidebar #rail { display: none; }
 .area-btn.add:hover { color: var(--text); border-color: var(--control-border); }
 .area-btn .cnt { position: absolute; top: -7px; right: -8px; min-width: 13px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--danger-solid); color: var(--on-solid); font: 700 9.5px/14px var(--ui); font-style: normal; border: 2px solid var(--side); box-sizing: content-box; font-variant-numeric: tabular-nums; }
 .rail-sep { width: 24px; height: 1px; background: var(--divider); margin: 2px 0; flex: none; }
-.root-name .dot, .day-card .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 7px; vertical-align: 1px; }
+.root-name .dot, .day-card .dot, .claude-area .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 7px; vertical-align: 1px; }
 .row.dir.area .ico { color: var(--c); }
 .row.dir.area .name { font-weight: 600; }
 
@@ -709,6 +709,19 @@ img.mark.card { width: 22px; height: 22px; border-radius: 6px; margin-right: 8px
 .ai-chips .own:hover { border-color: var(--control-border); }
 .ai-chips .own input { accent-color: var(--accent-solid); margin: 0; }
 @media (max-width: 640px) { .meters { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Claude (MCP) ---------- */
+.claude-links { display: flex; gap: 14px; }
+.claude-areas { display: grid; gap: 8px; margin-top: 12px; }
+.claude-area { display: flex; align-items: center; gap: 10px; font-size: var(--fs-md); }
+.claude-area > span { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; white-space: nowrap; }
+.claude-area select { background: var(--panel); color: var(--text); border: 1px solid var(--control-border); border-radius: var(--r-md); height: var(--ctrl-sm); padding: 0 8px; font: inherit; font-size: var(--fs-sm); }
+.claude-log { list-style: none; margin: 8px 0 0; padding: 0; max-height: 220px; overflow: auto; }
+.claude-log button { display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 6px 8px; border: 0; border-radius: var(--r-md); background: none; color: var(--text); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
+.claude-log button:hover { background: var(--hover); }
+.claude-log b { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.claude-log span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.claude-log em { flex: none; font-style: normal; color: var(--faint); font-size: var(--fs-xs); }
 
 /* ---------- barra lateral: seção Conexões ---------- */
 .nav-conns { padding-top: 2px; }

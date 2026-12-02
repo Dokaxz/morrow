@@ -37,7 +37,8 @@ npm start        # compila src/ para dist/ e abre o app
 | `src/integrations/` | Rede e login das integrações (Jira, Linear, GitHub, Sentry, Datadog, Granola, ChatGPT) |
 | `src/renderer/` | A janela, em módulos: `editor/`, `views/`, `dialogs/`, `connections/`, `assistant/`, `lib/`… |
 | `src/renderer/styles/` | Design System: `tokens.css` e `app.css` |
-| `test/core/` | Testes do `src/core` (`npm test`) |
+| `src/mcp/` | Servidor MCP: o Claude consulta e preenche as notas (áreas desligadas por padrão, nunca apaga) |
+| `test/` | Testes do `src/core` e do `src/mcp` (`npm test`) |
 
 O mapa completo, arquivo por arquivo, está em [docs/architecture.md](docs/architecture.md). As regras para quem mexe no código (pessoas e agentes de IA) estão no [AGENTS.md](AGENTS.md); o guia visual, no [DESIGN.md](DESIGN.md).
 
@@ -54,7 +55,7 @@ O mapa completo, arquivo por arquivo, está em [docs/architecture.md](docs/archi
 
 ```powershell
 npm run build
-npm test          # testes do src/core
+npm test          # testes do src/core e do src/mcp
 npm run check     # traduções completas e nenhum nome sem import
 ```
 

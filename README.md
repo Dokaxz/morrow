@@ -167,6 +167,16 @@ Esses números vêm do **Codex** instalado no seu computador (o app do Codex ou 
 
 Cada área precisa ser liberada uma a uma, e todas começam desligadas: só o que é daquela área vai para o ChatGPT, e só quando você pede. Confira o contrato de cada cliente (NDA) antes de ligar. Morrow não tem vínculo com a OpenAI.
 
+### 🔌 O seu Claude preenche o Morrow
+
+O Morrow traz um **servidor MCP** local: o Claude consulta as suas notas e, quando aparece algo que vale guardar, anota sozinho. "Combinei com a Ana de mandar a proposta na quinta" vira um lembrete na área do cliente certo, sem você abrir o app. Funciona mesmo com o Morrow fechado.
+
+1. Na barra lateral, clique em **Claude** e em **Conectar**. O Morrow se adiciona ao Claude Code. Para o Claude Desktop, o Cursor e outros apps, use **Copiar a configuração**.
+2. Na mesma tela, escolha o que ele pode fazer em cada área: **Desligada**, **Só ler** ou **Ler e escrever**. Todas começam desligadas.
+3. Abra uma conversa nova no Claude. Na primeira vez que ele usar cada ferramenta, o próprio Claude pede a sua permissão; escolha lembrar para ele não perguntar de novo.
+
+Ele lê as notas, tarefas, lembretes e atas das áreas liberadas, cria notas, tarefas e lembretes, escreve no diário, conclui tarefas e edita trechos. **Nunca apaga, move ou renomeia notas.** Tudo o que ele mudou aparece na mesma tela, com o texto de antes quando ele edita. O que o Claude lê vai para a Anthropic: confira o contrato do cliente (NDA) antes de liberar a área.
+
 ### ✍️ Um editor que não atrapalha
 
 Markdown com cor enquanto você escreve, e a leitura formatada ao lado, com a rolagem sincronizada. Caixinhas que se marcam com um clique, blocos de código com cor, tabelas, imagens coladas com Ctrl+V e links `[[entre notas]]` no estilo do Obsidian.
@@ -363,6 +373,8 @@ As suas notas, não. O app só lê e escreve arquivos na pasta que você escolhe
 A única conversa com a internet é com as integrações que você mesmo conectar (Granola, Jira, Linear, GitHub, Sentry, Datadog): o Morrow busca nelas as suas reuniões, issues, PRs e alertas, direto do seu computador, e nunca envia as suas notas para elas.
 
 A exceção é o **Assistente**, se você conectar o ChatGPT: quando você pede uma daily ou faz uma pergunta numa área que você liberou, as notas e pendências daquela área vão para a OpenAI para gerar a resposta. Áreas não liberadas nunca são enviadas.
+
+O mesmo vale para o **Claude**, se você conectar: ele só lê as áreas que você liberar para ele, e o que ele lê vai para a Anthropic.
 </details>
 
 <details>

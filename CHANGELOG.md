@@ -6,6 +6,26 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.17.0 · December 2, 2026
+
+### New
+- **Your Claude fills in Morrow.** A local MCP server lets Claude look things up in your notes and, when something worth keeping comes up, create tasks, reminders and notes, write in the daily note, complete tasks and edit passages. It works even with Morrow closed, opens no port and never deletes, moves or renames notes.
+- **Connections → Claude** in the sidebar: connect Claude Code with one click, or copy the configuration for Claude Desktop, Cursor and other apps.
+- Access per area: **Off**, **Read only** or **Read and write**. All areas start off. What Claude reads goes to Anthropic, so check the client's contract (NDA) before sharing an area.
+- The same screen lists what Claude changed, with the previous text when it edits.
+
+### Fixes
+- A note changed outside the editor (by Claude, a sync app or another editor) while you type in it now keeps both changes. Before, saving erased the outside one. If both touch the same passage, yours stays and the app tells you.
+
+### Novidades
+- **O seu Claude preenche o Morrow.** Um servidor MCP local deixa o Claude consultar as suas notas e, quando aparece algo que vale guardar, criar tarefas, lembretes e notas, escrever no diário, concluir tarefas e editar trechos. Funciona mesmo com o Morrow fechado, não abre porta nenhuma e nunca apaga, move ou renomeia notas.
+- **Conexões → Claude** na barra lateral: conecte o Claude Code com um clique ou copie a configuração para o Claude Desktop, o Cursor e outros apps.
+- Acesso por área: **Desligada**, **Só ler** ou **Ler e escrever**. Todas começam desligadas. O que o Claude lê vai para a Anthropic, então confira o contrato do cliente (NDA) antes de liberar uma área.
+- A mesma tela lista o que o Claude mudou, com o texto de antes quando ele edita.
+
+### Correções
+- Uma nota que muda fora do editor (pelo Claude, por um app de sincronização ou por outro editor) enquanto você digita nela agora fica com as duas mudanças. Antes, salvar apagava a de fora. Se as duas mexem no mesmo trecho, fica a sua e o app avisa.
+
 ## 0.16.0 · December 2, 2026
 
 ### New

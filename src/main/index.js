@@ -4,6 +4,7 @@
 //   config.js    config.json          language.js  app language
 //   vault.js     the notes folder     files.js     file IPC (read, write, rename, search…)
 //   areas.js     areas per client     reminders.js reminder notifications and morning summary
+//   claude.js    Claude (MCP): access per area, connecting Claude Code
 //   integrations.js  Granola, issues/PRs/alerts, ChatGPT    updater.js  updates from GitHub
 //   window.js    the window           tray.js / menu.js  tray icon and app menu
 //   settings.js  settings, dialogs, context menus          smoke.js  local test script
@@ -25,6 +26,7 @@ const { buildAppMenu } = require('./menu');
 // modules that only register IPC handlers
 require('./files');
 require('./areas');
+require('./claude');
 require('./settings');
 
 setChromiumLocale();

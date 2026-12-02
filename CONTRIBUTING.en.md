@@ -37,7 +37,8 @@ npm start        # builds src/ into dist/ and opens the app
 | `src/integrations/` | Network and sign-in for the integrations (Jira, Linear, GitHub, Sentry, Datadog, Granola, ChatGPT) |
 | `src/renderer/` | The window, as modules: `editor/`, `views/`, `dialogs/`, `connections/`, `assistant/`, `lib/`… |
 | `src/renderer/styles/` | Design System: `tokens.css` and `app.css` |
-| `test/core/` | Tests for `src/core` (`npm test`) |
+| `src/mcp/` | MCP server: Claude reads and fills in the notes (areas off by default, never deletes) |
+| `test/` | Tests for `src/core` and `src/mcp` (`npm test`) |
 
 The full map, file by file, is in [docs/architecture.md](docs/architecture.md). The rules for anyone changing the code (people and AI agents) are in [AGENTS.md](AGENTS.md); the visual guide is in [DESIGN.md](DESIGN.md).
 
@@ -54,7 +55,7 @@ The full map, file by file, is in [docs/architecture.md](docs/architecture.md). 
 
 ```powershell
 npm run build
-npm test          # tests for src/core
+npm test          # tests for src/core and src/mcp
 npm run check     # no missing translations, no name without an import
 ```
 

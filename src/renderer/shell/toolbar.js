@@ -2,12 +2,13 @@
 import { search } from '@codemirror/search';
 import { aiDialog } from '../assistant/dialog.js';
 import { renderAiNav } from '../assistant/state.js';
+import { claudeDialog, loadClaude } from '../connections/claude.js';
 import { alertsDialog, issuesDialog, renderIssuesNav } from '../connections/issues.js';
 import { meetingsDialog, renderGranolaNav } from '../connections/meetings.js';
 import { quickOpen, searchAll } from '../dialogs/palette.js';
 import { setMode } from '../editor/modes.js';
 import { $, api } from '../lib/dom.js';
-import { I, ICO_ALERT, ICO_ISSUES, svg } from '../lib/icons.js';
+import { I, ICO_ALERT, ICO_CLAUDE, ICO_ISSUES, svg } from '../lib/icons.js';
 import { S } from '../lib/state.js';
 import { newFolder, newNote, renamePath, targetDir } from '../notes/actions.js';
 import { toggleSidebar } from './layout.js';
@@ -45,8 +46,11 @@ $('#nav-issues .ico').innerHTML = svg(ICO_ISSUES, 15);
 $('#nav-issues').onclick = () => issuesDialog();
 $('#nav-alerts .ico').innerHTML = svg(ICO_ALERT, 15);
 $('#nav-alerts').onclick = () => alertsDialog();
+$('#nav-claude .ico').innerHTML = svg(ICO_CLAUDE, 15);
+$('#nav-claude').onclick = () => claudeDialog();
 $('#ai-dock').onclick = () => aiDialog();
 
 api.aiStatus().then(st => { S.ai = st; renderAiNav(); }).catch(() => {});
+loadClaude();
 api.issuesStatus().then(s => { S.issuesStatus = s; renderIssuesNav(); }).catch(() => {});
 $('#btn-sidebar').innerHTML = I.sidebar;

@@ -169,6 +169,16 @@ These numbers come from **Codex** installed on your computer (the Codex app or t
 
 Each area has to be enabled one by one, and all start disabled: only what belongs to that area goes to ChatGPT, and only when you ask. Check each client's contract (NDA) before turning it on. Morrow is not affiliated with OpenAI.
 
+### 🔌 Your Claude fills in Morrow
+
+Morrow ships a local **MCP server**: Claude looks things up in your notes and, when something worth keeping comes up, writes it down on its own. "I told Ana I'd send the proposal on Thursday" becomes a reminder in the right client's area, without you opening the app. It works even with Morrow closed.
+
+1. In the sidebar, click **Claude**, then **Connect**. Morrow adds itself to Claude Code. For Claude Desktop, Cursor and other apps, use **Copy the configuration**.
+2. On the same screen, choose what it can do in each area: **Off**, **Read only** or **Read and write**. All areas start off.
+3. Open a new conversation in Claude. The first time it uses each tool, Claude itself asks for your permission; choose to remember so it doesn't ask again.
+
+It reads the notes, tasks, reminders and minutes of the areas you share, creates notes, tasks and reminders, writes in the daily note, completes tasks and edits passages. **It never deletes, moves or renames notes.** Everything it changed shows up on the same screen, with the previous text when it edits. What Claude reads goes to Anthropic: check the client's contract (NDA) before sharing the area.
+
 ### ✍️ An editor that stays out of the way
 
 Markdown with color as you type, and the formatted reading view alongside, with synchronized scrolling. Checkboxes you tick with a click, colored code blocks, tables, images pasted with Ctrl+V and `[[links between notes]]` Obsidian style.
@@ -365,6 +375,8 @@ Your notes don't. The app only reads and writes files in the folder you chose, a
 The only internet traffic is with the integrations you connect yourself (Granola, Jira, Linear, GitHub, Sentry, Datadog): Morrow fetches your meetings, issues, PRs and alerts from them, directly from your computer, and never sends your notes to them.
 
 The exception is the **Assistant**, if you connect ChatGPT: when you ask for a daily or ask a question in an area you enabled, that area's notes and pending items go to OpenAI to generate the answer. Areas that aren't enabled are never sent.
+
+The same goes for **Claude**, if you connect it: it only reads the areas you share with it, and what it reads goes to Anthropic.
 </details>
 
 <details>

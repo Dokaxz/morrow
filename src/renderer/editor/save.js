@@ -1,6 +1,8 @@
 // saving the open note and the status/word count in the toolbar and footer
+import { Transaction } from '@codemirror/state';
 import { t, locale } from '../../core/i18n/index.js';
-import { getContent, view } from './editor.js';
+import merge from '../../core/merge.js';
+import { External, getContent, view } from './editor.js';
 import { $, api, errMsg, toast } from '../lib/dom.js';
 import { S } from '../lib/state.js';
 
@@ -14,7 +16,10 @@ export async function save() {
   clearTimeout(saveTimer);
   if (!S.file || !S.dirty) return;
   const file = S.file;
+  await absorbExternal(file);
+  if (S.file !== file || !S.dirty) return;
   const content = getContent();
+  S.written = content;
   setStatus('saving');
   try {
     await api.write(file, content);
@@ -26,6 +31,24 @@ export async function save() {
     setStatus('error');
     toast(t('Erro ao salvar: {error}', { error: errMsg(err) }));
   }
+}
+// The note changed on disk (Claude, a sync app) while the person was typing: brings that change into
+// the editor, so saving doesn't erase it. Reads twice, to not take a file being written as its text.
+export async function absorbExternal(file) {
+  const changed = disk => disk !== S.saved && disk !== S.written;
+  let disk;
+  try {
+    disk = await api.read(file);
+    if (!changed(disk)) return;
+    await new Promise(r => setTimeout(r, 150));
+    if (await api.read(file) !== disk) return;
+  } catch { return; }
+  if (S.file !== file || !S.dirty || !changed(disk)) return;
+  const lf = s => s.replace(/\r\n/g, '\n');
+  const changes = merge.mergeChange(lf(S.saved), view.state.doc.toString(), lf(disk));
+  S.saved = disk;
+  if (!changes) { toast(t('Esta nota também mudou fora do editor, no mesmo trecho. Ficou a sua versão.')); return; }
+  view.dispatch({ changes, annotations: [External.of(true), Transaction.addToHistory.of(false)] });
 }
 window.addEventListener('beforeunload', () => {
   if (S.file && S.dirty) api.writeSync(S.file, getContent());

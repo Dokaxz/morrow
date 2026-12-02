@@ -7,35 +7,16 @@ const fsp = fs.promises;
 const { ctx, send } = require('./context');
 const { saveConfig } = require('./config');
 const { t } = require('../core/i18n');
+const { NOTE_EXT, isHidden, isNotePath, isInside, cleanName, uniquePath, collectFiles } = require('../core/vault-files');
 
-const NOTE_EXT = new Set(['.md', '.markdown', '.mdx', '.txt']);
-const IGNORED = new Set(['node_modules', '.git', '.obsidian', '.trash']);
 const BLOCKED_OPEN = new Set(['.exe', '.bat', '.cmd', '.com', '.ps1', '.vbs', '.js', '.jse', '.wsf', '.msi', '.lnk', '.scr', '.reg', '.hta']);
-const isHidden = name => name.startsWith('.') || IGNORED.has(name);
-const isNotePath = p => NOTE_EXT.has(path.extname(p).toLowerCase());
-
 // ---------- paths ----------
-function isInside(p, dir) {
-  const rel = path.relative(dir, p);
-  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
-}
 // every path that comes from the window goes through here: it must be inside the notes folder
 function guard(p) {
   if (!ctx.root || typeof p !== 'string') throw new Error(t('Nenhuma pasta aberta'));
   const abs = path.resolve(p);
   if (!isInside(abs, ctx.root)) throw new Error(t('Caminho fora da pasta de notas'));
   return abs;
-}
-function cleanName(name) {
-  const n = String(name || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').replace(/[. ]+$/, '').trim();
-  if (!n) throw new Error(t('Nome inválido'));
-  return n;
-}
-function uniquePath(dir, base, ext) {
-  let p = path.join(dir, base + ext);
-  let i = 2;
-  while (fs.existsSync(p)) p = path.join(dir, `${base} ${i++}${ext}`);
-  return p;
 }
 const byName = (a, b) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true, sensitivity: 'base' });
 
@@ -58,18 +39,6 @@ async function readTree(dir) {
   }
   const out = [...dirs.sort(byName), ...files.sort(byName)];
   out.empty = entries.every(e => isHidden(e.name));
-  return out;
-}
-
-async function collectFiles(dir, out, onlyNotes) {
-  let entries;
-  try { entries = await fsp.readdir(dir, { withFileTypes: true }); } catch { return out; }
-  for (const e of entries) {
-    if (isHidden(e.name)) continue;
-    const full = path.join(dir, e.name);
-    if (e.isDirectory()) await collectFiles(full, out, onlyNotes);
-    else if (e.isFile() && (!onlyNotes || isNotePath(e.name))) out.push(full);
-  }
   return out;
 }
 

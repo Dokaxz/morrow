@@ -8,28 +8,16 @@ const fs = require('fs');
 const fsp = fs.promises;
 const { ctx } = require('./context');
 const { cleanName } = require('./vault');
+const { readAreas, areaOfFile } = require('../core/vault-files');
 const { t } = require('../core/i18n');
 
 const AREA_COLORS = ['#5b5bd6', '#e5484d', '#30a46c', '#f76b15', '#0090ff', '#d6409f', '#12a594', '#e2a336'];
 const areasPath = () => path.join(ctx.root, '.morrow', 'areas.json');
-const legacyAreasPath = () => path.join(ctx.root, '.notas', 'areas.json');
 
-function loadAreas() {
-  ctx.areas = [];
-  if (!ctx.root) return;
-  try {
-    const file = fs.existsSync(areasPath()) ? areasPath() : legacyAreasPath();
-    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-    ctx.areas = (data.areas || []).filter(a => a && a.folder && fs.existsSync(path.join(ctx.root, a.folder)));
-  } catch { /* sem áreas ainda */ }
-}
+function loadAreas() { ctx.areas = readAreas(ctx.root); }
 
 // the area a file belongs to (its top folder), or null
-function areaOf(file) {
-  if (!ctx.root) return null;
-  const top = path.relative(ctx.root, file).split(/[\\/]/)[0].toLowerCase();
-  return ctx.areas.find(a => a.folder.toLowerCase() === top) || null;
-}
+const areaOf = file => (ctx.root ? areaOfFile(ctx.root, ctx.areas, file) : null);
 
 ipcMain.handle('areas:get', () => ctx.areas);
 ipcMain.handle('areas:set', async (e, list) => {

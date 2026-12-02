@@ -34,9 +34,23 @@ const granola = await esbuild.context({
   legalComments: 'none',
 });
 
+// servidor MCP (o Claude lê e preenche as notas), aberto pelo próprio executável do Morrow em modo Node
+const mcp = await esbuild.context({
+  entryPoints: ['src/mcp/index.js'],
+  bundle: true,
+  outfile: 'dist/mcp.js',
+  format: 'cjs',
+  platform: 'node',
+  target: 'node22',
+  minify: !watch,
+  logLevel: 'info',
+  legalComments: 'none',
+});
+
 if (watch) {
   await renderer.watch();
   await granola.watch();
+  await mcp.watch();
 } else {
-  for (const ctx of [renderer, granola]) { await ctx.rebuild(); await ctx.dispose(); }
+  for (const ctx of [renderer, granola, mcp]) { await ctx.rebuild(); await ctx.dispose(); }
 }
