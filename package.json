@@ -27,6 +27,8 @@
   "private": true,
   "scripts": {
     "build": "node scripts/build.mjs",
+    "test": "node --test \"test/**/*.test.js\"",
+    "check": "node scripts/i18n-check.mjs && node scripts/check-free-names.mjs",
     "start": "node scripts/build.mjs && electron .",
     "icon": "electron scripts/brand-assets.js",
     "dist": "node scripts/build.mjs && electron-builder --win",

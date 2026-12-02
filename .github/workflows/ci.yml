@@ -29,7 +29,7 @@ jobs:
       - name: Syntax of the main-process and core files (not bundled, loaded as they are)
         shell: bash
         run: for f in $(find src/main src/core -name '*.js'); do node --check "$f"; done
-      - name: Every UI string has an English translation
-        run: node scripts/i18n-check.mjs
-      - name: Core modules load
-        run: node -e "for (const m of ['reminders/parse','reminders/scheduler','issues','alerts','github','granola','i18n/index']) require('./src/core/' + m + '.js')"
+      - name: Every UI string has an English translation, every renderer name is imported
+        run: npm run check
+      - name: Tests (src/core)
+        run: npm test
