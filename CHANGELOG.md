@@ -4,6 +4,11 @@ Each version has two parts: **New** (what was added) and **Fixes** (bugs fixed).
 The notes of each GitHub release come from here. Entries up to 0.14.1 are in Portuguese
 (**Novidades** / **Correções**); from 0.15.0 on they are in English.
 
+## 0.15.1 · December 2, 2026
+
+### Fixes
+- In About Morrow, "Project on GitHub" opens the README in the app's language: Portuguese on the project page, English in `README.en.md`.
+
 ## 0.15.0 · December 2, 2026
 
 ### New
