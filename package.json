@@ -23,28 +23,23 @@
     "codemirror",
     "obsidian-alternative"
   ],
-  "main": "main.js",
+  "main": "src/main/index.js",
   "private": true,
   "scripts": {
-    "build": "node build.mjs",
-    "start": "node build.mjs && electron .",
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/build.mjs && electron .",
     "icon": "electron scripts/brand-assets.js",
-    "dist": "node build.mjs && electron-builder --win",
+    "dist": "node scripts/build.mjs && electron-builder --win",
     "fonts": "node scripts/copy-fonts.mjs"
   },
   "build": {
     "appId": "local.morrow.app",
     "productName": "Morrow",
     "files": [
-      "main.js",
-      "preload.js",
-      "reminders.js",
-      "reminder-core.js",
-      "i18n.js",
-      "locales/**",
-      "index.html",
-      "style.css",
-      "styles/**",
+      "src/main/**",
+      "src/core/**",
+      "src/renderer/index.html",
+      "src/renderer/styles/**",
       "dist/**",
       "build/icon.png",
       "assets/**"

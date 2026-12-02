@@ -1,7 +1,7 @@
 'use strict';
 // Parte "pura" da integração com o Granola: entende as respostas do servidor MCP,
 // monta a nota em Markdown e decide em que área (cliente) ela entra. Sem rede, sem Electron.
-const { t, fmtDate } = require('./i18n.js');
+const { t, fmtDate } = require('./i18n/index.js');
 
 const PERSONAL_DOMAINS = new Set([
   'gmail.com', 'googlemail.com', 'hotmail.com', 'outlook.com', 'live.com', 'msn.com', 'yahoo.com', 'yahoo.com.br',

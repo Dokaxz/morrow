@@ -1,8 +1,8 @@
 'use strict';
 // Lógica pura das issues (Jira e Linear): lê as respostas dos servidores MCP e monta a nota "Onde parei".
 // Sem rede e sem Electron, para dar para testar sozinho.
-const { safeFileName } = require('./granola-core.js');
-const { t, fmtDate } = require('./i18n.js');
+const { safeFileName } = require('./granola.js');
+const { t, fmtDate } = require('./i18n/index.js');
 
 const parse = text => { try { return JSON.parse(text); } catch { return null; } };
 

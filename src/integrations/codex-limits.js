@@ -5,7 +5,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { t } from './i18n.js';
+import { t } from '../core/i18n/index.js';
 
 // onde o Codex costuma ficar no Windows (app da loja, app desktop e CLI)
 export function findCodex() {

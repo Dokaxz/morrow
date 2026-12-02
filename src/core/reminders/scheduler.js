@@ -2,7 +2,7 @@
 // Índice dos lembretes da pasta de notas e o relógio que dispara os avisos.
 const fs = require('fs');
 const fsp = fs.promises;
-const { parseText, parseTasks, nextOccurrence, withDate, ymd } = require('./reminder-core');
+const { parseText, parseTasks, nextOccurrence, withDate, ymd } = require('./parse');
 
 const DAY = 24 * 3600 * 1000;
 

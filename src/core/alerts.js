@@ -2,7 +2,7 @@
 // Lógica pura dos alertas de produção (Datadog e Sentry): lê as respostas dos servidores MCP
 // e monta a lista que aparece na tela Hoje. Sem rede e sem Electron, para dar para testar sozinho.
 // Alert statuses stay in Portuguese as data; the screen translates them with t().
-const { t, N_ } = require('./i18n.js');
+const { t, N_ } = require('./i18n/index.js');
 
 const parse = text => { try { return JSON.parse(text); } catch { return null; } };
 

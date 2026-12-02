@@ -1,6 +1,6 @@
-// Lists UI strings that have no English translation in locales/en.js.
+// Lists UI strings that have no English translation in src/core/i18n/locales/en.js.
 // It reads every t('...'), N_('...') and tn(n, '...', '...') call with literal strings in the app
-// sources, plus the text, title, placeholder and alt of index.html (translated at startup).
+// sources, plus the text, title, placeholder and alt of src/renderer/index.html (translated at startup).
 // Usage: node scripts/i18n-check.mjs            (exits 1 when something is missing)
 //        node scripts/i18n-check.mjs --unused   (also lists English keys no longer used)
 //        node scripts/i18n-check.mjs --json     (missing keys as a JSON array)
@@ -10,13 +10,17 @@ import { createRequire } from 'node:module';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..');
 const require = createRequire(import.meta.url);
-const en = require(path.join(root, 'locales', 'en.js'));
+const en = require(path.join(root, 'src', 'core', 'i18n', 'locales', 'en.js'));
 
-const FILES = [
-  'main.js', 'reminder-core.js', 'reminders.js', 'ai.js', 'codex-limits.js', 'issues.js', 'issues-core.js',
-  'granola.js', 'granola-core.js', 'github.js', 'github-core.js', 'alerts-core.js', 'mcp-connection.js',
-  'src/renderer.js', 'src/themes.js',
-];
+// every .js under src/ (src/core/i18n is skipped: the English table and the usage examples)
+const FILES = [];
+(function walk(dir) {
+  for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+    const rel = `${dir}/${e.name}`;
+    if (e.isDirectory()) walk(rel);
+    else if (e.name.endsWith('.js') && !rel.startsWith('src/core/i18n/')) FILES.push(rel);
+  }
+})('src');
 
 // reads a JS string literal starting at s[i] (a quote); returns [value, nextIndex] or null
 function readString(s, i) {
@@ -76,9 +80,9 @@ for (const f of FILES) {
 
 // index.html: text between tags (not inside <kbd>, <code>, <title>, <script>) and a few attributes
 {
-  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8')
+  const html = fs.readFileSync(path.join(root, 'src', 'renderer', 'index.html'), 'utf8')
     .replace(/<(kbd|code|title|script|style)\b[^>]*>[\s\S]*?<\/\1>/g, '<x>'); // splits the text around them, like the DOM does
-  const add = (k, i) => { k = k.trim(); if (k && /[a-zà-ú]/i.test(k) && !/^Ctrl\+/.test(k) && !keys.has(k)) keys.set(k, `index.html:${html.slice(0, i).split('\n').length}`); };
+  const add = (k, i) => { k = k.trim(); if (k && /[a-zà-ú]/i.test(k) && !/^Ctrl\+/.test(k) && !keys.has(k)) keys.set(k, `src/renderer/index.html:${html.slice(0, i).split('\n').length}`); };
   for (const m of html.matchAll(/>([^<>]+)</g)) add(m[1], m.index);
   for (const m of html.matchAll(/\s(?:title|placeholder|alt)="([^"]+)"/g)) add(m[1], m.index);
   for (const k of ['Morrow']) keys.delete(k); // brand name, same in every language

@@ -4,12 +4,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import core from './issues-core.js';
+import core from '../core/issues.js';
 import { createMcpConnection, secretStore, friendly } from './mcp-connection.js';
-import gh from './github-core.js';
+import gh from '../core/github.js';
 import { createGithubConnection, GITHUB_CLIENT_ID } from './github.js';
-import al from './alerts-core.js';
-import { t } from './i18n.js';
+import al from '../core/alerts.js';
+import { t } from '../core/i18n/index.js';
 
 // MORROW_JIRA_MCP e MORROW_LINEAR_MCP só são usados nos testes locais (servidor falso)
 export const SERVICES = {

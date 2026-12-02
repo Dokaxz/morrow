@@ -9,9 +9,9 @@ import { tags } from '@lezer/highlight';
 import MarkdownIt from 'markdown-it';
 import DOMPurify from 'dompurify';
 import hljs from 'highlight.js/lib/common';
-import core from '../reminder-core.js';
+import core from '../core/reminders/parse.js';
 import { THEMES as THEME_LIST, themeById, themeVars } from './themes.js';
-import { t, tn, tv, N_, setLang, getLang, locale, fmtDate } from '../i18n.js';
+import { t, tn, tv, N_, setLang, getLang, locale, fmtDate } from '../core/i18n/index.js';
 
 const api = window.notas;
 // language first: everything below builds text with t()

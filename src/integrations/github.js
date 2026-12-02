@@ -3,7 +3,7 @@
 // Morrow usa o app OAuth "Morrow" do projeto (o Client ID é público; não há segredo no app).
 // O token fica criptografado pelo Windows (safeStorage), como os outros.
 
-import { t } from './i18n.js';
+import { t } from '../core/i18n/index.js';
 
 // MORROW_GITHUB_* só são usados nos testes locais (servidor falso)
 const LOGIN = process.env.MORROW_GITHUB_LOGIN || 'https://github.com';

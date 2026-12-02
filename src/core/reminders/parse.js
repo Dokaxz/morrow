@@ -5,7 +5,7 @@
 // Sem hora, o aviso sai às 09:00. Usado pelo processo principal e pela interface.
 // The recurrence after 🔁 is read in Portuguese or English ("todo dia" / "every day");
 // new lines are written in the app's current language.
-const { t, N_ } = require('./i18n.js');
+const { t, N_ } = require('../i18n/index.js');
 
 const LINE_RE = /^(\s*(?:[-*+]|\d+[.)])\s+\[( |x|X)\]\s+)(.*?)\(@(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?\)(.*)$/;
 const RECUR_RE = /🔁\s*([^\n(]*)/u;

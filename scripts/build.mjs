@@ -1,10 +1,14 @@
 import * as esbuild from 'esbuild';
+import path from 'node:path';
+
+// always run from the repository root (npm run build, or node scripts/build.mjs from anywhere)
+process.chdir(path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..'));
 
 const watch = process.argv.includes('--watch');
 
 // interface (janela)
 const renderer = await esbuild.context({
-  entryPoints: ['src/renderer.js'],
+  entryPoints: ['src/renderer/index.js'],
   bundle: true,
   outfile: 'dist/renderer.js',
   format: 'iife',
@@ -18,7 +22,7 @@ const renderer = await esbuild.context({
 
 // integrações (Granola, Jira, Linear) do processo principal, com o SDK do MCP embutido
 const granola = await esbuild.context({
-  entryPoints: ['integrations.js'],
+  entryPoints: ['src/integrations/index.js'],
   bundle: true,
   outfile: 'dist/integrations.js',
   format: 'cjs',

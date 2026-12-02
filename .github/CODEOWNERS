@@ -7,5 +7,5 @@
 /package-lock.json   @lucasfbb
 /CHANGELOG.md        @lucasfbb
 /scripts/            @lucasfbb
-/main.js             @lucasfbb
-/preload.js          @lucasfbb
+/src/main/           @lucasfbb
+/src/integrations/   @lucasfbb

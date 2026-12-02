@@ -3,9 +3,9 @@
 // criptografadas pelo Windows (safeStorage) na pasta do app. Empacotado por build.mjs em dist/granola.js.
 import fs from 'node:fs';
 import path from 'node:path';
-import core from './granola-core.js';
+import core from '../core/granola.js';
 import { createMcpConnection, secretStore, friendly } from './mcp-connection.js';
-import { t } from './i18n.js';
+import { t } from '../core/i18n/index.js';
 
 // MORROW_GRANOLA_MCP só é usado nos testes locais (servidor falso)
 const SERVER = new URL(process.env.MORROW_GRANOLA_MCP || 'https://mcp.granola.ai/mcp');

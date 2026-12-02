@@ -1,7 +1,7 @@
 'use strict';
 // Lógica pura do GitHub: lê a resposta do GraphQL (pull requests) e decide o que mostrar.
 // Sem rede e sem Electron, para dar para testar sozinho.
-const { t, N_ } = require('./i18n.js');
+const { t, N_ } = require('./i18n/index.js');
 
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 

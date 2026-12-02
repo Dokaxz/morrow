@@ -3,10 +3,12 @@ const { app, BrowserWindow, ipcMain, dialog, shell, Menu, nativeTheme, screen, s
 const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
-const { Reminders } = require('./reminders');
-const { recurLabel } = require('./reminder-core');
-const { t, tn, tv, setLang, getLang, locale, resolveLang } = require('./i18n');
-const { createGranola, createIssues, createAI } = require('./dist/integrations.js');
+// repository root (the app folder once installed): assets/, build/, dist/ live there
+const ROOT = path.join(__dirname, '..', '..');
+const { Reminders } = require('../core/reminders/scheduler');
+const { recurLabel } = require('../core/reminders/parse');
+const { t, tn, tv, setLang, getLang, locale, resolveLang } = require('../core/i18n');
+const { createGranola, createIssues, createAI } = require(path.join(ROOT, 'dist', 'integrations.js'));
 let granola = null;
 let issues = null;
 let ai = null;
@@ -120,7 +122,7 @@ function migrateFromNotas() {
 
 const SMOKE = !app.isPackaged && !!process.env.NOTAS_SMOKE;
 const startHidden = process.argv.includes('--hidden');
-const ICON = path.join(__dirname, 'build', 'icon.png');
+const ICON = path.join(ROOT, 'build', 'icon.png');
 const QUICK_KEY = 'CommandOrControl+Alt+L';
 let tray = null;
 let quitting = false;
@@ -880,7 +882,7 @@ function createWindow() {
     show: false,
     title: 'Morrow',
     backgroundColor: config.themeBg || (dark ? '#13111B' : '#FBF7F2'),
-    icon: path.join(__dirname, 'build', 'icon.png'),
+    icon: ICON,
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -896,7 +898,7 @@ function createWindow() {
     if (SMOKE) { win.setPosition(-4000, 0); win.showInactive(); } // teste: janela real, fora da tela
     else if (!startHidden) win.show();
   });
-  win.loadFile(path.join(__dirname, 'index.html'));
+  win.loadFile(path.join(ROOT, 'src', 'renderer', 'index.html'));
 
   // Fechar a janela só esconde: o app fica na bandeja para avisar dos lembretes.
   win.on('close', e => {

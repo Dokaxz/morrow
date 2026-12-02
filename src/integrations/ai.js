@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { secretStore } from './mcp-connection.js';
 import { findCodex, readCodexLimits } from './codex-limits.js';
-import { t, getLang } from './i18n.js';
+import { t, getLang } from '../core/i18n/index.js';
 
 // MORROW_OPENAI_* só são usados nos testes locais (servidor falso)
 const AUTH = (process.env.MORROW_OPENAI_AUTH || 'https://auth.openai.com').replace(/\/+$/, '');

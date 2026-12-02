@@ -26,10 +26,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Syntax of the main-process files
+      - name: Syntax of the main-process and core files (not bundled, loaded as they are)
         shell: bash
-        run: for f in main.js preload.js reminders.js reminder-core.js i18n.js locales/en.js; do node --check "$f"; done
+        run: for f in $(find src/main src/core -name '*.js'); do node --check "$f"; done
       - name: Every UI string has an English translation
         run: node scripts/i18n-check.mjs
       - name: Core modules load
-        run: node -e "for (const m of ['reminder-core','issues-core','alerts-core','github-core','granola-core']) require('./' + m + '.js')"
+        run: node -e "for (const m of ['reminders/parse','reminders/scheduler','issues','alerts','github','granola','i18n/index']) require('./src/core/' + m + '.js')"

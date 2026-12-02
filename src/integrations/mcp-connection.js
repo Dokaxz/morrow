@@ -8,7 +8,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { t, getLang } from './i18n.js';
+import { t, getLang } from '../core/i18n/index.js';
 
 export const PORTS = [47823, 47824, 47825, 47826];
 
