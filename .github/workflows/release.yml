@@ -9,13 +9,22 @@ permissions:
 
 jobs:
   windows:
+    # only the main repository publishes releases (never a fork)
+    if: github.repository == 'lucasfbb/morrow'
     runs-on: windows-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      # the tag must match package.json, or the installer would carry another version
+      - name: Tag matches package.json
+        shell: bash
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if [ "v$v" != "${GITHUB_REF_NAME}" ]; then echo "Tag ${GITHUB_REF_NAME} but package.json says $v"; exit 1; fi
       # as notas do release saem do CHANGELOG.md; sem a seção da versão, o release não sai
       - name: Notas do release
         shell: bash

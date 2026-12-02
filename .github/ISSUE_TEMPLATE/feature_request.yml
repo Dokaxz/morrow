@@ -1,0 +1,28 @@
+name: Ideia / Feature request
+description: Algo novo ou uma mudança no app / Something new or a change in the app
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Pode escrever em português ou em inglês. Quer fazer você mesmo? Espere o ok aqui antes de abrir o PR.
+        You can write in Portuguese or English. Want to build it yourself? Wait for a go-ahead here before opening the PR.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Qual problema resolve / What problem it solves
+      description: O que você tenta fazer hoje e não consegue. / What you try to do today and can't.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Ideia / Proposal
+    validations:
+      required: true
+  - type: checkboxes
+    id: pr
+    attributes:
+      label: Contribuição / Contribution
+      options:
+        - label: Quero fazer o PR / I'd like to open the PR

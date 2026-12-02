@@ -426,7 +426,7 @@ npm run dist       # gera o instalador em release/
 
 ## Contribuir
 
-Issues e pull requests são bem-vindos. Encontrou um problema ou tem uma ideia? [Abra uma issue](https://github.com/lucasfbb/morrow/issues). Para mudanças grandes, converse numa issue antes de começar.
+Issues e pull requests são bem-vindos, em português ou em inglês. Antes do primeiro PR, leia o [**CONTRIBUTING.md**](CONTRIBUTING.md): como rodar o app, as regras do projeto e o que conferir antes de abrir o PR. Encontrou um problema ou tem uma ideia? [Abra uma issue](https://github.com/lucasfbb/morrow/issues/new/choose); para mudanças grandes, combine na issue antes de começar. Falha de segurança vai em particular, pelo [SECURITY.md](SECURITY.md).
 
 Mexendo na interface? Siga o [`DESIGN.md`](DESIGN.md): tokens, componentes, acessibilidade e uso do logo. Usa um agente de IA (Claude Code, Codex)? O [`AGENTS.md`](AGENTS.md) já aponta para ele.
 

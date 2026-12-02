@@ -2,6 +2,8 @@
 
 Morrow: desktop app (Electron 45 + CodeMirror 6, no UI framework) for Markdown notes, tasks and reminders per client.
 
+Contributor guide (setup, PR rules, checks): [`CONTRIBUTING.en.md`](CONTRIBUTING.en.md). Don't bump the version, edit `CHANGELOG.md` or touch the release workflows in a contribution PR: that happens at release time.
+
 ## Language
 
 - Code identifiers and older comments are in Portuguese. New code comments, commits, changelog entries and docs are in English.

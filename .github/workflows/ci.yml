@@ -5,9 +5,19 @@ on:
     branches: [main]
   pull_request:
 
+# read-only token: PRs from forks can't write anything to the repo
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  # the job name "build" is the required status check on main
   build:
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,5 +26,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: node --check main.js && node --check preload.js
-      - run: node scripts/i18n-check.mjs
+      - name: Syntax of the main-process files
+        shell: bash
+        run: for f in main.js preload.js reminders.js reminder-core.js i18n.js locales/en.js; do node --check "$f"; done
+      - name: Every UI string has an English translation
+        run: node scripts/i18n-check.mjs
+      - name: Core modules load
+        run: node -e "for (const m of ['reminder-core','issues-core','alerts-core','github-core','granola-core']) require('./' + m + '.js')"
