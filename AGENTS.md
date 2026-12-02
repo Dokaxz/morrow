@@ -35,4 +35,4 @@ Before touching anything visual, read [`DESIGN.md`](DESIGN.md). The minimum:
 - `npm run build` compiles `src/` into `dist/`; `npm start` compiles and opens the app.
 - `npm run dist` builds the installer in `release/`.
 - `npm run icon` generates the brand assets; `npm run fonts` copies the fonts.
-- Releases: every version needs a `CHANGELOG.md` section before the tag, with `### New` / `### Fixes` headings going forward (older entries keep `### Novidades` / `### Correções`); `scripts/release-notes.mjs` fails without it.
+- Releases: every version needs a `CHANGELOG.md` section before the tag, in both languages: `### New` / `### Fixes` in English first, then the same in Portuguese as `### Novidades` / `### Correções` (Portuguese last: the update dialog shows the part in the app's language, and apps up to 0.14 show everything from the first Portuguese heading). `scripts/release-notes.mjs` fails without the section or, from 0.15.2 on, without either part.

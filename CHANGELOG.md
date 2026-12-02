@@ -1,13 +1,26 @@
 # Morrow changelog
 
-Each version has two parts: **New** (what was added) and **Fixes** (bugs fixed).
-The notes of each GitHub release come from here. Entries up to 0.14.1 are in Portuguese
-(**Novidades** / **Correções**); from 0.15.0 on they are in English.
+Each version has **New** (what was added) and **Fixes** (bugs fixed), in English, followed by the
+same in Portuguese: **Novidades** and **Correções**. Keep the Portuguese part last: the update
+dialog shows the part in the app's language, and apps up to 0.14 show everything from the first
+Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
+only in Portuguese.
+
+## 0.15.2 · December 2, 2026
+
+### Fixes
+- The update dialog showed the notes of the new version in English even when the app was in Portuguese. Release notes now come in both languages, and the dialog shows the part in the app's language.
+
+### Correções
+- A caixa de atualização mostrava as novidades da versão nova em inglês mesmo com o app em português. As notas de cada versão agora vêm nos dois idiomas, e a caixa mostra a parte no idioma do app.
 
 ## 0.15.1 · December 2, 2026
 
 ### Fixes
 - In About Morrow, "Project on GitHub" opens the README in the app's language: Portuguese on the project page, English in `README.en.md`.
+
+### Correções
+- Em Sobre o Morrow, "Projeto no GitHub" abre o README no idioma do app: em português na página do projeto, em inglês no `README.en.md`.
 
 ## 0.15.0 · December 2, 2026
 
@@ -18,6 +31,14 @@ The notes of each GitHub release come from here. Entries up to 0.14.1 are in Por
 - Reminders accept English repeat words after 🔁 (`every day`, `every weekday`, `every week`, `every month`, `every year`) as well as the Portuguese ones. New reminders are written in the app's language; existing notes keep working as they are.
 - In English, the Assistant answers in English, and new notes the app creates (Granola meetings, "Where I left off" issue notes, daily notes, a new notes folder) use English headings.
 - README in English, with the Portuguese version in `README.pt-BR.md`; design system and contributor docs are now in English.
+
+### Novidades
+- **Morrow em inglês.** O app inteiro agora existe em inglês e em português: telas, caixas de diálogo, a tela Hoje, calendário, lembretes, conexões, o Assistente, os menus da bandeja e do app, as notificações do Windows e as mensagens de erro.
+- O idioma segue o do Windows (português para `pt-*`, inglês para os outros). Para trocar, use **Tema e idioma** (o botão de tema no rodapé da barra lateral) ou **Exibir → Idioma**; a escolha fica salva e a janela recarrega no idioma novo.
+- Datas, horas e números seguem o idioma escolhido.
+- Os lembretes aceitam a repetição em inglês depois do 🔁 (`every day`, `every weekday`, `every week`, `every month`, `every year`), além das palavras em português. Lembrete novo é escrito no idioma do app; as notas que já existem continuam funcionando como estão.
+- Em inglês, o Assistente responde em inglês, e as notas que o app cria (reuniões do Granola, notas "Onde parei", nota do dia, pasta de notas nova) saem com títulos em inglês.
+- README e documentação do Design System em inglês, com o README em português ao lado.
 
 ## 0.14.1 · 1 de dezembro de 2026
 

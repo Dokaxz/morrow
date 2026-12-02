@@ -16,21 +16,31 @@ let ai = null;
 // ou quando o app fecha. MORROW_UPDATE_URL aponta para um feed local nos testes.
 let updater = null;
 let updateState = { state: 'idle' };
+let updateNotesRaw = null; // release notes as they came; shown in the current language
+// the window gets the notes in the language it is showing (it may change after the update was found)
+const updatePayload = () => ({ ...updateState, notes: updateNotesRaw == null ? updateState.notes : releaseNotesText(updateNotesRaw, getLang()) });
 function sendUpdate(patch) {
   updateState = { ...updateState, ...patch };
-  if (win && !win.isDestroyed()) win.webContents.send('update:status', updateState);
+  if (win && !win.isDestroyed()) win.webContents.send('update:status', updatePayload());
   if (typeof updateTrayMenu === 'function') try { updateTrayMenu(); } catch { /* bandeja ainda não existe */ }
 }
-// o que mudou, em texto: a parte "Novidades"/"Correções" ("New"/"Fixes" from 0.15 on) das notas do release (que vêm em HTML)
-function releaseNotesText(notes) {
+// What changed, as text, from the release notes (HTML). Since 0.15.2 each CHANGELOG section has the
+// English part ("### New" / "### Fixes") first and the Portuguese part ("### Novidades" /
+// "### Correções") last; the Portuguese part is last so apps up to 0.14 (which cut from the first
+// "Novidades"/"Correções") show only Portuguese. Older releases have only one of the two.
+function releaseNotesText(notes, lang = 'pt-BR') {
   let t = Array.isArray(notes) ? notes.map(n => n.note || '').join('\n') : String(notes || '');
   t = t.replace(/<h\d[^>]*>/gi, '\n\n### ').replace(/<\/h\d>/gi, '\n\n')
     .replace(/<li[^>]*>/gi, '- ').replace(/<\/li>/gi, '\n').replace(/<\/(ul|ol|p)>/gi, '\n\n').replace(/<br\s*\/?>/gi, '\n')
     .replace(/<(strong|b)>/gi, '**').replace(/<\/(strong|b)>/gi, '**').replace(/<[^>]+>/g, '')
     .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-  const k = t.search(/### (Novidades|Correções|New|Fixes)/);
-  if (k >= 0) t = t.slice(k);
-  t = t.replace(/(\*\*)?Full Changelog[\s\S]*$/i, '').replace(/\n{3,}/g, '\n\n').trim();
+  t = t.replace(/(\*\*)?Full Changelog[\s\S]*$/i, '');
+  const pt = t.search(/### (Novidades|Correções)/);
+  const en = t.search(/### (New|Fixes)\b/);
+  if (lang === 'en' && en >= 0) t = t.slice(en, pt > en ? pt : undefined);
+  else if (pt >= 0) t = t.slice(pt);
+  else if (en >= 0) t = t.slice(en);
+  t = t.replace(/\n{3,}/g, '\n\n').trim();
   return t.slice(0, 1200);
 }
 function setupUpdater() {
@@ -44,7 +54,7 @@ function setupUpdater() {
   if (testFeed) { updater.forceDevUpdateConfig = true; updater.setFeedURL({ provider: 'generic', url: testFeed }); }
   updater.on('checking-for-update', () => sendUpdate({ state: 'checking', error: null }));
   updater.on('update-not-available', () => sendUpdate({ state: 'idle', checkedAt: new Date().toISOString() }));
-  updater.on('update-available', info => sendUpdate({ state: 'available', version: info.version, notes: releaseNotesText(info.releaseNotes), size: (info.files && info.files[0] && info.files[0].size) || null, error: null }));
+  updater.on('update-available', info => { updateNotesRaw = info.releaseNotes || ''; sendUpdate({ state: 'available', version: info.version, size: (info.files && info.files[0] && info.files[0].size) || null, error: null }); });
   updater.on('download-progress', p => sendUpdate({ state: 'downloading', percent: Math.round(p.percent || 0) }));
   updater.on('update-downloaded', info => {
     sendUpdate({ state: 'ready', version: info.version });
@@ -58,7 +68,7 @@ function setupUpdater() {
   setTimeout(check, 15000);
   setInterval(check, 4 * 3600e3);
 }
-ipcMain.handle('update:status', () => ({ ...updateState, current: app.getVersion(), enabled: !!updater, auto: config.autoUpdate !== false }));
+ipcMain.handle('update:status', () => ({ ...updatePayload(), current: app.getVersion(), enabled: !!updater, auto: config.autoUpdate !== false }));
 ipcMain.handle('update:check', async () => {
   if (!updater) return { ok: false, error: t('A atualização automática só funciona no app instalado.') };
   try { const r = await updater.checkForUpdates(); return { ok: true, version: r && r.updateInfo && r.updateInfo.version }; } catch (e) { return { ok: false, error: String(e.message || e) }; }
