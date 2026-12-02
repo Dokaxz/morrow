@@ -1,0 +1,173 @@
+// the Today screen: one card per area
+import core from '../../core/reminders/parse.js';
+import { t, tn, locale } from '../../core/i18n/index.js';
+import { areaMark, areaOf, inArea, setArea } from '../areas/areas.js';
+import { askDialog } from '../assistant/ask.js';
+import { dailyDialog } from '../assistant/daily.js';
+import { alertRow, alertsDialog, areaByFolder, isAlertItem, isPR, issueClick, issueInArea, issueRow, issuesDialog, prRow, sortedIssues } from '../connections/issues.js';
+import { areaDialog } from '../dialogs/area.js';
+import { overlay } from '../dialogs/overlay.js';
+import { reminderDialog } from '../dialogs/reminder.js';
+import { $, api, esc } from '../lib/dom.js';
+import { ICO_ASK, ICO_DAILY, svg } from '../lib/icons.js';
+import { S } from '../lib/state.js';
+import { openDailyNote } from '../notes/daily.js';
+import { openFile } from '../notes/open.js';
+import { cap, DAY, dayStart, noteName, occurrences, whenText } from '../reminders/data.js';
+import { reminderRow, rowAction } from './calendar.js';
+import { setView } from './view.js';
+
+// ---------------------------------------------------------------- tela Hoje
+export function ago(ms) {
+  const m = Math.round((Date.now() - ms) / 60000);
+  if (m < 1) return t('agora');
+  if (m < 60) return t('há {n} min', { n: m });
+  const h = Math.round(m / 60);
+  if (h < 24) return t('há {n} h', { n: h });
+  const d = Math.round(h / 24);
+  return d === 1 ? t('ontem') : t('há {n} dias', { n: d });
+}
+
+export function taskRow(task, i) {
+  return `<div class="rem task" data-idx="${i}">
+    <input type="checkbox" title="${t('Concluir')}">
+    <div class="rem-body">
+      <div class="rem-title">${esc(task.title)}</div>
+      <div class="rem-meta"><a data-act="open" title="${t('Abrir a nota')}">${esc(noteName(task.file))}</a></div>
+    </div>
+    <button class="icon-btn" data-act="remind" title="${t('Dar uma data (vira lembrete)')}">${svg('<circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2M5 4 2 7M19 4l3 3"/>', 15)}</button>
+  </div>`;
+}
+
+export function renderToday() {
+  const el = $('#today');
+  if (!S.root) { el.innerHTML = ''; return; }
+  const now = new Date();
+  const t0 = dayStart(now).getTime();
+  const t1 = t0 + DAY;
+  const week = t0 + 8 * DAY;
+  const occ = occurrences(t0, week).filter(o => !o.done);
+  const groups = S.area ? [S.area] : [...S.areas, null];
+  const rows = [];
+  const add = (item, kind) => { rows.push({ ...item, kind }); return rows.length - 1; };
+  let total = { today: 0, late: 0, tasks: 0, issues: 0, prs: 0, alerts: 0 };
+
+  const cards = groups.map(g => {
+    const inG = p => (S.area ? true : (g ? areaOf(p) === g : !areaOf(p)));
+    const late = S.reminders.filter(r => !r.done && !r.recur && r.at < t0 && inArea(r.file) && inG(r.file));
+    const today = occ.filter(o => o.at < t1 && inG(o.file));
+    const next = occ.filter(o => o.at >= t1 && inG(o.file)).slice(0, 5);
+    const tasks = S.tasks.filter(t => inArea(t.file) && inG(t.file));
+    const recent = S.recent.filter(r => inArea(r.file) && inG(r.file)).slice(0, 5);
+    const inCard = i => issueInArea(i) && (S.area ? true : (g ? i.area === g.folder : !areaByFolder(i.area)));
+    const iss = sortedIssues(S.issues.filter(i => !isPR(i) && !isAlertItem(i) && inCard(i)));
+    const prs = S.issues.filter(i => isPR(i) && inCard(i));
+    const alerts = S.issues.filter(i => isAlertItem(i) && inCard(i));
+    total.alerts += alerts.length;
+    total.issues += iss.length;
+    total.prs += prs.length;
+    total.today += today.length;
+    total.late += late.length;
+    total.tasks += tasks.length;
+    if (!g && !S.area && !late.length && !today.length && !next.length && !tasks.length && !recent.length && !iss.length && !prs.length && !alerts.length) return '';
+    const name = g ? g.name : (S.areas.length ? t('Geral') : t('Tudo'));
+    const color = g ? g.color : 'var(--faint)';
+    const empty = !late.length && !today.length && !tasks.length && !iss.length && !prs.length && !alerts.length;
+    let html = `<section class="day-card" style="--c:${color}">
+      <header>${g ? areaMark(g, 'mark card') : '<i class="dot"></i>'}<h3>${esc(name)}</h3>
+        <span class="counts">${[today.length && t('{n} hoje', { n: today.length }), late.length && tn(late.length, '{n} atrasado', '{n} atrasados'), tasks.length && tn(tasks.length, '{n} tarefa', '{n} tarefas'), iss.length && tn(iss.length, '{n} issue', '{n} issues'), prs.length && tn(prs.length, '{n} PR', '{n} PRs'), alerts.length && tn(alerts.length, '{n} alerta', '{n} alertas')].filter(Boolean).join(' · ') || t('tudo em dia')}</span>
+        <button class="icon-btn" data-ai="daily" data-ai-g="${g ? esc(g.folder) : ''}" title="${t('Daily de {name}', { name: esc(name) })}">${svg(ICO_DAILY, 15)}</button>
+        <button class="icon-btn" data-ai="ask" data-ai-g="${g ? esc(g.folder) : ''}" title="${t('Perguntar sobre {name}', { name: esc(name) })}">${svg(ICO_ASK, 15)}</button>
+        ${g && !S.area ? `<button class="icon-btn" data-area="${S.areas.indexOf(g)}" title="${t('Ver só {name}', { name: esc(g.name) })}">${svg('<path d="m9 6 6 6-6 6"/>', 15)}</button>` : ''}
+      </header>`;
+    if (alerts.length) {
+      const shown = alerts.slice(0, 5);
+      html += `<div class="sec late">${t('Produção')}</div>${shown.map(alertRow).join('')}`;
+      if (alerts.length > shown.length) html += `<p class="more-line"><a data-act="alerts">${t('e mais {n}', { n: alerts.length - shown.length })}</a></p>`;
+    }
+    if (late.length) html += `<div class="sec late">${t('Atrasados')}</div>${late.map(r => reminderRow(r, add(r, 'rem'))).join('')}`;
+    if (today.length) html += `<div class="sec">${t('Hoje')}</div>${today.map(o => reminderRow(o, add(o, 'rem'))).join('')}`;
+    if (iss.length) {
+      const shown = iss.slice(0, 6);
+      html += `<div class="sec">${t('Issues')}</div>${shown.map(issueRow).join('')}`;
+      if (iss.length > shown.length) html += `<p class="more-line"><a data-act="issues">${t('e mais {n}', { n: iss.length - shown.length })}</a></p>`;
+    }
+    if (prs.length) {
+      const shown = prs.slice(0, 5);
+      html += `<div class="sec">${t('Pull requests')}</div>${shown.map(prRow).join('')}`;
+      if (prs.length > shown.length) html += `<p class="more-line"><a data-act="issues">${t('e mais {n}', { n: prs.length - shown.length })}</a></p>`;
+    }
+    if (tasks.length) {
+      const shown = tasks.slice(0, 8);
+      html += `<div class="sec">${t('Tarefas abertas')}</div>${shown.map(task => taskRow(task, add(task, 'task'))).join('')}`;
+      if (tasks.length > shown.length) html += `<p class="more-line">${t('e mais {n} nas notas', { n: tasks.length - shown.length })}</p>`;
+    }
+    if (empty) html += `<p class="none">${t('Nada pendente aqui.')}</p>`;
+    if (next.length) html += `<div class="sec">${t('Próximos dias')}</div><div class="next">${next.map(o => `<div class="next-item"><span>${esc(whenText(o.at, o.time))}</span>${esc(o.title)}</div>`).join('')}</div>`;
+    if (recent.length) html += `<div class="sec">${t('Mexeu recentemente')}</div><div class="recent">${recent.map(r => `<a data-open="${esc(r.file)}"><span>${esc(noteName(r.file))}</span><em>${ago(r.mtime)}</em></a>`).join('')}</div>`;
+    return html + '</section>';
+  }).join('');
+  S.rows = rows;
+
+  const hour = now.getHours();
+  const hello = hour < 5 ? t('Boa noite') : hour < 12 ? t('Bom dia') : hour < 18 ? t('Boa tarde') : t('Boa noite');
+  const dateLong = now.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
+  const summary = [
+    total.today ? t('{n} para hoje', { n: total.today }) : t('nada marcado para hoje'),
+    total.late && tn(total.late, '{n} atrasado', '{n} atrasados'),
+    total.tasks && tn(total.tasks, '{n} tarefa aberta', '{n} tarefas abertas'),
+    total.issues && tn(total.issues, '{n} issue', '{n} issues'),
+    total.prs && tn(total.prs, '{n} PR', '{n} PRs'),
+    total.alerts && tn(total.alerts, '{n} alerta de produção', '{n} alertas de produção'),
+  ].filter(Boolean).join(' · ');
+  const setup = !S.areas.length
+    ? `<div class="setup-card"><div><b>${t('Trabalha para mais de uma empresa?')}</b><br>${t('Crie uma área para cada uma (e uma pessoal). Cada área tem as próprias notas, tarefas e lembretes, e você vê tudo separado aqui.')}</div><button class="btn primary small" data-act="area">${t('Criar a primeira área')}</button></div>`
+    : '';
+  el.innerHTML = `<div class="today-inner">
+    <header class="today-head">
+      <div>
+        <h1>${hello}!</h1>
+        <p>${esc(cap(dateLong))}${S.area ? ` · <b style="color:${S.area.color}">${esc(S.area.name)}</b>` : ''} · ${esc(summary)}</p>
+      </div>
+      <span class="grow"></span>
+      <button class="btn small" data-act="new-rem">${t('+ Lembrete')}</button>
+      <button class="btn primary small" data-act="start">${t('Começar o dia')}</button>
+    </header>
+    ${setup}
+    <div class="day-cards${groups.length === 1 ? ' single' : ''}">${cards}</div>
+  </div>`;
+}
+
+$('#today').addEventListener('click', async e => {
+  const aiBtn = e.target.closest('[data-ai]');
+  if (aiBtn) {
+    const g = S.areas.find(a => a.folder === aiBtn.dataset.aiG) || (S.area && !aiBtn.dataset.aiG ? null : null);
+    if (aiBtn.dataset.ai === 'daily') dailyDialog(g); else askDialog(g);
+    return;
+  }
+  if (await issueClick(e)) return;
+  if (await rowAction(e)) return;
+  const op = e.target.closest('[data-open]');
+  if (op) { await openFile(op.dataset.open); setView('notes'); return; }
+  const ar = e.target.closest('[data-area]');
+  if (ar) { setArea(S.areas[+ar.dataset.area]); return; }
+  const act = e.target.closest('[data-act]');
+  if (!act) return;
+  const a = act.dataset.act;
+  if (a === 'start') openDailyNote(core.ymd(new Date()), true);
+  else if (a === 'new-rem') reminderDialog({});
+  else if (a === 'area') areaDialog({});
+  else if (a === 'issues') issuesDialog();
+  else if (a === 'alerts') alertsDialog();
+});
+
+// abre a tela Hoje na primeira vez do dia que o app aparece
+export function maybeShowToday() {
+  if (!S.root || !$('#overlay').classList.contains('hidden')) return;
+  const d = core.ymd(new Date());
+  if (S.config.lastTodayDate === d) return;
+  S.config.lastTodayDate = d;
+  api.setConfig('lastTodayDate', d);
+  setView('today');
+}
+window.addEventListener('focus', maybeShowToday);

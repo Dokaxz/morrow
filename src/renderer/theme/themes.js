@@ -2,7 +2,7 @@
 // conhecidos (todos com licença MIT ou paletas publicadas para uso livre). Cada tema define poucas
 // cores; o resto (hover, seleção, fundo de código) é calculado a partir delas.
 // Names, notes and groups stay in Portuguese as data (groups are lookup keys); the theme dialog shows t(value).
-import { N_ } from '../core/i18n/index.js';
+import { N_ } from '../../core/i18n/index.js';
 //
 // c: bg (área principal), side (barra lateral), panel (cartões e caixas), text, muted, faint,
 //    border, accent, code (código inline) e a sintaxe do editor: kw, str, num, fn, ty.
