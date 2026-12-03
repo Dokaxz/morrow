@@ -23,6 +23,7 @@ const ctx = {
   granola: null, // integrations (src/main/integrations.js)
   issues: null,
   ai: null,
+  claudeSessions: null, // Claude Code sessions on this computer (read-only)
 };
 
 // Windows notifications are kept here while visible, or the garbage collector drops their click handlers

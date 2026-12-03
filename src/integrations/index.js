@@ -3,3 +3,4 @@
 export { createGranola } from './granola.js';
 export { createIssues } from './issues.js';
 export { createAI } from './ai.js';
+export { createClaudeSessions } from './claude-sessions.js';

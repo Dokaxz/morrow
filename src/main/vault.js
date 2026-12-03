@@ -80,6 +80,7 @@ function setRoot(p) {
   ctx.config.recentRoots = [ctx.root, ...(ctx.config.recentRoots || []).filter(r => r.toLowerCase() !== ctx.root.toLowerCase())].slice(0, 8);
   saveConfig();
   require('./integrations').resetIssuesTimer();
+  require('./integrations').refreshClaudeSessions();
   require('./areas').loadAreas();
   startWatch();
   require('./reminders').rescanReminders();

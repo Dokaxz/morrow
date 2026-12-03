@@ -24,6 +24,7 @@
     <div class="nav">
       <button class="nav-item" id="nav-today" title="Ctrl+Shift+H"><span class="ico"></span>Hoje<span class="cnt" id="cnt-today"></span></button>
       <button class="nav-item" id="nav-cal" title="Ctrl+Shift+C"><span class="ico"></span>Calendário</button>
+      <button class="nav-item" id="nav-office" title="Ctrl+Shift+O"><span class="ico"></span>Escritório</button>
     </div>
     <div class="nav nav-conns">
       <div class="nav-sec">Conexões</div>
@@ -31,6 +32,7 @@
       <button class="nav-item" id="nav-issues" title="Issues do Jira e do Linear, PRs do GitHub"><span class="ico"></span>Issues e PRs<span class="cnt" id="cnt-issues"></span></button>
       <button class="nav-item" id="nav-alerts" title="Alertas de produção do Sentry e do Datadog"><span class="ico"></span>Produção<span class="cnt" id="cnt-alerts"></span></button>
       <button class="nav-item" id="nav-claude" title="O Claude consulta e preenche as suas notas"><span class="ico"></span>Claude<span class="cnt" id="cnt-claude"></span></button>
+      <button class="nav-item" id="nav-csessions" title="O que as sessões do Claude Code deste computador estão fazendo, por cliente"><span class="ico"></span>Sessões do Claude<span class="cnt" id="cnt-csessions"></span></button>
     </div>
     <nav id="tree" tabindex="-1"></nav>
     <button id="ai-dock" class="ai-dock" title="Assistente com o seu plano do ChatGPT">
@@ -61,6 +63,7 @@
       <article id="preview" class="md"></article>
       <section id="calendar"></section>
       <section id="today"></section>
+      <section id="office"></section>
       <div id="empty">
         <div class="empty-card">
           <img class="brand-mark brand-dark" src="assets/brand/symbol-dark.png" alt="">

@@ -33,6 +33,7 @@ import './views/today.js';
 import './connections/meetings.js';
 import './connections/issues.js';
 import './connections/claude.js';
+import './connections/sessions.js';
 import './assistant/state.js';
 import './assistant/context.js';
 import './assistant/daily.js';
@@ -47,6 +48,7 @@ import { getLang } from '../core/i18n/index.js';
 import { saveAreas, setArea } from './areas/areas.js';
 import { aiDialog } from './assistant/dialog.js';
 import { claudeDialog } from './connections/claude.js';
+import { sessionPanel, sessionsDialog } from './connections/sessions.js';
 import { issuesDialog } from './connections/issues.js';
 import { meetingsDialog } from './connections/meetings.js';
 import { aboutDialog } from './dialogs/about.js';
@@ -93,4 +95,4 @@ async function init() {
 init();
 
 // para os testes locais
-window.__notas = { S, view, openFile, setMode, setView, setArea, areaDialog, saveAreas, renderToday, toggleTask, newNote, quickOpen, searchAll, refreshTree, getContent, reminderDialog, reminderAlert, loadReminders, aboutDialog, showWelcome, themeDialog, issuesDialog, aiDialog, meetingsDialog, claudeDialog, lang: getLang };
+window.__notas = { S, view, openFile, setMode, setView, setArea, areaDialog, saveAreas, renderToday, toggleTask, newNote, quickOpen, searchAll, refreshTree, getContent, reminderDialog, reminderAlert, loadReminders, aboutDialog, showWelcome, themeDialog, issuesDialog, aiDialog, meetingsDialog, claudeDialog, sessionsDialog, sessionPanel, lang: getLang };

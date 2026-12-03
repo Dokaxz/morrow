@@ -311,6 +311,7 @@ Para atualizar, instale a versão nova por cima. As notas e as configurações c
 | **Ctrl+Alt+L** | Novo lembrete, **de qualquer programa** |
 | Ctrl+Shift+H | Tela Hoje |
 | Ctrl+Shift+C | Calendário |
+| Ctrl+Shift+O | Escritório (sessões do Claude em pixel art) |
 | Ctrl+Shift+L | Novo lembrete (dentro do app) |
 | Alt+1…9 / Alt+0 | Trocar de cliente / ver todos |
 | Ctrl+N / Ctrl+Shift+N | Nova nota / nova pasta |

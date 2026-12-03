@@ -95,3 +95,7 @@ Old aliases (`--ui`, `--prose`, `--mono`, `--shadow`) still work and point to th
 ## Client colors
 
 Area colors (`AREA_COLORS` in `src/renderer/areas/areas.js`) belong to the user and are saved in `.morrow/areas.json`. They are not tokens and don't change with the theme. Use them only for identification: the bar on top of the card, a dot, the area button, the chip border in the calendar.
+
+## Pixel art (Office)
+
+The `--px-*` tokens in section 4 of `tokens.css` are the palette of the pixel-art scene in the Office view (`src/renderer/views/office.js`), read with `getComputedStyle` and drawn on a canvas. The scene is always at night, in both themes: it is a window into the office, not a surface of the interface, so these tokens are plain hex and don't use `light-dark()`. Don't use them outside the scene. Characters get skin, hair and shirt from the `--px-skin-*`, `--px-hair-*` and `--px-shirt-*` lists, picked by a hash of the session id so the same session always looks the same; each room's rug uses the area color.

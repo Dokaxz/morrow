@@ -29,6 +29,7 @@ document.addEventListener('keydown', e => {
   else if (mod && !e.shiftKey && k === 's') save();
   else if (mod && !e.shiftKey && k === 'w') { if (S.file) save().then(closeFile); }
   else if (mod && e.shiftKey && k === 'c') { if (S.root) setView(S.view === 'calendar' ? 'notes' : 'calendar'); }
+  else if (mod && e.shiftKey && k === 'o') { if (S.root) setView(S.view === 'office' && S.file ? 'notes' : 'office'); }
   else if (mod && e.shiftKey && k === 'h') { if (S.root) setView(S.view === 'today' && S.file ? 'notes' : 'today'); }
   else if (e.altKey && !mod && /^Digit[0-9]$/.test(e.code) && S.root) {
     const i = +e.code.slice(5);

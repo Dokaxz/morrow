@@ -5,7 +5,8 @@ const { app, ipcMain, shell, Notification, clipboard, safeStorage, powerMonitor 
 const path = require('path');
 const { ctx, send, ROOT, ICON, SMOKE, liveNotes } = require('./context');
 const { t, tv } = require('../core/i18n');
-const { createGranola, createIssues, createAI } = require(path.join(ROOT, 'dist', 'integrations.js'));
+const { createGranola, createIssues, createAI, createClaudeSessions } = require(path.join(ROOT, 'dist', 'integrations.js'));
+const { saveConfigNow } = require('./config');
 
 function setupIntegrations() {
   const userData = app.getPath('userData');
@@ -40,6 +41,16 @@ function setupIntegrations() {
     onStatus: s => send('ai:status', s),
     version: app.getVersion(),
   });
+  // Claude Code sessions on this computer: off until the person turns them on (config.claudeSessions)
+  ctx.claudeSessions = createClaudeSessions({
+    getRoot: () => ctx.root,
+    getAreas: () => ctx.areas,
+    isEnabled: () => !!ctx.config.claudeSessions,
+    // local tests: a fake ~/.claude/projects
+    ...(!app.isPackaged && process.env.MORROW_CLAUDE_PROJECTS ? { projectsDir: process.env.MORROW_CLAUDE_PROJECTS } : {}),
+    onChanged: s => send('csessions:changed', s),
+  });
+  ctx.claudeSessions.start();
   // issues every 20 min, production alerts every 5 min, meetings every 20 min; again after the PC wakes up
   setInterval(() => syncIssues(true), 20 * 60 * 1000);
   setInterval(syncAlerts, 5 * 60 * 1000);
@@ -127,4 +138,25 @@ ipcMain.handle('ai:ask', async (e, id, req) => {
   } catch (err) { return aiErr(err); }
 });
 
-module.exports = { setupIntegrations, syncGranola, syncIssues, resetIssuesTimer };
+// ---------- sessões do Claude Code (leitura, por área) ----------
+const csErr = err => ({ ok: false, error: String(err.message || err) });
+ipcMain.handle('csessions:status', () => (ctx.claudeSessions ? ctx.claudeSessions.status() : { enabled: false, sessions: [] }));
+ipcMain.handle('csessions:enable', async (e, on) => {
+  ctx.config.claudeSessions = !!on;
+  saveConfigNow();
+  try {
+    const st = await ctx.claudeSessions.setEnabled(!!on);
+    send('csessions:changed', st); // every view (badge, Today) follows, whoever asked
+    return { ok: true, ...st };
+  } catch (err) { return csErr(err); }
+});
+ipcMain.handle('csessions:assign', async (e, folder, area) => {
+  try { return { ok: true, ...(await ctx.claudeSessions.assign(String(folder || ''), area ? String(area) : null)) }; } catch (err) { return csErr(err); }
+});
+ipcMain.handle('csessions:note', async (e, id, on) => {
+  try { return { ok: true, ...(await ctx.claudeSessions.setNote(String(id || ''), !!on)) }; } catch (err) { return csErr(err); }
+});
+// the notes folder or its areas changed: read again with the new mapping
+function refreshClaudeSessions() { if (ctx.claudeSessions) ctx.claudeSessions.refresh(); }
+
+module.exports = { refreshClaudeSessions, setupIntegrations, syncGranola, syncIssues, resetIssuesTimer };

@@ -313,6 +313,7 @@ To update, install the new version over the old one. Your notes and settings sta
 | **Ctrl+Alt+L** | New reminder, **from any program** |
 | Ctrl+Shift+H | Today screen |
 | Ctrl+Shift+C | Calendar |
+| Ctrl+Shift+O | Office (Claude sessions in pixel art) |
 | Ctrl+Shift+L | New reminder (inside the app) |
 | Alt+1…9 / Alt+0 | Switch client / see all |
 | Ctrl+N / Ctrl+Shift+N | New note / new folder |

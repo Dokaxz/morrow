@@ -10,7 +10,7 @@ Map, file by file: [`docs/architecture.md`](docs/architecture.md). In short:
 
 - `src/main/` — Electron main process, one module per topic (each registers its own IPC). Shared state in `context.js` (`ctx.win`, `ctx.root`, `ctx.config`…).
 - `src/core/` — pure logic, no Electron and no network (reminders, i18n, parsing integration answers, update notes). Put testable logic here, with a test in `test/core/`.
-- `src/integrations/` — network and sign-in, bundled to `dist/integrations.js`. Read-only.
+- `src/integrations/` — network and sign-in, bundled to `dist/integrations.js`. Read-only. `claude-sessions.js` only reads `~/.claude/projects` (never writes there, sends nothing out) and hides secrets through `redact()` in `src/core/claude-sessions.js` before anything is stored or shown.
 - `src/mcp/` — the MCP server that lets Claude read and fill in the notes, bundled to `dist/mcp.js`. Areas are off by default, every path goes through `resolve()` and it never deletes: keep it so.
 - `src/renderer/` — the window, as ES modules bundled to `dist/renderer.js`. Code that runs while modules load may only use `lib/`; shared state goes in `S` (`lib/state.js`).
 - Every path from the window goes through `guard()` in `src/main/vault.js`.
@@ -20,7 +20,7 @@ Map, file by file: [`docs/architecture.md`](docs/architecture.md). In short:
 - Code identifiers and older comments are in Portuguese. New code comments, commits, changelog entries and docs are in English.
 - The UI is bilingual (pt-BR and English) through a small i18n layer. User-facing strings go through `t('Portuguese source text', { vars })` from `src/core/i18n` (gettext style: the Portuguese text is the key). English translations live in `src/core/i18n/locales/en.js`, and `npm run check` lists strings missing an English translation.
 - Plurals: `tn(n, '{n} nota', '{n} notas')`. Values kept in Portuguese as data (PR and alert statuses, theme groups, recurrence labels) are marked with `N_('…')` and shown with `t(value)` / `tv(value)`. Dates and numbers use `locale()` / `fmtDate()`, never a hard-coded `'pt-BR'`. Watch out for local variables named `t`: they shadow the function.
-- Folder and file names the app creates inside the notes folder (`Lembretes.md`, `Diário/`, `Reuniões/`, `Reuniões a classificar/`, `Issues/`, `anexos/`) are data paths and stay the same in both languages.
+- Folder and file names the app creates inside the notes folder (`Lembretes.md`, `Diário/`, `Reuniões/`, `Reuniões a classificar/`, `Issues/`, `Claude/`, `anexos/`) are data paths and stay the same in both languages.
 - `src/renderer/index.html` is written in Portuguese and translated at startup (text, `title`, `placeholder`, `alt`); `MORROW_LANG=en` forces a language in local smoke tests.
 - The language defaults to the OS locale (`pt*` → Portuguese, anything else → English) and can be switched in the Theme and language dialog (theme button in the sidebar footer) or the View → Language menu. It is saved as `lang` in `config.json`.
 

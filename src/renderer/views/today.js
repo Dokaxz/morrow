@@ -4,6 +4,7 @@ import { t, tn, locale } from '../../core/i18n/index.js';
 import { areaMark, areaOf, inArea, setArea } from '../areas/areas.js';
 import { askDialog } from '../assistant/ask.js';
 import { dailyDialog } from '../assistant/daily.js';
+import { pickSessions, sessionClick, sessionRow, sessionsDialog, sessionsFor } from '../connections/sessions.js';
 import { alertRow, alertsDialog, areaByFolder, isAlertItem, isPR, issueClick, issueInArea, issueRow, issuesDialog, prRow, sortedIssues } from '../connections/issues.js';
 import { areaDialog } from '../dialogs/area.js';
 import { overlay } from '../dialogs/overlay.js';
@@ -50,7 +51,7 @@ export function renderToday() {
   const groups = S.area ? [S.area] : [...S.areas, null];
   const rows = [];
   const add = (item, kind) => { rows.push({ ...item, kind }); return rows.length - 1; };
-  let total = { today: 0, late: 0, tasks: 0, issues: 0, prs: 0, alerts: 0 };
+  let total = { today: 0, late: 0, tasks: 0, issues: 0, prs: 0, alerts: 0, waiting: 0 };
 
   const cards = groups.map(g => {
     const inG = p => (S.area ? true : (g ? areaOf(p) === g : !areaOf(p)));
@@ -63,19 +64,24 @@ export function renderToday() {
     const iss = sortedIssues(S.issues.filter(i => !isPR(i) && !isAlertItem(i) && inCard(i)));
     const prs = S.issues.filter(i => isPR(i) && inCard(i));
     const alerts = S.issues.filter(i => isAlertItem(i) && inCard(i));
+    // Claude Code sessions: the card without an area only gets the ones that need you or are running
+    const cs = pickSessions(sessionsFor(g), { recent: !!g || !S.areas.length || !!S.area });
+    const csWaiting = cs.filter(s => s.status === 'waiting').length;
+    const csLive = cs.filter(s => s.status !== 'idle').length;
+    total.waiting += csWaiting;
     total.alerts += alerts.length;
     total.issues += iss.length;
     total.prs += prs.length;
     total.today += today.length;
     total.late += late.length;
     total.tasks += tasks.length;
-    if (!g && !S.area && !late.length && !today.length && !next.length && !tasks.length && !recent.length && !iss.length && !prs.length && !alerts.length) return '';
+    if (!g && !S.area && !late.length && !today.length && !next.length && !tasks.length && !recent.length && !iss.length && !prs.length && !alerts.length && !cs.length) return '';
     const name = g ? g.name : (S.areas.length ? t('Geral') : t('Tudo'));
     const color = g ? g.color : 'var(--faint)';
-    const empty = !late.length && !today.length && !tasks.length && !iss.length && !prs.length && !alerts.length;
+    const empty = !late.length && !today.length && !tasks.length && !iss.length && !prs.length && !alerts.length && !csLive;
     let html = `<section class="day-card" style="--c:${color}">
       <header>${g ? areaMark(g, 'mark card') : '<i class="dot"></i>'}<h3>${esc(name)}</h3>
-        <span class="counts">${[today.length && t('{n} hoje', { n: today.length }), late.length && tn(late.length, '{n} atrasado', '{n} atrasados'), tasks.length && tn(tasks.length, '{n} tarefa', '{n} tarefas'), iss.length && tn(iss.length, '{n} issue', '{n} issues'), prs.length && tn(prs.length, '{n} PR', '{n} PRs'), alerts.length && tn(alerts.length, '{n} alerta', '{n} alertas')].filter(Boolean).join(' · ') || t('tudo em dia')}</span>
+        <span class="counts">${[today.length && t('{n} hoje', { n: today.length }), late.length && tn(late.length, '{n} atrasado', '{n} atrasados'), tasks.length && tn(tasks.length, '{n} tarefa', '{n} tarefas'), iss.length && tn(iss.length, '{n} issue', '{n} issues'), prs.length && tn(prs.length, '{n} PR', '{n} PRs'), alerts.length && tn(alerts.length, '{n} alerta', '{n} alertas'), csWaiting && t('{n} esperando você', { n: csWaiting })].filter(Boolean).join(' · ') || t('tudo em dia')}</span>
         <button class="icon-btn" data-ai="daily" data-ai-g="${g ? esc(g.folder) : ''}" title="${t('Daily de {name}', { name: esc(name) })}">${svg(ICO_DAILY, 15)}</button>
         <button class="icon-btn" data-ai="ask" data-ai-g="${g ? esc(g.folder) : ''}" title="${t('Perguntar sobre {name}', { name: esc(name) })}">${svg(ICO_ASK, 15)}</button>
         ${g && !S.area ? `<button class="icon-btn" data-area="${S.areas.indexOf(g)}" title="${t('Ver só {name}', { name: esc(g.name) })}">${svg('<path d="m9 6 6 6-6 6"/>', 15)}</button>` : ''}
@@ -84,6 +90,11 @@ export function renderToday() {
       const shown = alerts.slice(0, 5);
       html += `<div class="sec late">${t('Produção')}</div>${shown.map(alertRow).join('')}`;
       if (alerts.length > shown.length) html += `<p class="more-line"><a data-act="alerts">${t('e mais {n}', { n: alerts.length - shown.length })}</a></p>`;
+    }
+    if (cs.length) {
+      const shown = cs.slice(0, 5);
+      html += `<div class="sec${csWaiting ? ' ses-sec-wait' : ''}">${t('Claude')}</div>${shown.map(sessionRow).join('')}`;
+      if (cs.length > shown.length) html += `<p class="more-line"><a data-act="sessions">${t('e mais {n}', { n: cs.length - shown.length })}</a></p>`;
     }
     if (late.length) html += `<div class="sec late">${t('Atrasados')}</div>${late.map(r => reminderRow(r, add(r, 'rem'))).join('')}`;
     if (today.length) html += `<div class="sec">${t('Hoje')}</div>${today.map(o => reminderRow(o, add(o, 'rem'))).join('')}`;
@@ -119,6 +130,7 @@ export function renderToday() {
     total.issues && tn(total.issues, '{n} issue', '{n} issues'),
     total.prs && tn(total.prs, '{n} PR', '{n} PRs'),
     total.alerts && tn(total.alerts, '{n} alerta de produção', '{n} alertas de produção'),
+    total.waiting && tn(total.waiting, '{n} sessão do Claude esperando você', '{n} sessões do Claude esperando você'),
   ].filter(Boolean).join(' · ');
   const setup = !S.areas.length
     ? `<div class="setup-card"><div><b>${t('Trabalha para mais de uma empresa?')}</b><br>${t('Crie uma área para cada uma (e uma pessoal). Cada área tem as próprias notas, tarefas e lembretes, e você vê tudo separado aqui.')}</div><button class="btn primary small" data-act="area">${t('Criar a primeira área')}</button></div>`
@@ -145,6 +157,7 @@ $('#today').addEventListener('click', async e => {
     if (aiBtn.dataset.ai === 'daily') dailyDialog(g); else askDialog(g);
     return;
   }
+  if (sessionClick(e)) return;
   if (await issueClick(e)) return;
   if (await rowAction(e)) return;
   const op = e.target.closest('[data-open]');
@@ -159,6 +172,7 @@ $('#today').addEventListener('click', async e => {
   else if (a === 'area') areaDialog({});
   else if (a === 'issues') issuesDialog();
   else if (a === 'alerts') alertsDialog();
+  else if (a === 'sessions') sessionsDialog();
 });
 
 // abre a tela Hoje na primeira vez do dia que o app aparece

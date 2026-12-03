@@ -93,4 +93,9 @@ contextBridge.exposeInMainWorld('notas', {
   updateSetAuto: on => invoke('update:setAuto', on),
   onUpdateStatus: cb => on('update:status', cb),
   onIssuesChanged: cb => on('issues:changed', cb),
+  csessionsStatus: () => invoke('csessions:status'),
+  csessionsEnable: on => invoke('csessions:enable', on),
+  csessionsAssign: (folder, area) => invoke('csessions:assign', folder, area),
+  csessionsNote: (id, on) => invoke('csessions:note', id, on),
+  onCsessionsChanged: cb => on('csessions:changed', cb),
 });

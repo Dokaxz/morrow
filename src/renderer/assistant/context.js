@@ -4,6 +4,7 @@ import { t, tn, tv, locale } from '../../core/i18n/index.js';
 import { areaOf } from '../areas/areas.js';
 import { aiAllowed, areaName } from './state.js';
 import { areaByFolder, isAlertItem, isPR, PR_TONE, sortedIssues } from '../connections/issues.js';
+import { isWaiting, pickSessions, sessionLine, sessionsFor } from '../connections/sessions.js';
 import { hideFrontmatter } from '../editor/markdown.js';
 import { api, esc } from '../lib/dom.js';
 import { basename, isNote } from '../lib/paths.js';
@@ -27,6 +28,8 @@ export function areaFacts(g) {
     today: S.reminders.filter(r => !r.done && r.at >= t0 && r.at < t1 && inAreaG(r.file, g)),
     late: S.reminders.filter(r => !r.done && !r.recur && r.at < t0 && inAreaG(r.file, g)),
     recent: S.recent.filter(r => inAreaG(r.file, g) && r.mtime >= Date.now() - 1.5 * DAY),
+    // Claude Code sessions of the area (sent to the AI only where it is on: see factsText)
+    sessions: pickSessions(sessionsFor(g)).filter(s => Date.now() - s.lastAt < 7 * DAY),
     meetings: flatFiles().filter(f => inAreaG(f, g) && /[\\/]Reuni[õo]es[\\/]/i.test(f) && isNote(f)).sort((a, b) => basename(b).localeCompare(basename(a))),
     todayYmd: ymdNow,
   };
@@ -49,6 +52,7 @@ export async function factsText(g, f, { notes = [] } = {}) {
   list(t('Issues atribuídas a mim'), f.issues, issueLine);
   list(t('Pull requests'), f.prs, prLine);
   list(t('Tarefas abertas nas notas'), f.tasks, x => t('{title} (nota: {note})', { title: x.title, note: noteName(x.file) }), 30);
+  if (aiAllowed(g)) list(t('Sessões do Claude Code'), f.sessions || [], sessionLine, 10);
   list(t('Notas mexidas nas últimas 36 h'), f.recent, r => `${noteName(r.file)} (${ago(r.mtime)})`);
   let budget = 36000;
   const seen = new Set();
@@ -72,6 +76,7 @@ export function dailyRules(g, f) {
   const hoje = [];
   for (const r of f.today) hoje.push(t('Lembrete {time}: {title}', { time: r.time || '', title: r.title }).replace('  ', ' '));
   for (const i of f.issues.filter(i => i.stage === 'doing' || (i.due && i.due <= f.todayYmd)).slice(0, 6)) hoje.push(`${i.key} ${i.title} · ${i.status}${i.due ? (i.due < f.todayYmd ? ' · ' + t('venceu') : i.due === f.todayYmd ? ' · ' + t('vence hoje') : '') : ''}`);
+  for (const s of (f.sessions || []).filter(isWaiting)) hoje.push(t('Claude esperando você: {title}', { title: s.title }));
   for (const p of f.prs.filter(p => p.kind === 'review' || PR_TONE[p.status] === 'good')) hoje.push(p.kind === 'review' ? t('Review pedido: {key}', { key: p.key }) : `PR ${p.key} · ${tv(p.status)}`);
   const bloq = [];
   for (const a of f.alerts.slice(0, 4)) bloq.push(`${a.serviceName}: ${a.title} · ${tv(a.status)}`);

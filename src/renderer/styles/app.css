@@ -313,9 +313,11 @@ body.no-file #statusbar span { display: none; }
 #calendar { display: none; flex: 1; min-width: 0; min-height: 0; }
 body.view-calendar #calendar { display: flex; }
 body.view-calendar #editor, body.view-calendar #preview, body.view-calendar #empty,
-body.view-today #editor, body.view-today #preview, body.view-today #empty, body.view-today #calendar { display: none !important; }
+body.view-today #editor, body.view-today #preview, body.view-today #empty, body.view-today #calendar,
+body.view-office #editor, body.view-office #preview, body.view-office #empty, body.view-office #calendar { display: none !important; }
 body.view-calendar .seg, body.view-calendar #status, body.view-calendar #statusbar span,
-body.view-today .seg, body.view-today #status, body.view-today #statusbar span { visibility: hidden; }
+body.view-today .seg, body.view-today #status, body.view-today #statusbar span,
+body.view-office .seg, body.view-office #status, body.view-office #statusbar span { visibility: hidden; }
 body.view-calendar #btn-calendar { color: var(--accent); background: var(--active); }
 
 #btn-calendar { position: relative; }
@@ -843,3 +845,72 @@ img.mark.card { width: 22px; height: 22px; border-radius: 6px; margin-right: 8px
 .rem-pill .ico-inline { margin-right: 1px; }
 .ai-models-err { font-size: var(--fs-sm); color: var(--danger); }
 .ai-models-err .linkish { margin: 0 0 0 6px; }
+
+/* ---------- Claude Code sessions (read-only) ---------- */
+.ses-ico { display: inline-flex; flex: none; align-self: flex-start; margin-top: 1px; color: var(--faint); }
+.ses-row.ses-is-waiting { border-left: 3px solid var(--accent); padding-left: var(--sp-2); }
+.ses-row.ses-is-waiting .ses-ico, .ses-row.ses-is-working .ses-ico { color: var(--accent); }
+.ses-row { cursor: pointer; }
+.ses-title { color: var(--text); cursor: pointer; }
+.ses-title:hover { text-decoration: underline; }
+.ses-wait { color: var(--text); }
+.ses-branch { font-family: var(--mono); font-size: var(--fs-2xs); }
+.rem.ses-row .rem-meta { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.iss-st.ses-st-waiting { background: var(--active); color: var(--accent); font-weight: var(--fw-semibold); }
+.iss-st.ses-st-working { background: var(--info-soft); color: var(--info); }
+.sec.ses-sec-wait { color: var(--accent); }
+.ses-panel { width: min(560px, calc(100vw - 32px)); max-height: 88vh; display: flex; flex-direction: column; overflow: auto; }
+.ses-panel h2 { display: flex; align-items: flex-start; gap: var(--sp-2); }
+.ses-panel h2 svg { flex: none; margin-top: 2px; color: var(--accent); }
+.ses-line { margin: var(--sp-1h) var(--sp-4) 0; color: var(--faint); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.ses-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sp-1h) var(--sp-3); margin: var(--sp-3) var(--sp-4) 0; font-size: var(--fs-sm); align-items: center; }
+.ses-meta dt { color: var(--faint); }
+.ses-meta dd { margin: 0; display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.ses-meta code, .ses-note code, .ses-rules code { font-family: var(--mono); font-size: var(--fs-xs); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ses-meta .linkish { margin: 0; flex: none; }
+.ses-meta select, .ses-loose select { background: var(--panel); color: var(--text); border: 1px solid var(--control-border); border-radius: var(--r-md); height: var(--ctrl-sm); padding: 0 var(--sp-2); font: inherit; font-size: var(--fs-sm); min-width: 0; }
+.ses-area { display: flex; align-items: center; gap: var(--sp-1h); min-width: 0; }
+.ses-sec { margin: var(--sp-4) var(--sp-4) 0; }
+.ses-sec p { margin: var(--sp-1h) 0 0; line-height: var(--lh-ui); color: var(--text); }
+.ses-sec .ses-faint { color: var(--faint); }
+.ses-ask { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: var(--active); }
+.ses-ask .ai-sec-t { color: var(--accent); }
+.ses-quote { margin: var(--sp-1h) 0 0; padding: 0 0 0 var(--sp-3); border-left: 3px solid var(--border-strong); color: var(--muted); white-space: pre-wrap; line-height: var(--lh-ui); }
+.ses-text { margin-top: var(--sp-1h); font-size: var(--fs-md); line-height: var(--lh-ui); color: var(--text); overflow-wrap: anywhere; }
+.ses-text > :first-child { margin-top: 0; }
+.ses-text > :last-child { margin-bottom: 0; }
+.ses-text p, .ses-text ul, .ses-text ol { margin: var(--sp-1h) 0; }
+.ses-prs { margin: var(--sp-1h) 0 0; padding-left: var(--sp-5); font-size: var(--fs-sm); }
+.ses-prs a { color: var(--accent); cursor: pointer; }
+.ses-prs a:hover { text-decoration: underline; }
+.ses-note { display: flex; align-items: flex-start; gap: var(--sp-2); margin: var(--sp-4) var(--sp-4) 0; padding-top: var(--sp-3); border-top: 1px solid var(--border); font-size: var(--fs-sm); color: var(--muted); cursor: pointer; }
+.ses-note input[type=checkbox] { width: 16px; height: 16px; padding: 0; margin: 2px 0 0; flex: none; cursor: pointer; }
+.ses-note span { flex: 1; min-width: 0; }
+.ses-note .linkish { margin: 0; }
+.ses-tight { margin-top: var(--sp-1); }
+.ses-rules, .ses-loose { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-1h); }
+.ses-rules li, .ses-loose li { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); min-width: 0; }
+.ses-rules .ses-arrow { color: var(--faint); flex: none; }
+.ses-rules .ses-area { flex: 1; }
+.ses-rules .icon-btn { width: 24px; height: 24px; flex: none; }
+.ses-loose-t { margin-top: var(--sp-3); font-size: var(--fs-xs); color: var(--faint); font-weight: var(--fw-semibold); }
+.ses-loose li > select[data-pick] { flex: 1; font-family: var(--mono); font-size: var(--fs-xs); }
+.ses-loose .ses-n { flex: none; width: 7em; text-align: right; color: var(--faint); font-size: var(--fs-xs); }
+.ses-list .rem { margin-top: var(--sp-1h); }
+.ses-list .ai-sec-t { margin-bottom: var(--sp-1); }
+
+/* ---------- tela Escritório (pixel art das sessões do Claude) ---------- */
+#office { display: none; flex: 1; min-width: 0; overflow: auto; user-select: none; }
+body.view-office #office { display: block; }
+.office-inner { max-width: 1400px; margin: 0 auto; padding: var(--sp-6) var(--sp-6) var(--sp-8); }
+.office-head { display: flex; align-items: flex-end; gap: var(--sp-2); margin-bottom: var(--sp-5); flex-wrap: wrap; }
+.office-head h1 { margin: 0; font-size: var(--fs-2xl); font-weight: var(--fw-bold); color: var(--text-strong); letter-spacing: -.02em; }
+.office-head p { margin: 4px 0 0; color: var(--muted); }
+.office-head .grow { flex: 1; }
+.office-stage { overflow: auto; border-radius: var(--r-xl); border: 1px solid var(--border); background: var(--px-night); line-height: 0; }
+.office-stage canvas { display: block; margin: 0 auto; image-rendering: pixelated; }
+.office-foot { margin: var(--sp-3) 0 0; color: var(--faint); font-size: var(--fs-xs); line-height: 1.5; }
+.office-off { max-width: 520px; margin: 12vh auto 0; text-align: center; color: var(--muted); line-height: 1.6; }
+.office-off h1 { margin: var(--sp-3) 0 var(--sp-2); font-size: var(--fs-2xl); color: var(--text-strong); }
+.office-off-ico { display: inline-flex; padding: var(--sp-3); border-radius: var(--r-lg); background: var(--active); color: var(--accent); }
+.office-off .btn { margin-top: var(--sp-4); }

@@ -14,7 +14,10 @@ const { t } = require('../core/i18n');
 const AREA_COLORS = ['#5b5bd6', '#e5484d', '#30a46c', '#f76b15', '#0090ff', '#d6409f', '#12a594', '#e2a336'];
 const areasPath = () => path.join(ctx.root, '.morrow', 'areas.json');
 
-function loadAreas() { ctx.areas = readAreas(ctx.root); }
+function loadAreas() {
+  ctx.areas = readAreas(ctx.root);
+  require('./integrations').refreshClaudeSessions();
+}
 
 // the area a file belongs to (its top folder), or null
 const areaOf = file => (ctx.root ? areaOfFile(ctx.root, ctx.areas, file) : null);
@@ -36,6 +39,7 @@ ipcMain.handle('areas:set', async (e, list) => {
   await fsp.mkdir(path.dirname(areasPath()), { recursive: true });
   await fsp.writeFile(areasPath(), JSON.stringify({ areas: out }, null, 2), 'utf8');
   ctx.areas = out;
+  require('./integrations').refreshClaudeSessions();
   // apaga emblemas que nenhuma área usa mais
   try {
     const used = new Set(out.map(x => x.image).filter(Boolean).map(p => path.basename(p).toLowerCase()));

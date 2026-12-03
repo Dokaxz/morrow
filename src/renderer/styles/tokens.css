@@ -272,3 +272,56 @@
   --prose: var(--font-prose);
   --mono: var(--font-mono);
 }
+
+/* ---------- 4. pixel art (tela Escritório) ----------
+   Paleta da cena em pixel art de src/renderer/views/office.js (lida por getComputedStyle).
+   A cena é sempre noturna, nos dois temas: é uma janela para o escritório, não uma superfície
+   da interface. Hex puro (o canvas escurece e clareia as cores a partir deles). */
+:root {
+  --px-night: #0D0C14;
+  --px-outline: #1B1824;
+  --px-corridor: #2A2636;
+  --px-corridor-2: #302B3C;
+  --px-floor-a: #8A6A4E;
+  --px-floor-b: #7A5C43;
+  --px-wall: #3A3449;
+  --px-wall-top: #252131;
+  --px-wall-trim: #5A536B;
+  --px-sky: #1E2A4A;
+  --px-star: #CFCAD8;
+  --px-desk: #6B4A33;
+  --px-desk-top: #9C7552;
+  --px-desk-dark: #4A3324;
+  --px-metal: #6E687C;
+  --px-screen-off: #252131;
+  --px-screen-on: #8EC5FF;
+  --px-sofa: #7550E0;
+  --px-plant: #2F8F5B;
+  --px-plant-light: #5CC489;
+  --px-pot: #A3540F;
+  --px-machine: #A8A3B5;
+  --px-mug: #FAF1E9;
+  --px-led: #5CC489;
+  --px-alert: #FACC15;
+  --px-alert-ink: #1B1824;
+  --px-bubble: #FAF1E9;
+  --px-bubble-ink: #1B1824;
+  --px-working: #8EC5FF;
+  --px-skin-1: #F2C9A0;
+  --px-skin-2: #D9A27A;
+  --px-skin-3: #A86F4C;
+  --px-skin-4: #6E4630;
+  --px-hair-1: #2B2018;
+  --px-hair-2: #5A3A22;
+  --px-hair-3: #A8642D;
+  --px-hair-4: #E0B85A;
+  --px-hair-5: #7C7488;
+  --px-shirt-1: #895EEE;
+  --px-shirt-2: #3E8ED0;
+  --px-shirt-3: #2F9E75;
+  --px-shirt-4: #D9634C;
+  --px-shirt-5: #E3A93B;
+  --px-shirt-6: #C25B9A;
+  --px-pants: #2E3A5C;
+  --px-shoe: #1B1824;
+}

@@ -105,8 +105,8 @@ export function gotoLine(line0, query) {
 }
 
 export function updateTitle() {
-  if (S.view === 'calendar' || S.view === 'today') {
-    const label = S.view === 'today' ? t('Hoje') : t('Calendário');
+  if (S.view === 'calendar' || S.view === 'today' || S.view === 'office') {
+    const label = S.view === 'today' ? t('Hoje') : S.view === 'office' ? t('Escritório') : t('Calendário');
     $('#crumb').textContent = S.area ? S.area.name + ' / ' : '';
     $('#title').textContent = label;
     document.title = `${label} — Morrow`;

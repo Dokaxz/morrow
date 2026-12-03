@@ -6,6 +6,24 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.18.0 · December 3, 2026
+
+### New
+- **Claude sessions in each client.** Morrow reads the Claude Code sessions on this computer and shows, in each client card on Today, what is **waiting for you** (a question, a plan to approve, a reply that ends in a question), what is **working** and what stopped recently. Click a session to see its folder, branch, your last request, where Claude left off and its pull requests.
+- **Connections → Claude sessions** in the sidebar, with a badge counting the sessions waiting for you. There you turn it on and tell Morrow which folder belongs to which client (a folder covers its subfolders and worktrees).
+- **Office** (Ctrl+Shift+O): a pixel-art floor with one room per client and one character per Claude session. Working sessions type at a desk with a bubble saying what they are doing (editing a file, running a command, searching the web) and their helpers beside them; sessions waiting for you stand up with a “!”; the ones that stopped recently rest on the sofa. Click a character to open the session. Respects reduced motion.
+- Optional **“Where I left off” note** per session, kept up to date in `<area>/Claude/`. It has only the fields Morrow extracts, never the conversation.
+- In areas where the AI is on, the sessions go into the context of the daily and of the questions you ask.
+- Private by design: off until you turn it on, read-only, nothing leaves the computer, and passwords, tokens, keys and connection strings that show up in the conversations are hidden. Turning it off deletes what Morrow kept from the sessions.
+
+### Novidades
+- **Sessões do Claude em cada cliente.** O Morrow lê as sessões do Claude Code deste computador e mostra, no cartão de cada cliente em Hoje, o que está **esperando você** (uma pergunta, um plano para aprovar, uma resposta que termina em pergunta), o que está **trabalhando** e o que parou há pouco. Clique numa sessão para ver a pasta, a branch, o seu último pedido, onde o Claude parou e os pull requests dela.
+- **Conexões → Sessões do Claude** na barra lateral, com um número das sessões esperando você. Ali você liga a integração e diz ao Morrow qual pasta é de qual cliente (uma pasta vale para as subpastas e os worktrees).
+- **Escritório** (Ctrl+Shift+O): um andar em pixel art com uma sala por cliente e um boneco por sessão do Claude. Quem está trabalhando digita na mesa com um balão dizendo o que faz (editando um arquivo, rodando um comando, pesquisando na web) e os ajudantes ao lado; quem espera você fica de pé com um “!”; quem parou há pouco descansa no sofá. Clique num boneco para abrir a sessão. Respeita a redução de movimento.
+- Nota **“Onde parei”** opcional por sessão, sempre atualizada em `<área>/Claude/`. Ela tem só os campos que o Morrow extrai, nunca a conversa.
+- Nas áreas com a IA ligada, as sessões entram no contexto da daily e das perguntas.
+- Privado: desligado até você ligar, só leitura, nada sai do computador, e senhas, tokens, chaves e strings de conexão que aparecem nas conversas ficam escondidos. Desligar apaga o que o Morrow guardou das sessões.
+
 ## 0.17.0 · December 2, 2026
 
 ### New
