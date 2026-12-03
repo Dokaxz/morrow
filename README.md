@@ -172,7 +172,7 @@ Cada área precisa ser liberada uma a uma, e todas começam desligadas: só o qu
 
 Três sessões de agente abertas, em dois clientes, e uma delas parada há vinte minutos esperando você responder. Normalmente você só descobre quando volta naquela janela. No Morrow você vê na hora: **cada cliente vira uma sala, cada sessão vira alguém trabalhando nela, e quem precisa de você levanta e mostra um "!"**.
 
-<p align="center"><img src="docs/escritorio.gif" alt="Escritório em pixel art com quatro salas, uma por cliente: bonecos digitando nas mesas com balões do que estão fazendo, outros de pé com um ponto de exclamação esperando resposta, uma sessão nova entrando pela porta e outra indo para o sofá" width="100%"></p>
+<p align="center"><img src="docs/escritorio.gif" alt="Escritório em pixel art com quatro salas, uma por cliente: bonecos digitando nas mesas com balões do que estão fazendo, outros de pé com um ponto de exclamação esperando resposta, uma sessão nova entrando pela porta e outra indo para o sofá; as sessões do Codex usam boné, é noite lá fora, os abajures estão acesos e o gato do escritório passeia pela sala mais movimentada" width="100%"></p>
 <p align="center"><sub><i>O Escritório (Ctrl+Shift+O). Clientes e sessões fictícios.</i></sub></p>
 
 - **Na mesa, digitando:** a sessão está trabalhando, e o balão diz no quê: *Editando checkout.ts*, *Rodando um comando*, *Pesquisando na web*. Os subagentes aparecem como ajudantes pequenininhos ao lado.

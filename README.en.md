@@ -174,7 +174,7 @@ Each area has to be enabled one by one, and all start disabled: only what belong
 
 Three agent sessions open across two clients, and one of them has been waiting twenty minutes for your answer. Usually you only find out when you go back to that window. In Morrow you see it right away: **each client becomes a room, each session becomes someone working in it, and the ones that need you stand up and show a "!"**.
 
-<p align="center"><img src="docs/escritorio-en.gif" alt="Pixel-art office with four rooms, one per client: characters typing at desks with bubbles saying what they are doing, others standing with an exclamation mark waiting for an answer, a new session walking in through the door and another heading to the sofa" width="100%"></p>
+<p align="center"><img src="docs/escritorio-en.gif" alt="Pixel-art office with four rooms, one per client: characters typing at desks with bubbles saying what they are doing, others standing with an exclamation mark waiting for an answer, a new session walking in through the door and another heading to the sofa; Codex sessions wear caps, it is night outside, the floor lamps are on and the office cat wanders around the busiest room" width="100%"></p>
 <p align="center"><sub><i>The Office (Ctrl+Shift+O). Fictitious clients and sessions.</i></sub></p>
 
 - **At a desk, typing:** the session is working, and the bubble says on what: *Editing checkout.ts*, *Running a command*, *Searching the web*. Subagents show up as tiny helpers beside it.
