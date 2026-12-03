@@ -13,18 +13,32 @@ import { svg } from '../lib/icons.js';
 import { S } from '../lib/state.js';
 
 const TS = 16; // tile, in world pixels
-const RW = 14, RH = 8; // room floor, in tiles
+const RH = 8; // room floor height, in tiles
 const WALL = 3 * TS; // wall face above the floor: the sign and window up top, a band of decor below
 const SIDE = 4, BOTTOM = 4; // thin side and bottom walls
-const ROOM_W = RW * TS + 2 * SIDE;
 const ROOM_H = WALL + RH * TS + BOTTOM;
 const GAP = TS / 2; // corridor between rooms
-const DESKS = [0, 1, 2, 3, 4, 5].map(i => ({ x: 1 + (i % 3) * 4, y: i < 3 ? 2 : 5 })); // 3 tiles wide
 const SOFA = { x: 8, y: 7, w: 3 };
-const LOUNGE = [{ x: 8, y: 7, sit: true }, { x: 9, y: 7, sit: true }, { x: 10, y: 7, sit: true }, { x: 12, y: 7, face: 'right' }, { x: 12, y: 5, face: 'right' }];
 const DOOR = { x: 5, y: 7 };
 // furniture standing on the floor (no one walks through it)
-const COOLER = { x: 0, y: 0 }, PRINTER = { x: 13, y: 3 }, LAMP = { x: 7, y: 7 };
+const COOLER = { x: 0, y: 0 }, LAMP = { x: 7, y: 7 };
+// The room grows sideways a tile at a time to fill a wide screen instead of leaving bars on the sides, with
+// another column of desks every 4 tiles. Everything on the right wall follows its edge. Desks and lounge spots
+// are kept by position, so a person keeps the same desk object when the room is rebuilt.
+const MAX_EXTRA = 16; // tiles: up to 7 desk columns
+let RW = 14, ROOM_W = 0, DESKS = [], LOUNGE = [], PRINTER = null;
+const spotCache = new Map();
+const keep = o => { const k = `${o.x},${o.y}`; if (!spotCache.has(k)) spotCache.set(k, o); return spotCache.get(k); };
+function setWidth(extra) {
+  RW = 14 + extra;
+  ROOM_W = RW * TS + 2 * SIDE;
+  const cols = 3 + Math.floor(extra / 4);
+  DESKS = [0, 1].flatMap(row => Array.from({ length: cols }, (_, i) => keep({ x: 1 + i * 4, y: row ? 5 : 2, desk: true }))); // 3 tiles wide
+  LOUNGE = [keep({ x: 8, y: 7, sit: true }), keep({ x: 9, y: 7, sit: true }), keep({ x: 10, y: 7, sit: true }),
+    keep({ x: RW - 2, y: 7, face: 'right' }), keep({ x: RW - 2, y: 5, face: 'right' })];
+  PRINTER = { x: RW - 1, y: 3 };
+}
+setWidth(0);
 const SPEED = 46; // world pixels per second
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -127,15 +141,17 @@ function roomsNow() {
 
 // as many rooms side by side as fit with at least 2 device pixels per art pixel
 // the rooms in the grid that shows them biggest in the space there is (width and height of the screen)
-function buildLayout(availW, availH) {
+function buildLayout(availW, availH, extra = 0) {
   const rooms = roomsNow();
   const size = c => { const r = Math.ceil(rooms.length / c); return { W: c * ROOM_W + (c + 1) * GAP, H: r * ROOM_H + (r + 1) * GAP, rows: r }; };
+  const fitOf = c => { const z = size(c); return Math.min(availW / z.W, availH / z.H); };
+  setWidth(0);
   let cols = 1, best = -1;
   for (let c = Math.min(rooms.length, 4) || 1; c >= 1; c--) {
-    const z = size(c);
-    const fit = Math.min(availW / z.W, availH / z.H);
+    const fit = fitOf(c);
     if (fit > best * 1.02) { best = fit; cols = c; }
   }
+  setWidth(extra);
   const { W, H, rows } = size(cols);
   rooms.forEach((r, i) => { r.ox = GAP + (i % cols) * (ROOM_W + GAP); r.oy = GAP + Math.floor(i / cols) * (ROOM_H + GAP); });
   return { rooms, cols, rows, W, H };
@@ -205,21 +221,24 @@ function drawRoom(x, R, room, p) {
   for (let i = 0; i < 16; i++) { const hgt = Math.max(0, 7 - Math.abs(i - 8)); R(px + 4 + i, py + 14 - hgt, 1, hgt, shade(accent, 0.7)); }
   for (let i = 0; i < 12; i++) { const hgt = Math.max(0, 5 - Math.abs(i - 6)); R(px + 18 + i, py + 14 - hgt, 1, hgt, shade(accent, 0.85)); }
   R(px + 26, py + 4, 3, 3, p.sun);
-  const shx = ox + SIDE + 138, shy = oy + 25;
-  R(shx, shy, 44, 20, p.deskDark);
-  R(shx + 1, shy + 1, 42, 18, shade(p.wall, 0.8));
-  R(shx, shy + 9, 44, 2, p.desk);
-  R(shx, shy + 18, 44, 2, p.desk);
-  for (const [row, top] of [[0, shy + 2], [1, shy + 11]]) {
-    let x0 = shx + 2;
-    for (let i = 0; x0 < shx + 40; i++) {
-      const h = hash(`${room.key}b${row}${i}`);
-      const w = 2 + (h % 3), hgt = 5 + ((h >>> 3) % 3);
-      if ((h >>> 6) % 7 === 0) { x0 += 3; continue; } // a gap
-      if (x0 + w > shx + 42) break;
-      R(x0, top + 7 - hgt, w, hgt, p.shirt[(h >>> 9) % p.shirt.length]);
-      R(x0, top + 7 - hgt, w, 1, shade(p.shirt[(h >>> 9) % p.shirt.length], 1.25));
-      x0 += w + ((h >>> 12) % 2);
+  // bookshelves: one, and more along a wider wall up to the window
+  for (let shx = ox + SIDE + 138, n = 0; n === 0 || shx + 44 <= ox + ROOM_W - 46; shx += 60, n++) {
+    const shy = oy + 25;
+    R(shx, shy, 44, 20, p.deskDark);
+    R(shx + 1, shy + 1, 42, 18, shade(p.wall, 0.8));
+    R(shx, shy + 9, 44, 2, p.desk);
+    R(shx, shy + 18, 44, 2, p.desk);
+    for (const [row, top] of [[0, shy + 2], [1, shy + 11]]) {
+      let x0 = shx + 2;
+      for (let i = 0; x0 < shx + 40; i++) {
+        const h = hash(`${room.key}b${n || ''}${row}${i}`);
+        const w = 2 + (h % 3), hgt = 5 + ((h >>> 3) % 3);
+        if ((h >>> 6) % 7 === 0) { x0 += 3; continue; } // a gap
+        if (x0 + w > shx + 42) break;
+        R(x0, top + 7 - hgt, w, hgt, p.shirt[(h >>> 9) % p.shirt.length]);
+        R(x0, top + 7 - hgt, w, 1, shade(p.shirt[(h >>> 9) % p.shirt.length], 1.25));
+        x0 += w + ((h >>> 12) % 2);
+      }
     }
   }
   // desks with a laptop each
@@ -242,13 +261,13 @@ function drawRoom(x, R, room, p) {
   R(sx, sy + 3, SOFA.w * TS, 12, p.outline);
   R(sx + 1, sy + 4, SOFA.w * TS - 2, 10, p.sofa);
   for (let i = 1; i < SOFA.w; i++) R(sx + i * TS, sy + 5, 1, 8, shade(p.sofa, 0.75));
-  const mx = tileX(room, 13), my = tileY(room, 6);
+  const mx = tileX(room, RW - 1), my = tileY(room, 6);
   R(mx + 2, my - 8, 12, 22, p.outline);
   R(mx + 3, my - 7, 10, 20, p.machine);
   R(mx + 5, my - 4, 6, 4, p.screenOff);
   R(mx + 6, my + 4, 4, 3, p.mug);
   R(mx + 10, my - 6, 1, 1, p.led);
-  for (const [tx, ty] of [[0, 7], [13, 0]]) {
+  for (const [tx, ty] of [[0, 7], [RW - 1, 0]]) {
     const a = tileX(room, tx), b = tileY(room, ty);
     R(a + 4, b + 9, 8, 7, p.pot);
     R(a + 3, b + 9, 10, 2, shade(p.pot, 1.2));
@@ -289,7 +308,7 @@ function drawRoom(x, R, room, p) {
 // ---------------------------------------------------------------- walking (BFS on the room's tiles)
 const blocked = (tx, ty) => tx < 0 || ty < 0 || tx >= RW || ty >= RH
   || DESKS.some(d => ty === d.y && tx >= d.x && tx < d.x + 3)
-  || (tx === 13 && (ty === 6 || ty === 0)) || (tx === 0 && ty === 7)
+  || (tx === RW - 1 && (ty === 6 || ty === 0)) || (tx === 0 && ty === 7)
   || [COOLER, PRINTER, LAMP].some(f => f.x === tx && f.y === ty);
 function route(from, to) {
   const key = (x, y) => y * RW + x;
@@ -324,8 +343,8 @@ function spotsFor(room) {
   // first, everyone keeps the desk or seat they already have (so a change of state doesn't reshuffle the room)
   for (const s of room.sessions) {
     const g = people.get(s.id)?.room === room.key ? people.get(s.id).goal : null;
-    if (s.status !== 'idle' && g?.desk && !usedDesks.has(g.desk)) { usedDesks.add(g.desk); out.set(s.id, atDesk(s, g.desk)); }
-    else if (s.status === 'idle' && g?.seat && !usedSeats.has(g.seat)) { usedSeats.add(g.seat); out.set(s.id, onSeat(g.seat)); }
+    if (s.status !== 'idle' && g?.desk && DESKS.includes(g.desk) && !usedDesks.has(g.desk)) { usedDesks.add(g.desk); out.set(s.id, atDesk(s, g.desk)); }
+    else if (s.status === 'idle' && g?.seat && LOUNGE.includes(g.seat) && !usedSeats.has(g.seat)) { usedSeats.add(g.seat); out.set(s.id, onSeat(g.seat)); }
   }
   // then the rest take the first free one
   for (const s of room.sessions) {
@@ -791,11 +810,25 @@ function layoutNow() {
   let k = whole >= 1 && whole / fit >= 0.8 ? whole : fit;
   if (zoom) k = Math.max(1, Math.floor(fit) + zoom);
   scale = Math.min(k, fitW) / dpr;
+  // space left on the sides at this size: the rooms grow into it a tile at a time, so the screen
+  // doesn't get bars (not when zoomed in, which needs that room to grow)
+  if (zoom <= 0) {
+    const extra = Math.min(MAX_EXTRA, Math.floor((availW / scale - layout.W) / (layout.cols * TS)));
+    if (extra > 0) layout = buildLayout(availW, availH, extra);
+  }
   canvas.style.width = `${layout.W * scale}px`;
   canvas.style.height = `${layout.H * scale}px`;
   canvas.width = Math.round(layout.W * scale * dpr);
   canvas.height = Math.round(layout.H * scale * dpr);
   staticLayer = drawStatic();
+  // the rooms may have moved or changed width: put everyone back on their tile in the new place
+  for (const c of [...people.values(), cat].filter(Boolean)) {
+    const r = layout.rooms.find(x => x.key === c.room);
+    if (!r) continue;
+    c.tx = Math.min(c.tx, RW - 2);
+    c.px = tileX(r, c.tx); c.py = tileY(r, c.ty);
+    if (c.path.length) c.path = route({ x: c.tx, y: c.ty }, c.path[c.path.length - 1]);
+  }
   syncPeople();
   kick();
 }

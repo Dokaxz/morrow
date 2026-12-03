@@ -6,6 +6,20 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.19.2 · December 3, 2026
+
+### New
+- On a wide screen the Office rooms grow sideways to fill it, instead of leaving dark bars on the sides. Every 4 tiles a room gets another column of desks, so more sessions fit inside. When you zoom in, the rooms go back to their usual width.
+
+### Fixes
+- After the window changed size, characters that were standing still could be drawn where the room used to be, sometimes inside another room. Now they go back to their place.
+
+### Novidades
+- Numa tela larga, as salas do Escritório crescem para os lados até preencher a largura, sem as faixas escuras nas bordas. A cada 4 ladrilhos a sala ganha mais uma coluna de mesas, então cabem mais sessões dentro dela. Com o zoom, as salas voltam à largura normal.
+
+### Correções
+- Depois de a janela mudar de tamanho, bonecos parados podiam ficar desenhados onde a sala estava antes, às vezes dentro de outra sala. Agora voltam para o lugar deles.
+
 ## 0.19.1 · December 3, 2026
 
 ### New
