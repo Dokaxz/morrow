@@ -1,4 +1,5 @@
-// The Office: a pixel-art floor with one room per client area and one character per Claude Code session.
+// The Office: a pixel-art floor with one room per client area and one character per Claude Code or Codex
+// session (Codex ones wear a cap).
 // Working sessions sit at a desk and type, sessions waiting for you stand up with a "!" and the ones that
 // stopped recently rest in the lounge. Clicking a character opens the session panel. Prototype: the art is
 // drawn in code (canvas), colors come from the --px-* tokens and the area colors; text is drawn at screen
@@ -36,7 +37,7 @@ function pal() {
     sofa: v('sofa'), plant: v('plant'), plantLight: v('plant-light'), pot: v('pot'), machine: v('machine'), mug: v('mug'), led: v('led'),
     alert: v('alert'), alertInk: v('alert-ink'), bubble: v('bubble'), bubbleInk: v('bubble-ink'), working: v('working'),
     skin: [1, 2, 3, 4].map(i => v(`skin-${i}`)), hair: [1, 2, 3, 4, 5].map(i => v(`hair-${i}`)), shirt: [1, 2, 3, 4, 5, 6].map(i => v(`shirt-${i}`)),
-    pants: v('pants'), shoe: v('shoe'),
+    pants: v('pants'), shoe: v('shoe'), cap: v('cap'),
     font: cs.getPropertyValue('--font-ui').trim() || 'sans-serif',
   };
   return PX;
@@ -66,6 +67,14 @@ const LEGS = {
   front: { stand: ['...opppoopppo...', '...opppoopppo...', '...obbboobbbo...', '....ooo..ooo....'], step: ['...opppoopppo...', '...obbbooppPo...', '....ooo.obbbo...', '.........ooo....'] },
   side: { stand: ['....oppppppo....', '....oppppppo....', '....obbbbbbo....', '....oooooooo....'], step: ['...opppo.oppo...', '..oppo...oppo...', '..obbo...obbbo..', '..ooo.....ooo...'] },
 };
+// a cap over the hair (Codex sessions): the crown in the cap colour and a darker brim that sticks out in front
+const CAP = (rows, d) => rows.map((r, i) => {
+  if (i >= 1 && i <= 3) return r.replace(/[hH]/g, 'k');
+  if (i === 4 && d === 'down') return '..oKKKKKKKKKKo..';
+  if (i === 4 && d === 'up') return r.replace(/[hH]/g, 'k');
+  if (i === 4 && d === 'side') return '...okkkkkKKKKKKo';
+  return r;
+});
 const spriteCache = new Map();
 // one frame of a character, drawn once at world size and kept: dir down|up|left|right, pose stand|step|sit|type
 function sprite(look, dir, pose) {
@@ -74,9 +83,10 @@ function sprite(look, dir, pose) {
   const p = pal();
   const side = dir === 'left' || dir === 'right';
   const d = side ? 'side' : dir;
-  const rows = [...HEAD[d], ...(pose === 'type' ? BODY.type : BODY[d])];
+  const head = look.cap ? CAP(HEAD[d], d) : HEAD[d];
+  const rows = [...head, ...(pose === 'type' ? BODY.type : BODY[d])];
   if (pose !== 'sit' && pose !== 'type') rows.push(...LEGS[side ? 'side' : 'front'][pose === 'step' ? 'step' : 'stand']);
-  const colors = { o: p.outline, h: look.hair, H: shade(look.hair, 0.72), s: look.skin, S: shade(look.skin, 0.84), e: p.outline, c: look.shirt, C: shade(look.shirt, 0.78), p: p.pants, P: shade(p.pants, 0.75), b: p.shoe };
+  const colors = { o: p.outline, h: look.hair, H: shade(look.hair, 0.72), s: look.skin, S: shade(look.skin, 0.84), e: p.outline, c: look.shirt, C: shade(look.shirt, 0.78), k: look.cap, K: look.cap && shade(look.cap, 0.74), p: p.pants, P: shade(p.pants, 0.75), b: p.shoe };
   const c = document.createElement('canvas');
   c.width = 16; c.height = rows.length;
   const x = c.getContext('2d');
@@ -87,9 +97,10 @@ function sprite(look, dir, pose) {
   spriteCache.set(key, c);
   return c;
 }
-function lookOf(id) {
+function lookOf(id, agent) {
   const p = pal(), h = hash(id);
-  return { key: h, skin: p.skin[h % p.skin.length], hair: p.hair[(h >>> 4) % p.hair.length], shirt: p.shirt[(h >>> 9) % p.shirt.length] };
+  const cap = agent === 'codex' ? p.cap : '';
+  return { key: `${h}${cap ? 'c' : ''}`, cap, skin: p.skin[h % p.skin.length], hair: p.hair[(h >>> 4) % p.hair.length], shirt: p.shirt[(h >>> 9) % p.shirt.length] };
 }
 
 // ---------------------------------------------------------------- the floor (static layer)
@@ -266,7 +277,7 @@ function syncPeople() {
       let c = people.get(s.id);
       if (!c || c.room !== room.key) {
         const start = c ? { x: DOOR.x, y: DOOR.y } : (reduced() ? spot : { x: DOOR.x, y: DOOR.y });
-        c = { id: s.id, look: lookOf(s.id), room: room.key, tx: start.x, ty: start.y, px: 0, py: 0, path: [], dir: 'up', leaving: false };
+        c = { id: s.id, look: lookOf(s.id, s.agent), room: room.key, tx: start.x, ty: start.y, px: 0, py: 0, path: [], dir: 'up', leaving: false };
         people.set(s.id, c);
         const r = room;
         c.px = tileX(r, c.tx); c.py = tileY(r, c.ty);
@@ -379,7 +390,7 @@ function draw(now) {
     // helpers (subagents) as small characters typing beside it
     if (pose === 'type' && s.helpers) {
       [17, -9, 24].slice(0, Math.min(3, s.helpers)).forEach((dx, i) => {
-        const mini = sprite(lookOf(`${c.id}:${i}`), 'down', 'type');
+        const mini = sprite(lookOf(`${c.id}:${i}`, c.session && c.session.agent), 'down', 'type');
         ctx.drawImage(mini, Math.round(x + dx), Math.round(c.py + 7 - (!reduced() && (tick + i) % 2 ? 1 : 0)), 8, mini.height / 2);
       });
     }
@@ -459,8 +470,8 @@ export function renderOffice() {
     el.innerHTML = `<div class="office-inner"><div class="office-off">
       <span class="office-off-ico">${svg('<rect x="3" y="7" width="18" height="13" rx="1.5"/><path d="M3 11h18M8 7V4h8v3M9 15h1M14 15h1"/>', 28)}</span>
       <h1>${t('Escritório')}</h1>
-      <p>${t('Cada cliente vira uma sala e cada sessão do Claude Code deste computador vira alguém trabalhando nela. Ligue as sessões do Claude para abrir o escritório.')}</p>
-      <button class="btn primary small" data-act="sessions">${t('Ligar as sessões do Claude')}</button>
+      <p>${t('Cada cliente vira uma sala e cada sessão do Claude Code ou do Codex deste computador vira alguém trabalhando nela. Ligue as sessões dos agentes para abrir o escritório.')}</p>
+      <button class="btn primary small" data-act="sessions">${t('Ligar as sessões dos agentes')}</button>
     </div></div>`;
     return;
   }
@@ -474,8 +485,8 @@ export function renderOffice() {
         <button class="icon-btn" data-zoom="1" title="${t('Aumentar')}">${svg('<path d="M12 5v14M5 12h14"/>', 15)}</button>
         <button class="btn small" data-act="sessions">${t('Pastas e sessões')}</button>
       </header>
-      <div class="office-stage"><canvas aria-label="${t('Escritório com as sessões do Claude')}"></canvas></div>
-      <p class="office-foot">${t('Cada boneco é uma sessão do Claude Code: na mesa, trabalhando; de pé com “!”, esperando você; no sofá, parou há pouco. Clique para ver os detalhes.')}</p>
+      <div class="office-stage"><canvas aria-label="${t('Escritório com as sessões dos agentes')}"></canvas></div>
+      <p class="office-foot">${t('Cada boneco é uma sessão: os de boné são do Codex e os outros, do Claude Code. Na mesa, trabalhando; de pé com “!”, esperando você; no sofá, parou há pouco. Clique para ver os detalhes.')}</p>
     </div>`;
     canvas = el.querySelector('canvas');
     ctx = canvas.getContext('2d');

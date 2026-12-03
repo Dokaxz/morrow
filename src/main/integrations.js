@@ -41,13 +41,15 @@ function setupIntegrations() {
     onStatus: s => send('ai:status', s),
     version: app.getVersion(),
   });
-  // Claude Code sessions on this computer: off until the person turns them on (config.claudeSessions)
+  // Claude Code and Codex sessions on this computer: each off until the person turns it on
+  // (config.claudeSessions, config.codexSessions)
   ctx.claudeSessions = createClaudeSessions({
     getRoot: () => ctx.root,
     getAreas: () => ctx.areas,
-    isEnabled: () => !!ctx.config.claudeSessions,
-    // local tests: a fake ~/.claude/projects
+    isEnabled: agent => (agent === 'codex' ? !!ctx.config.codexSessions : !!ctx.config.claudeSessions),
+    // local tests: a fake ~/.claude/projects and ~/.codex
     ...(!app.isPackaged && process.env.MORROW_CLAUDE_PROJECTS ? { projectsDir: process.env.MORROW_CLAUDE_PROJECTS } : {}),
+    ...(!app.isPackaged && process.env.MORROW_CODEX_HOME ? { codexHome: process.env.MORROW_CODEX_HOME } : {}),
     onChanged: s => send('csessions:changed', s),
   });
   ctx.claudeSessions.start();
@@ -138,14 +140,15 @@ ipcMain.handle('ai:ask', async (e, id, req) => {
   } catch (err) { return aiErr(err); }
 });
 
-// ---------- sessões do Claude Code (leitura, por área) ----------
+// ---------- Claude Code and Codex sessions (read-only, per area) ----------
 const csErr = err => ({ ok: false, error: String(err.message || err) });
 ipcMain.handle('csessions:status', () => (ctx.claudeSessions ? ctx.claudeSessions.status() : { enabled: false, sessions: [] }));
-ipcMain.handle('csessions:enable', async (e, on) => {
-  ctx.config.claudeSessions = !!on;
+ipcMain.handle('csessions:enable', async (e, on, agent) => {
+  const a = agent === 'codex' ? 'codex' : 'claude';
+  ctx.config[a === 'codex' ? 'codexSessions' : 'claudeSessions'] = !!on;
   saveConfigNow();
   try {
-    const st = await ctx.claudeSessions.setEnabled(!!on);
+    const st = await ctx.claudeSessions.setEnabled(!!on, a);
     send('csessions:changed', st); // every view (badge, Today) follows, whoever asked
     return { ok: true, ...st };
   } catch (err) { return csErr(err); }

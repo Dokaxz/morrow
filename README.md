@@ -8,7 +8,7 @@
 
 **Português** · [English](README.en.md)
 
-Inspirado no Obsidian e simplificado para o que importa no dia a dia de quem atende vários clientes: notas em Markdown, tarefas, lembretes que aparecem na hora certa e uma tela que mostra o seu dia separado por empresa. Se quiser, ela também traz as reuniões do Granola, as issues do Jira e do Linear, os PRs do GitHub e os alertas de produção do Sentry e do Datadog de cada cliente. E, se você trabalha com o Claude Code, mostra cada sessão trabalhando num escritório em pixel art.<br>
+Inspirado no Obsidian e simplificado para o que importa no dia a dia de quem atende vários clientes: notas em Markdown, tarefas, lembretes que aparecem na hora certa e uma tela que mostra o seu dia separado por empresa. Se quiser, ela também traz as reuniões do Granola, as issues do Jira e do Linear, os PRs do GitHub e os alertas de produção do Sentry e do Datadog de cada cliente. E, se você trabalha com o Claude Code ou o Codex, mostra cada sessão trabalhando num escritório em pixel art.<br>
 **Grátis, código aberto, sem conta e sem nuvem. Para Windows.**
 
 [![Última versão](https://img.shields.io/github/v/release/lucasfbb/morrow?label=vers%C3%A3o&color=895eee)](https://github.com/lucasfbb/morrow/releases/latest)
@@ -18,7 +18,7 @@ Inspirado no Obsidian e simplificado para o que importa no dia a dia de quem ate
 
 <a href="https://github.com/lucasfbb/morrow/releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20Baixar%20para%20Windows-gr%C3%A1tis-895eee?style=for-the-badge" alt="Baixar para Windows" height="44"></a>
 
-[Recursos](#o-que-ele-faz) · [Novidades](CHANGELOG.md) · [ChatGPT e Codex](#-assistente-com-o-seu-chatgpt-e-o-codex) · [Escritório do Claude](#-o-escritório-das-suas-sessões-do-claude-code) · [Para devs PJ](#para-devs-pj-com-vários-clientes) · [Perguntas frequentes](#perguntas-frequentes) · [Compilar](#compilar-a-partir-do-código)
+[Recursos](#o-que-ele-faz) · [Novidades](CHANGELOG.md) · [ChatGPT e Codex](#-assistente-com-o-seu-chatgpt-e-o-codex) · [Escritório dos agentes](#-o-escritório-das-suas-sessões-do-claude-code-e-do-codex) · [Para devs PJ](#para-devs-pj-com-vários-clientes) · [Perguntas frequentes](#perguntas-frequentes) · [Compilar](#compilar-a-partir-do-código)
 
 <br>
 
@@ -45,7 +45,7 @@ O **Morrow** junta as duas coisas, com cinco ideias:
 | ⏰ **Ele te avisa** | Escreveu uma tarefa com data em qualquer nota? Vira lembrete, com notificação do Windows na hora marcada. |
 | 📄 **Seus arquivos são seus** | Tudo é `.md` puro numa pasta do seu computador. Abre no VS Code, no Obsidian, no Git. Nada vai para a nuvem. |
 | 🔌 **Puxa o resto para o mesmo lugar** | Reuniões do Granola, issues do Jira e do Linear, PRs do GitHub e alertas do Sentry e do Datadog aparecem no card de cada cliente. Conecta com um login, sem chave de API. E, se quiser, o seu plano do ChatGPT escreve a daily de cada cliente. |
-| 👾 **Os seus agentes à vista** | Cada sessão do Claude Code vira um bonequinho trabalhando na sala do cliente. Quem precisa de você levanta e mostra um "!", e você nunca mais deixa uma sessão parada esperando resposta. |
+| 👾 **Os seus agentes à vista** | Cada sessão do Claude Code ou do Codex vira um bonequinho trabalhando na sala do cliente. Quem precisa de você levanta e mostra um "!", e você nunca mais deixa uma sessão parada esperando resposta. |
 
 <br>
 
@@ -168,9 +168,9 @@ Esses números vêm do **Codex** instalado no seu computador (o app do Codex ou 
 
 Cada área precisa ser liberada uma a uma, e todas começam desligadas: só o que é daquela área vai para o ChatGPT, e só quando você pede. Confira o contrato de cada cliente (NDA) antes de ligar. Morrow não tem vínculo com a OpenAI.
 
-### 👾 O Escritório das suas sessões do Claude Code
+### 👾 O Escritório das suas sessões do Claude Code e do Codex
 
-Três sessões do Claude abertas, em dois clientes, e uma delas parada há vinte minutos esperando você responder. Normalmente você só descobre quando volta naquela janela. No Morrow você vê na hora: **cada cliente vira uma sala, cada sessão vira alguém trabalhando nela, e quem precisa de você levanta e mostra um "!"**.
+Três sessões de agente abertas, em dois clientes, e uma delas parada há vinte minutos esperando você responder. Normalmente você só descobre quando volta naquela janela. No Morrow você vê na hora: **cada cliente vira uma sala, cada sessão vira alguém trabalhando nela, e quem precisa de você levanta e mostra um "!"**.
 
 <p align="center"><img src="docs/escritorio.gif" alt="Escritório em pixel art com quatro salas, uma por cliente: bonecos digitando nas mesas com balões do que estão fazendo, outros de pé com um ponto de exclamação esperando resposta, uma sessão nova entrando pela porta e outra indo para o sofá" width="100%"></p>
 <p align="center"><sub><i>O Escritório (Ctrl+Shift+O). Clientes e sessões fictícios.</i></sub></p>
@@ -178,7 +178,8 @@ Três sessões do Claude abertas, em dois clientes, e uma delas parada há vinte
 - **Na mesa, digitando:** a sessão está trabalhando, e o balão diz no quê: *Editando checkout.ts*, *Rodando um comando*, *Pesquisando na web*. Os subagentes aparecem como ajudantes pequenininhos ao lado.
 - **De pé, com "!":** está esperando você. Pode ser uma pergunta, um plano para aprovar ou uma resposta que termina em pergunta. Passe o mouse para ler, e o número na barra lateral conta quantas são.
 - **No sofá:** parou há pouco. Sessão nova entra pela porta; sessão que some sai por ela.
-- **Um clique** abre a sessão: a pasta, a branch, o seu último pedido, onde o Claude parou e os pull requests.
+- **Um clique** abre a sessão: a pasta, a branch, o seu último pedido, onde o agente parou e os pull requests.
+- **Claude Code e Codex juntos:** os bonecos de boné são sessões do Codex. Vale para o app desktop, o terminal e a extensão do VS Code de cada um, porque o Morrow lê os arquivos que eles gravam no computador.
 
 As mesmas sessões aparecem no cartão de cada cliente na tela **Hoje**, com as que esperam você em primeiro lugar. Nas áreas com a IA ligada, elas entram na daily. E, se quiser, cada sessão mantém uma nota **Onde parei** na pasta do cliente.
 
@@ -187,7 +188,7 @@ As mesmas sessões aparecem no cartão de cada cliente na tela **Hoje**, com as 
   <img src="docs/claude-hoje.png" alt="Tela Hoje com a seção Claude em cada cliente: sessões esperando você no topo, com a pergunta, e as que estão trabalhando ou paradas" width="100%">
 </picture>
 
-Para ligar, clique em **Sessões do Claude**, em Conexões, e diga qual pasta é de qual cliente (uma pasta vale para as subpastas e os worktrees). Só leitura e só no seu computador: o Morrow lê o que o Claude Code grava, nunca muda nada e não manda nada para fora. Senhas, tokens e chaves que aparecem nas conversas ficam escondidos, e desligar apaga o que ele guardou.
+Para ligar, clique em **Sessões dos agentes**, em Conexões, ligue o Claude Code, o Codex ou os dois, e diga qual pasta é de qual cliente (uma pasta vale para as subpastas e os worktrees). Só leitura e só no seu computador: o Morrow lê o que o Claude Code e o Codex gravam, nunca muda nada e não manda nada para fora. Senhas, tokens e chaves que aparecem nas conversas ficam escondidos, e desligar apaga o que ele guardou.
 
 Curioso para ver como funciona por dentro? [Uma página com a sala animada, registro por registro](https://lucasfbb.github.io/morrow/explainers/escritorio.html) ([in English](https://lucasfbb.github.io/morrow/explainers/office.html)).
 
@@ -335,7 +336,7 @@ Para atualizar, instale a versão nova por cima. As notas e as configurações c
 | **Ctrl+Alt+L** | Novo lembrete, **de qualquer programa** |
 | Ctrl+Shift+H | Tela Hoje |
 | Ctrl+Shift+C | Calendário |
-| Ctrl+Shift+O | Escritório (sessões do Claude em pixel art) |
+| Ctrl+Shift+O | Escritório (sessões do Claude Code e do Codex em pixel art) |
 | Ctrl+Shift+L | Novo lembrete (dentro do app) |
 | Alt+1…9 / Alt+0 | Trocar de cliente / ver todos |
 | Ctrl+N / Ctrl+Shift+N | Nova nota / nova pasta |

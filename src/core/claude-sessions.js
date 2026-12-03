@@ -224,7 +224,8 @@ const DEFAULTS = { tail: 1 * MB, maxTail: 16 * MB, chunk: 4 * MB, maxLine: 32 * 
 
 // Reads `p` from `start` to `end` and folds every complete line. Returns the offset just after the last
 // newline read (a line still being written is left for next time). `skipFirst`: start is in the middle of a line.
-async function foldRange(fh, st, start, end, { skipFirst = false, chunk, maxLine }) {
+// `fold`/`parse` default to Claude Code's; the Codex reader passes its own (same state shape).
+async function foldRange(fh, st, start, end, { skipFirst = false, chunk, maxLine, fold: foldFn = fold, parse = parseLine }) {
   let pos = start;
   let carry = null; // bytes of a line cut by the chunk boundary
   let skipping = skipFirst; // dropping bytes until the next newline (a partial or oversized line)
@@ -241,7 +242,7 @@ async function foldRange(fh, st, start, end, { skipFirst = false, chunk, maxLine
       else {
         const piece = buf.subarray(from, nl);
         const line = carry ? Buffer.concat([carry, piece]) : piece;
-        fold(st, parseLine(line.toString('utf8').replace(/\r$/, '')));
+        foldFn(st, parse(line.toString('utf8').replace(/\r$/, '')));
       }
       carry = null;
       from = nl + 1;
@@ -274,12 +275,12 @@ async function scanFile(p, prev = null, opts = {}) {
     let tail = o.tail;
     for (;;) {
       const start = Math.max(0, stat.size - tail);
-      const st = newState();
+      const st = (o.newState || newState)();
       const offset = await foldRange(fh, st, start, stat.size, { ...o, skipFirst: start > 0 });
       if (st.records || start === 0 || tail >= o.maxTail) {
         // the title lives near the end in practice; if not, look at the head once
         if (start > 0 && !st.title && !st.aiTitle) {
-          const head = newState();
+          const head = (o.newState || newState)();
           await foldRange(fh, head, 0, Math.min(o.head, start), o);
           st.title = head.title; st.aiTitle = head.aiTitle;
           if (!st.cwd) st.cwd = head.cwd;
@@ -350,12 +351,16 @@ function folderChoices(cwd, stopAt = '') {
 // ---------------------------------------------------------------- "Where I left off" note
 const safeName = s => oneLine(s).replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').replace(/^[.\s]+|[.\s]+$/g, '').slice(0, 80) || 'Claude';
 const quote = s => String(s || '').split('\n').map(l => `> ${l}`.trimEnd()).join('\n');
+// the coding agents Morrow reads; `dir` is the folder of the "Where I left off" notes in each area (a data path)
+const AGENTS = { claude: { name: 'Claude', product: 'Claude Code', dir: 'Claude' }, codex: { name: 'Codex', product: 'Codex', dir: 'Codex' } };
+const agentOf = s => AGENTS[s && s.agent] || AGENTS.claude;
 const STATUS = () => ({ waiting: t('Esperando você'), working: t('Trabalhando'), idle: t('Parada') });
 const statusLabel = s => STATUS()[s.status] || s.status;
 
 // Markdown with the extracted fields only (never the transcript). Written by Morrow and replaced on update.
 function sessionNote(s) {
-  const lines = ['---', `claude-session: ${s.id}`, '---', '', `# ${s.title}`, ''];
+  const a = agentOf(s);
+  const lines = ['---', `${s.agent === 'codex' ? 'codex' : 'claude'}-session: ${s.id}`, '---', '', `# ${s.title}`, ''];
   lines.push(`- **${t('Situação')}:** ${statusLabel(s)}`);
   if (s.cwd) lines.push(`- **${t('Pasta')}:** \`${s.cwd}\``);
   if (s.branch) lines.push(`- **${t('Branch')}:** \`${s.branch}\``);
@@ -363,15 +368,16 @@ function sessionNote(s) {
   if (s.status === 'waiting' && s.question) lines.push('', `## ${t('Pergunta para você')}`, '', quote(s.question));
   if (s.prompt) lines.push('', `## ${t('Seu último pedido')}`, '', quote(s.prompt));
   const where = s.recap || s.reply;
-  if (where) lines.push('', `## ${t('Onde o Claude parou')}`, '', where);
+  if (where) lines.push('', `## ${t('Onde o {agent} parou', { agent: a.name })}`, '', where);
   if (s.recap && s.reply && s.reply !== s.recap) lines.push('', `### ${t('Última resposta')}`, '', s.reply);
   if (s.prs.length) lines.push('', `## ${t('Pull requests')}`, '', ...s.prs.map(u => `- ${u}`));
-  lines.push('', `*${t('Nota atualizada pelo Morrow a partir da sessão do Claude Code. O que você escrever aqui é substituído na próxima atualização.')}*`, '');
+  lines.push('', `*${t('Nota atualizada pelo Morrow a partir da sessão do {product}. O que você escrever aqui é substituído na próxima atualização.', { product: a.product })}*`, '');
   return lines.join('\n');
 }
 const noteFileName = s => `${safeName(s.title)}.md`;
 
 module.exports = {
+  AGENTS, agentOf, newTurn, trimText, oneLine, tsOf,
   redact, parseLine, newState, fold, summarize, endsWithQuestion, scanFile, foldRange, listSessionFiles,
   normFolder, projectFolder, routeSession, folderChoices, sessionNote, noteFileName, safeName, statusLabel, WORKING_MS,
 };

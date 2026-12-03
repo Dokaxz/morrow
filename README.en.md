@@ -8,7 +8,7 @@
 
 [Português](README.md) · **English**
 
-Inspired by Obsidian and simplified to what matters day to day when you work for several clients: Markdown notes, tasks, reminders that show up at the right time and a screen that shows your day split by company. If you want, it also brings in each client's Granola meetings, Jira and Linear issues, GitHub PRs and Sentry and Datadog production alerts. And if you work with Claude Code, it shows every session at work in a pixel-art office.<br>
+Inspired by Obsidian and simplified to what matters day to day when you work for several clients: Markdown notes, tasks, reminders that show up at the right time and a screen that shows your day split by company. If you want, it also brings in each client's Granola meetings, Jira and Linear issues, GitHub PRs and Sentry and Datadog production alerts. And if you work with Claude Code or Codex, it shows every session at work in a pixel-art office.<br>
 **Free, open source, no account and no cloud. For Windows.**
 
 [![Latest version](https://img.shields.io/github/v/release/lucasfbb/morrow?label=version&color=895eee)](https://github.com/lucasfbb/morrow/releases/latest)
@@ -18,7 +18,7 @@ Inspired by Obsidian and simplified to what matters day to day when you work for
 
 <a href="https://github.com/lucasfbb/morrow/releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20Download%20for%20Windows-free-895eee?style=for-the-badge" alt="Download for Windows" height="44"></a>
 
-[Features](#what-it-does) · [What's new](CHANGELOG.md) · [ChatGPT and Codex](#-assistant-with-your-chatgpt-and-codex) · [Claude Office](#-the-office-for-your-claude-code-sessions) · [For freelance devs](#for-freelance-devs-with-several-clients) · [FAQ](#faq) · [Build](#build-from-source)
+[Features](#what-it-does) · [What's new](CHANGELOG.md) · [ChatGPT and Codex](#-assistant-with-your-chatgpt-and-codex) · [Agent Office](#-the-office-for-your-claude-code-and-codex-sessions) · [For freelance devs](#for-freelance-devs-with-several-clients) · [FAQ](#faq) · [Build](#build-from-source)
 
 <br>
 
@@ -47,7 +47,7 @@ Because when you work for several companies at once, things get lost along the w
 | ⏰ **It reminds you** | Wrote a task with a date in any note? It becomes a reminder, with a Windows notification at the set time. |
 | 📄 **Your files are yours** | Everything is plain `.md` in a folder on your computer. Open it in VS Code, Obsidian, Git. Nothing goes to the cloud. |
 | 🔌 **Pulls the rest into one place** | Granola meetings, Jira and Linear issues, GitHub PRs and Sentry and Datadog alerts show up on each client's card. Connect with a sign-in, no API key. And, if you want, your ChatGPT plan writes each client's daily. |
-| 👾 **Your agents in plain sight** | Each Claude Code session becomes a little character working in the client's room. The ones that need you stand up and show a "!", so no session sits idle waiting for an answer again. |
+| 👾 **Your agents in plain sight** | Each Claude Code or Codex session becomes a little character working in the client's room. The ones that need you stand up and show a "!", so no session sits idle waiting for an answer again. |
 
 <br>
 
@@ -170,9 +170,9 @@ These numbers come from **Codex** installed on your computer (the Codex app or t
 
 Each area has to be enabled one by one, and all start disabled: only what belongs to that area goes to ChatGPT, and only when you ask. Check each client's contract (NDA) before turning it on. Morrow is not affiliated with OpenAI.
 
-### 👾 The Office for your Claude Code sessions
+### 👾 The Office for your Claude Code and Codex sessions
 
-Three Claude sessions open across two clients, and one of them has been waiting twenty minutes for your answer. Usually you only find out when you go back to that window. In Morrow you see it right away: **each client becomes a room, each session becomes someone working in it, and the ones that need you stand up and show a "!"**.
+Three agent sessions open across two clients, and one of them has been waiting twenty minutes for your answer. Usually you only find out when you go back to that window. In Morrow you see it right away: **each client becomes a room, each session becomes someone working in it, and the ones that need you stand up and show a "!"**.
 
 <p align="center"><img src="docs/escritorio-en.gif" alt="Pixel-art office with four rooms, one per client: characters typing at desks with bubbles saying what they are doing, others standing with an exclamation mark waiting for an answer, a new session walking in through the door and another heading to the sofa" width="100%"></p>
 <p align="center"><sub><i>The Office (Ctrl+Shift+O). Fictitious clients and sessions.</i></sub></p>
@@ -180,7 +180,8 @@ Three Claude sessions open across two clients, and one of them has been waiting 
 - **At a desk, typing:** the session is working, and the bubble says on what: *Editing checkout.ts*, *Running a command*, *Searching the web*. Subagents show up as tiny helpers beside it.
 - **Standing, with a "!":** it is waiting for you. A question, a plan to approve or a reply that ends in a question. Hover to read it; the sidebar badge counts how many.
 - **On the sofa:** it stopped a little while ago. New sessions walk in through the door; sessions that go away walk out of it.
-- **One click** opens the session: folder, branch, your last request, where Claude left off and its pull requests.
+- **One click** opens the session: folder, branch, your last request, where the agent left off and its pull requests.
+- **Claude Code and Codex together:** the characters in a cap are Codex sessions. It works with the desktop app, the terminal and the VS Code extension of each, because Morrow reads the files they write on your computer.
 
 The same sessions show on each client's card in **Today**, the ones waiting for you first. In areas where the AI is on, they go into the daily. And if you want, each session keeps a **Where I left off** note in the client's folder.
 
@@ -189,7 +190,7 @@ The same sessions show on each client's card in **Today**, the ones waiting for 
   <img src="docs/claude-hoje.png" alt="Today screen with a Claude section in each client: sessions waiting for you on top, with their question, then the ones working or stopped" width="100%">
 </picture>
 
-To turn it on, click **Claude sessions** under Connections and tell Morrow which folder belongs to which client (a folder covers its subfolders and worktrees). Read-only and only on your computer: Morrow reads what Claude Code writes, never changes anything and sends nothing out. Passwords, tokens and keys that show up in the conversations are hidden, and turning it off deletes what it kept.
+To turn it on, click **Agent sessions** under Connections, turn on Claude Code, Codex or both, and tell Morrow which folder belongs to which client (a folder covers its subfolders and worktrees). Read-only and only on your computer: Morrow reads what Claude Code and Codex write, never changes anything and sends nothing out. Passwords, tokens and keys that show up in the conversations are hidden, and turning it off deletes what it kept.
 
 Curious how it works inside? [A page with the animated room, one record at a time](https://lucasfbb.github.io/morrow/explainers/office.html) ([em português](https://lucasfbb.github.io/morrow/explainers/escritorio.html)).
 
@@ -337,7 +338,7 @@ To update, install the new version over the old one. Your notes and settings sta
 | **Ctrl+Alt+L** | New reminder, **from any program** |
 | Ctrl+Shift+H | Today screen |
 | Ctrl+Shift+C | Calendar |
-| Ctrl+Shift+O | Office (Claude sessions in pixel art) |
+| Ctrl+Shift+O | Office (Claude Code and Codex sessions in pixel art) |
 | Ctrl+Shift+L | New reminder (inside the app) |
 | Alt+1…9 / Alt+0 | Switch client / see all |
 | Ctrl+N / Ctrl+Shift+N | New note / new folder |

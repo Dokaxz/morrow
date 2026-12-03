@@ -10,7 +10,7 @@ Map, file by file: [`docs/architecture.md`](docs/architecture.md). In short:
 
 - `src/main/` — Electron main process, one module per topic (each registers its own IPC). Shared state in `context.js` (`ctx.win`, `ctx.root`, `ctx.config`…).
 - `src/core/` — pure logic, no Electron and no network (reminders, i18n, parsing integration answers, update notes). Put testable logic here, with a test in `test/core/`.
-- `src/integrations/` — network and sign-in, bundled to `dist/integrations.js`. Read-only. `claude-sessions.js` only reads `~/.claude/projects` (never writes there, sends nothing out) and hides secrets through `redact()` in `src/core/claude-sessions.js` before anything is stored or shown.
+- `src/integrations/` — network and sign-in, bundled to `dist/integrations.js`. Read-only. `claude-sessions.js` only reads `~/.claude/projects` and `~/.codex` (never writes there, sends nothing out) and hides secrets through `redact()` in `src/core/claude-sessions.js` before anything is stored or shown.
 - `src/mcp/` — the MCP server that lets Claude read and fill in the notes, bundled to `dist/mcp.js`. Areas are off by default, every path goes through `resolve()` and it never deletes: keep it so.
 - `src/renderer/` — the window, as ES modules bundled to `dist/renderer.js`. Code that runs while modules load may only use `lib/`; shared state goes in `S` (`lib/state.js`).
 - Every path from the window goes through `guard()` in `src/main/vault.js`.

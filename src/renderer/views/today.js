@@ -4,7 +4,7 @@ import { t, tn, locale } from '../../core/i18n/index.js';
 import { areaMark, areaOf, inArea, setArea } from '../areas/areas.js';
 import { askDialog } from '../assistant/ask.js';
 import { dailyDialog } from '../assistant/daily.js';
-import { pickSessions, sessionClick, sessionRow, sessionsDialog, sessionsFor } from '../connections/sessions.js';
+import { agentOf, mixedAgents, pickSessions, sessionClick, sessionRow, sessionsDialog, sessionsFor } from '../connections/sessions.js';
 import { alertRow, alertsDialog, areaByFolder, isAlertItem, isPR, issueClick, issueInArea, issueRow, issuesDialog, prRow, sortedIssues } from '../connections/issues.js';
 import { areaDialog } from '../dialogs/area.js';
 import { overlay } from '../dialogs/overlay.js';
@@ -64,7 +64,7 @@ export function renderToday() {
     const iss = sortedIssues(S.issues.filter(i => !isPR(i) && !isAlertItem(i) && inCard(i)));
     const prs = S.issues.filter(i => isPR(i) && inCard(i));
     const alerts = S.issues.filter(i => isAlertItem(i) && inCard(i));
-    // Claude Code sessions: the card without an area only gets the ones that need you or are running
+    // Claude Code and Codex sessions: the card without an area only gets the ones that need you or are running
     const cs = pickSessions(sessionsFor(g), { recent: !!g || !S.areas.length || !!S.area });
     const csWaiting = cs.filter(s => s.status === 'waiting').length;
     const csLive = cs.filter(s => s.status !== 'idle').length;
@@ -93,7 +93,9 @@ export function renderToday() {
     }
     if (cs.length) {
       const shown = cs.slice(0, 5);
-      html += `<div class="sec${csWaiting ? ' ses-sec-wait' : ''}">${t('Claude')}</div>${shown.map(sessionRow).join('')}`;
+      // the heading names the agent; with sessions of both, "Agents" and a name on each row
+      const mixed = mixedAgents(S.csess.sessions);
+      html += `<div class="sec${csWaiting ? ' ses-sec-wait' : ''}">${mixed ? t('Agentes') : esc(agentOf(cs[0]).name)}</div>${shown.map(s => sessionRow(s, { mixed })).join('')}`;
       if (cs.length > shown.length) html += `<p class="more-line"><a data-act="sessions">${t('e mais {n}', { n: cs.length - shown.length })}</a></p>`;
     }
     if (late.length) html += `<div class="sec late">${t('Atrasados')}</div>${late.map(r => reminderRow(r, add(r, 'rem'))).join('')}`;
@@ -130,7 +132,7 @@ export function renderToday() {
     total.issues && tn(total.issues, '{n} issue', '{n} issues'),
     total.prs && tn(total.prs, '{n} PR', '{n} PRs'),
     total.alerts && tn(total.alerts, '{n} alerta de produção', '{n} alertas de produção'),
-    total.waiting && tn(total.waiting, '{n} sessão do Claude esperando você', '{n} sessões do Claude esperando você'),
+    total.waiting && tn(total.waiting, '{n} sessão esperando você', '{n} sessões esperando você'),
   ].filter(Boolean).join(' · ');
   const setup = !S.areas.length
     ? `<div class="setup-card"><div><b>${t('Trabalha para mais de uma empresa?')}</b><br>${t('Crie uma área para cada uma (e uma pessoal). Cada área tem as próprias notas, tarefas e lembretes, e você vê tudo separado aqui.')}</div><button class="btn primary small" data-act="area">${t('Criar a primeira área')}</button></div>`

@@ -855,6 +855,8 @@ img.mark.card { width: 22px; height: 22px; border-radius: 6px; margin-right: 8px
 .ses-title:hover { text-decoration: underline; }
 .ses-wait { color: var(--text); }
 .ses-branch { font-family: var(--mono); font-size: var(--fs-2xs); }
+.ses-agent { font-size: var(--fs-2xs); font-weight: 600; padding: 0 5px; border-radius: 4px; background: var(--hover, rgba(127,127,127,.14)); color: var(--muted, inherit); }
+.ses-dialog .src-foot code { word-break: break-all; }
 .rem.ses-row .rem-meta { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .iss-st.ses-st-waiting { background: var(--active); color: var(--accent); font-weight: var(--fw-semibold); }
 .iss-st.ses-st-working { background: var(--info-soft); color: var(--info); }

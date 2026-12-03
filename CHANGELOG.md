@@ -6,6 +6,18 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.19.0 · December 3, 2026
+
+### New
+- **Codex sessions too.** Morrow now also reads the Codex sessions on this computer (desktop app, terminal and IDE extension) and shows them with the Claude Code ones: in each client card on Today, in the session panel, in the sidebar badge and in the Office, where Codex sessions wear a cap. A Codex command waiting for your approval counts as **waiting for you**.
+- **Connections → Agent sessions** (it was "Claude sessions") turns on Claude Code and Codex separately. Codex starts off, even if Claude Code was already on.
+- The "Where I left off" note of a Codex session goes to `<area>/Codex/`.
+
+### Novidades
+- **Sessões do Codex também.** O Morrow agora lê também as sessões do Codex deste computador (app desktop, terminal e extensão da IDE) e mostra junto com as do Claude Code: no cartão de cada cliente em Hoje, no painel da sessão, no número da barra lateral e no Escritório, onde as sessões do Codex usam boné. Um comando do Codex esperando a sua aprovação conta como **esperando você**.
+- **Conexões → Sessões dos agentes** (antes "Sessões do Claude") liga o Claude Code e o Codex separadamente. O Codex começa desligado, mesmo que o Claude Code já esteja ligado.
+- A nota "Onde parei" de uma sessão do Codex fica em `<área>/Codex/`.
+
 ## 0.18.1 · December 3, 2026
 
 ### Fixes

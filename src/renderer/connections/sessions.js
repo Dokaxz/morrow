@@ -1,5 +1,6 @@
-// Claude Code sessions (read-only): what each session on this computer is doing, per client area.
-// The main process reads ~/.claude/projects (src/integrations/claude-sessions.js); this shows it.
+// Coding agent sessions (read-only): what each Claude Code and Codex session on this computer is doing,
+// per client area. The main process reads ~/.claude/projects and ~/.codex/sessions
+// (src/integrations/claude-sessions.js); this shows it.
 import DOMPurify from 'dompurify';
 import { t, tn, locale } from '../../core/i18n/index.js';
 import { areaMark } from '../areas/areas.js';
@@ -19,7 +20,13 @@ const DAY = 24 * 3600 * 1000;
 const WAITING_DAYS = 14;
 const RECENT_DAYS = 2;
 
-S.csess = { enabled: false, available: false, sessions: [], folders: {} };
+S.csess = { enabled: false, available: false, sessions: [], folders: {}, agents: {} };
+
+// the agents Morrow reads (names of products: the same in every language)
+export const AGENTS = { claude: { name: 'Claude', product: 'Claude Code', dir: 'Claude' }, codex: { name: 'Codex', product: 'Codex', dir: 'Codex' } };
+export const agentOf = s => AGENTS[s && s.agent] || AGENTS.claude;
+// sessions of more than one agent on screen: each row says whose it is
+export const mixedAgents = (list = S.csess.sessions) => new Set((list || []).map(s => s.agent || 'claude')).size > 1;
 
 // ---------- data ----------
 export async function loadSessions() {
@@ -59,20 +66,21 @@ function waitLabel(s) {
   if (s.status !== 'waiting') return '';
   if (s.waitKind === 'plan') return t('Plano para aprovar');
   if (s.waitKind === 'reply') return t('Terminou com uma pergunta');
+  if (s.waitKind === 'approval') return t('Pedindo aprovação');
   return t('Pergunta para você');
 }
 const shortPath = p => String(p || '').replace(/^[a-z]:\\users\\[^\\]+\\/i, '~\\').replace(/^\/(home|Users)\/[^/]+\//, '~/');
 // one line of context for the AI
 export const sessionLine = s => [
-  `${s.title} (${statusLabel(s)}${s.branch ? ', ' + s.branch : ''}, ${ago(s.lastAt)})`,
+  `${agentOf(s).name}: ${s.title} (${statusLabel(s)}${s.branch ? ', ' + s.branch : ''}, ${ago(s.lastAt)})`,
   s.question && t('pergunta: {text}', { text: s.question }),
   s.prompt && t('meu último pedido: {text}', { text: s.prompt.replace(/\s+/g, ' ').slice(0, 240) }),
   (s.recap || s.reply) && t('onde parou: {text}', { text: (s.recap || s.reply).replace(/\s+/g, ' ').slice(0, 400) }),
 ].filter(Boolean).join(' · ');
 
 // ---------- rows ----------
-export function sessionRow(s) {
-  const meta = [waitLabel(s) && `<span class="ses-wait">${esc(s.question || waitLabel(s))}</span>`, s.branch && `<span class="ses-branch">${esc(s.branch)}</span>`, esc(ago(s.lastAt))].filter(Boolean).join(' · ');
+export function sessionRow(s, { mixed = mixedAgents() } = {}) {
+  const meta = [mixed && `<span class="ses-agent">${esc(agentOf(s).name)}</span>`, waitLabel(s) && `<span class="ses-wait">${esc(s.question || waitLabel(s))}</span>`, s.branch && `<span class="ses-branch">${esc(s.branch)}</span>`, esc(ago(s.lastAt))].filter(Boolean).join(' · ');
   return `<div class="rem issue ses-row ses-is-${esc(s.status)}" data-cs="${esc(s.id)}">
     <span class="ses-ico" aria-hidden="true">${svg(ICO_SESSION, 16)}</span>
     <div class="rem-body">
@@ -113,22 +121,23 @@ export function sessionPanel(id) {
     const a = cur.area ? S.areas.find(x => x.folder === cur.area) : null;
     const when = cur.lastAt ? new Date(cur.lastAt).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
     const where = cur.recap || cur.reply;
+    const ag = agentOf(cur);
     const areaPick = S.areas.length ? `<select data-act="area" aria-label="${t('Área desta pasta')}"${busy ? ' disabled' : ''}>
         <option value="">${t('Sem área')}</option>${S.areas.map(x => `<option value="${esc(x.folder)}"${cur.area === x.folder ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}
       </select>` : '';
     box.innerHTML = `<h2>${svg(ICO_SESSION, 18)} <span>${esc(cur.title)}</span></h2>
-      <p class="ses-line"><span class="iss-st ses-st-${esc(cur.status)}">${esc(statusLabel(cur))}</span> ${esc(when)} · ${esc(ago(cur.lastAt))}</p>
+      <p class="ses-line"><span class="iss-st ses-st-${esc(cur.status)}">${esc(statusLabel(cur))}</span> <span class="ses-agent">${esc(ag.product)}</span> ${esc(when)} · ${esc(ago(cur.lastAt))}</p>
       <dl class="ses-meta">
         <dt>${t('Pasta')}</dt><dd><code title="${esc(cur.cwd)}">${esc(shortPath(cur.cwd) || '—')}</code><button class="linkish" data-act="copy">${t('Copiar')}</button></dd>
         ${cur.branch ? `<dt>${t('Branch')}</dt><dd><code>${esc(cur.branch)}</code></dd>` : ''}
         ${S.areas.length ? `<dt>${t('Área')}</dt><dd class="ses-area">${a ? areaMark(a, 'mark conn-mark') : ''}${areaPick}</dd>` : ''}
       </dl>
-      ${cur.status === 'waiting' ? `<div class="ses-sec ses-ask"><div class="ai-sec-t">${esc(waitLabel(cur))}</div>${cur.question ? `<p>${esc(cur.question)}</p>` : `<p class="ses-faint">${t('A última resposta do Claude termina com uma pergunta.')}</p>`}</div>` : ''}
+      ${cur.status === 'waiting' ? `<div class="ses-sec ses-ask"><div class="ai-sec-t">${esc(waitLabel(cur))}</div>${cur.question ? `<p>${esc(cur.question)}</p>` : `<p class="ses-faint">${cur.waitKind === 'approval' ? t('O {agent} quer rodar um comando ou mudar arquivos e espera a sua aprovação.', { agent: ag.name }) : t('A última resposta do {agent} termina com uma pergunta.', { agent: ag.name })}</p>`}</div>` : ''}
       ${cur.prompt ? `<div class="ses-sec"><div class="ai-sec-t">${t('Seu último pedido')}</div><blockquote class="ses-quote">${esc(cur.prompt)}</blockquote></div>` : ''}
-      ${where ? `<div class="ses-sec"><div class="ai-sec-t">${t('Onde o Claude parou')}</div><div class="ses-text md">${DOMPurify.sanitize(md.render(where))}</div></div>` : ''}
+      ${where ? `<div class="ses-sec"><div class="ai-sec-t">${t('Onde o {agent} parou', { agent: ag.name })}</div><div class="ses-text md">${DOMPurify.sanitize(md.render(where))}</div></div>` : ''}
       ${cur.prs.length ? `<div class="ses-sec"><div class="ai-sec-t">${t('Pull requests')}</div><ul class="ses-prs">${cur.prs.map(u => `<li><a data-link="${esc(u)}">${esc(u.replace(/^https:\/\/github\.com\//, ''))}</a></li>`).join('')}</ul></div>` : ''}
       <label class="ses-note"><input type="checkbox" data-act="note"${cur.note ? ' checked' : ''}${!cur.area || busy ? ' disabled' : ''}>
-        <span>${cur.area ? t('Manter a nota “Onde parei” desta sessão em {path}', { path: `<code>${esc(cur.area)}/Claude</code>` }) : t('Escolha a área para manter a nota “Onde parei” desta sessão.')}</span>
+        <span>${cur.area ? t('Manter a nota “Onde parei” desta sessão em {path}', { path: `<code>${esc(cur.area)}/${ag.dir}</code>` }) : t('Escolha a área para manter a nota “Onde parei” desta sessão.')}</span>
         ${typeof cur.note === 'string' ? `<button class="linkish" data-act="open-note">${t('Abrir a nota')}</button>` : ''}
       </label>
       <div class="actions"><span class="src-legal">${t('Só leitura: o Morrow nunca muda a sessão.')}</span><button class="btn" data-act="close">${t('Fechar')}</button></div>`;
@@ -159,7 +168,7 @@ export function sessionPanel(id) {
   });
 }
 
-// ---------- Connections → Claude sessions ----------
+// ---------- Connections → Agent sessions ----------
 export let sessionsBox = null;
 export function sessionsDialog() {
   if (!S.root) return;
@@ -170,8 +179,19 @@ export function sessionsDialog() {
     const c = S.csess;
     const on = c.enabled;
     const list = c.sessions || [];
-    const line = !c.available ? t('Claude Code não encontrado neste computador') : on ? tn(list.length, '{n} sessão nos últimos 30 dias', '{n} sessões nos últimos 30 dias') : t('Desligado');
-    const btn = c.available || on ? `<button class="btn${on ? '' : ' primary'} small" data-act="${on ? 'off' : 'on'}"${busy ? ' disabled' : ''}>${on ? t('Desligar') : t('Ligar')}</button>` : '';
+    // one card per agent, each turned on by itself
+    const agentCard = id => {
+      const a = AGENTS[id];
+      const st = (c.agents && c.agents[id]) || (id === 'claude' ? { enabled: c.enabled, available: c.available, dir: c.projectsDir } : { enabled: false, available: false });
+      const n = list.filter(s => (s.agent || 'claude') === id).length;
+      const line = !st.available && !st.enabled ? t('{product} não encontrado neste computador', { product: a.product }) : st.enabled ? tn(n, '{n} sessão nos últimos 30 dias', '{n} sessões nos últimos 30 dias') : t('Desligado');
+      const btn = st.available || st.enabled ? `<button class="btn${st.enabled ? '' : ' primary'} small" data-act="${st.enabled ? 'off' : 'on'}" data-agent="${id}"${busy ? ' disabled' : ''}>${st.enabled ? t('Desligar') : t('Ligar')}</button>` : '';
+      const dir = st.dir || (id === 'codex' ? '~/.codex/sessions' : '~/.claude/projects');
+      return `<section class="src-card${st.enabled ? ' on' : ''}">
+          <header><div class="src-id"><b>${a.product}</b><span class="${st.enabled ? 'ok' : ''}">${esc(line)}</span></div><div class="src-btns">${btn}</div></header>
+          <p class="src-foot">${t('Só leitura e só neste computador: o Morrow lê o que o {product} grava em {dir}, nunca muda esses arquivos e não manda nada para fora. Senhas, tokens e chaves que aparecem nas conversas ficam escondidos.', { product: a.product, dir: `<code>${esc(shortPath(dir))}</code>` })}</p>
+        </section>`;
+    };
     // working folders without an area, one line per project (worktrees count as the repo)
     const loose = new Map();
     for (const s of list) {
@@ -183,17 +203,16 @@ export function sessionsDialog() {
     const rules = Object.entries(c.folders || {});
     const areaSelect = (attrs, sel) => `<select ${attrs}><option value="">${t('Sem área')}</option>${S.areas.map(a => `<option value="${esc(a.folder)}"${sel === a.folder ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select>`;
     const shown = [...list.filter(isWaiting), ...list.filter(s => !isWaiting(s))].slice(0, 12);
-    box.innerHTML = `<h2>${svg(ICO_SESSION, 18)} ${t('Sessões do Claude')}</h2>
-      <p class="g-lead">${t('Mostra em cada cliente as sessões do Claude Code deste computador: o que está esperando você, o que está rodando e onde cada uma parou.')}</p>
+    const mixed = mixedAgents(list);
+    box.innerHTML = `<h2>${svg(ICO_SESSION, 18)} ${t('Sessões dos agentes')}</h2>
+      <p class="g-lead">${t('Mostra em cada cliente as sessões do Claude Code e do Codex deste computador: o que está esperando você, o que está rodando e onde cada uma parou.')}</p>
       <div class="src-list">
-        <section class="src-card${on ? ' on' : ''}">
-          <header><div class="src-id"><b>Claude Code</b><span class="${on ? 'ok' : ''}">${esc(line)}</span></div><div class="src-btns">${btn}</div></header>
-          <p class="src-foot">${t('Só leitura e só neste computador: o Morrow lê o que o Claude Code grava em {dir}, nunca muda esses arquivos e não manda nada para fora. Senhas, tokens e chaves que aparecem nas conversas ficam escondidos.', { dir: `<code>${esc(shortPath(c.projectsDir || '~/.claude/projects'))}</code>` })}</p>
-          ${error || c.error ? `<p class="g-error">${esc(error || c.error)}</p>` : ''}
-        </section>
+        ${agentCard('claude')}
+        ${agentCard('codex')}
+        ${error || c.error ? `<p class="g-error">${esc(error || c.error)}</p>` : ''}
         ${on && S.areas.length ? `<section class="src-card">
           <div class="ai-sec-t">${t('Pastas de cada área')}</div>
-          <p class="src-foot ses-tight">${t('Uma sessão entra na área da pasta em que o Claude está trabalhando (e das subpastas).')}</p>
+          <p class="src-foot ses-tight">${t('Uma sessão entra na área da pasta em que o agente está trabalhando (e das subpastas).')}</p>
           ${rules.length ? `<ul class="ses-rules">${rules.map(([f, a]) => { const ar = S.areas.find(x => x.folder === a); return `<li><code title="${esc(f)}">${esc(shortPath(f))}</code><span class="ses-arrow">→</span><span class="ses-area">${ar ? areaMark(ar, 'mark conn-mark') : ''}${esc(ar ? ar.name : a)}</span><button class="icon-btn" data-unassign="${esc(f)}" title="${t('Tirar a pasta da área')}"${busy ? ' disabled' : ''}>${svg('<path d="M6 6l12 12M18 6 6 18"/>', 13)}</button></li>`; }).join('')}</ul>` : ''}
           ${loose.size ? `<div class="ses-loose-t">${t('Sem área')}</div><ul class="ses-loose">${[...loose.values()].map((x, i) => `<li data-i="${i}">
               <select data-pick aria-label="${t('Pasta')}">${x.choices.map(f => `<option value="${esc(f)}">${esc(shortPath(f))}</option>`).join('')}</select>
@@ -203,7 +222,7 @@ export function sessionsDialog() {
         </section>` : ''}
         ${on && shown.length ? `<section class="src-card ses-list">
           <div class="ai-sec-t">${t('Sessões')}</div>
-          ${shown.map(s => sessionRow(s).replace('class="rem-meta">', `class="rem-meta">${s.area ? esc(areaName(S.areas.find(a => a.folder === s.area))) + ' · ' : ''}`)).join('')}
+          ${shown.map(s => sessionRow(s, { mixed }).replace('class="rem-meta">', `class="rem-meta">${s.area ? esc(areaName(S.areas.find(a => a.folder === s.area))) + ' · ' : ''}`)).join('')}
         </section>` : ''}
       </div>
       <div class="actions"><span class="src-legal">${t('Os nomes e logos identificam as integrações; o Morrow não tem vínculo com esses apps.')}</span><button class="btn" data-act="close">${t('Fechar')}</button></div>`;
@@ -234,10 +253,11 @@ export function sessionsDialog() {
     if (!b) return;
     const act = b.dataset.act;
     if (act === 'close') { close(); return; }
-    if (act === 'on') run(() => api.csessionsEnable(true));
+    const agent = b.dataset.agent === 'codex' ? 'codex' : 'claude';
+    if (act === 'on') run(() => api.csessionsEnable(true, agent));
     if (act === 'off') {
-      const ok = await api.confirm(t('Desligar as sessões do Claude?'), t('O Morrow para de ler as sessões e apaga o que guardou delas. As notas “Onde parei” que já existem continuam nas áreas.'), t('Desligar'));
-      if (ok) run(() => api.csessionsEnable(false));
+      const ok = await api.confirm(t('Desligar as sessões do {agent}?', { agent: AGENTS[agent].name }), t('O Morrow para de ler as sessões e apaga o que guardou delas. As notas “Onde parei” que já existem continuam nas áreas.'), t('Desligar'));
+      if (ok) run(() => api.csessionsEnable(false, agent));
     }
   });
 }

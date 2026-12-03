@@ -1,31 +1,70 @@
-// Claude Code sessions on this computer, read-only: what each one is doing, per client area.
-// Reads ~/.claude/projects (never writes there), keeps byte offsets per file in .morrow/claude-sessions-cache.json
-// and follows changes with a folder watcher plus a periodic check. Nothing leaves the machine.
-// Parsing lives in src/core/claude-sessions.js.
+// Coding agent sessions on this computer, read-only: what each Claude Code and Codex session is doing, per
+// client area. Reads ~/.claude/projects and ~/.codex/sessions (never writes there), keeps byte offsets per
+// file in .morrow/claude-sessions-cache.json and follows changes with folder watchers plus a periodic check.
+// Each agent is turned on separately. Nothing leaves the machine.
+// Parsing lives in src/core/claude-sessions.js and src/core/codex-sessions.js.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import core from '../core/claude-sessions.js';
+import codex from '../core/codex-sessions.js';
 
 const DAY = 24 * 3600 * 1000;
 const KEEP_DAYS = 30; // sessions older than this are not read or listed
 const CHECK_MS = 60 * 1000; // periodic check (the watcher can miss events)
 const DEBOUNCE_MS = 1500;
-// folder created inside each area for the "Where I left off" notes (a data path: same in every language)
-const NOTES_DIR = 'Claude';
 // bump when the cached session state changes shape: old entries are read again
-const CACHE_V = 2;
+const CACHE_V = 3;
+export const AGENT_IDS = ['claude', 'codex'];
 
 export function defaultProjectsDir() {
   return path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'projects');
 }
+export function defaultCodexHome() {
+  return process.env.CODEX_HOME || path.join(os.homedir(), '.codex');
+}
 
-export function createClaudeSessions({ getRoot, getAreas, isEnabled, projectsDir = defaultProjectsDir(), onChanged = () => {} }) {
-  let files = new Map(); // path → { size, mtimeMs, offset, state }
+// Codex keeps titles (and which threads are archived or belong to a subagent) in a SQLite index next to the
+// conversations. Optional: its name and columns change between versions, so any failure just means "no titles".
+let sqlite;
+async function codexThreads(home) {
+  try {
+    if (sqlite === undefined) sqlite = await import('node:sqlite').catch(() => null);
+    if (!sqlite) return null;
+    const dbs = fs.readdirSync(home).map(n => /^state_(\d+)\.sqlite$/.exec(n)).filter(Boolean).sort((a, b) => b[1] - a[1]);
+    if (!dbs.length) return null;
+    const db = new sqlite.DatabaseSync(path.join(home, dbs[0][0]), { readOnly: true, timeout: 300 });
+    try {
+      const cols = new Set(db.prepare('PRAGMA table_info(threads)').all().map(r => r.name));
+      if (!cols.has('id')) return null;
+      const pick = ['name', 'title', 'git_branch', 'archived', 'agent_role', 'attached_thread_parent_id'].filter(c => cols.has(c));
+      const out = new Map();
+      for (const r of db.prepare(`SELECT id${pick.map(c => ', ' + c).join('')} FROM threads`).all()) {
+        out.set(String(r.id).toLowerCase(), {
+          title: String(r.name || r.title || '').replace(/\s+/g, ' ').trim().slice(0, 160),
+          branch: typeof r.git_branch === 'string' ? r.git_branch : '',
+          hidden: !!r.archived || !!r.agent_role || !!r.attached_thread_parent_id,
+        });
+      }
+      try { for (const r of db.prepare('SELECT child_thread_id FROM thread_spawn_edges').all()) { const t = out.get(String(r.child_thread_id).toLowerCase()); if (t) t.hidden = true; } } catch { /* older index */ }
+      return out;
+    } finally { db.close(); }
+  } catch { return null; }
+}
+
+export function createClaudeSessions({ getRoot, getAreas, isEnabled, projectsDir = defaultProjectsDir(), codexHome = defaultCodexHome(), onChanged = () => {} }) {
+  // isEnabled(agent): each agent is turned on separately
+  const on = a => !!isEnabled(a);
+  const anyOn = () => AGENT_IDS.some(on);
+  const AG = {
+    claude: { dir: projectsDir, list: dir => core.listSessionFiles(dir, { sinceMs: Date.now() - KEEP_DAYS * DAY }), scan: core.scanFile, watch: /\.jsonl$/ },
+    codex: { dir: path.join(codexHome, 'sessions'), list: dir => codex.listSessionFiles(dir, { sinceMs: Date.now() - KEEP_DAYS * DAY }), scan: codex.scanFile, watch: /\.jsonl(\.zst)?$/ },
+  };
+  let files = new Map(); // path → { agent, size, mtimeMs, offset, state }
   let cacheRoot = null;
   let sessions = []; // summarized, newest first
-  let watcher = null, timer = null, debounce = null, running = null, again = false, saveTimer = null;
-  let lastScan = null, error = null;
+  let watchers = {}, timer = null, debounce = null, running = null, again = false, saveTimer = null;
+  let lastScan = null, error = null, threads = null;
 
   // ---------- state per notes folder ----------
   const morrowDir = () => path.join(getRoot(), '.morrow');
@@ -45,44 +84,58 @@ export function createClaudeSessions({ getRoot, getAreas, isEnabled, projectsDir
     files = new Map();
     try {
       const c = JSON.parse(fs.readFileSync(cacheFile(), 'utf8'));
-      if (c && c.v === CACHE_V && c.files) for (const [p, e] of Object.entries(c.files)) files.set(p, e);
+      if (c && c.v === CACHE_V && c.files) for (const [p, e] of Object.entries(c.files)) if (e && AG[e.agent]) files.set(p, e);
     } catch { /* first time */ }
+  }
+  function writeCache() {
+    if (!getRoot() || cacheRoot !== getRoot()) return;
+    try {
+      if (!files.size) { fs.rmSync(cacheFile(), { force: true }); return; }
+      fs.mkdirSync(morrowDir(), { recursive: true });
+      fs.writeFileSync(cacheFile(), JSON.stringify({ v: CACHE_V, files: Object.fromEntries(files) }));
+    } catch { /* the cache is only a speed-up */ }
   }
   function saveCacheSoon() {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      if (!getRoot() || cacheRoot !== getRoot()) return;
-      try {
-        fs.mkdirSync(morrowDir(), { recursive: true });
-        fs.writeFileSync(cacheFile(), JSON.stringify({ v: CACHE_V, files: Object.fromEntries(files) }));
-      } catch { /* the cache is only a speed-up */ }
-    }, 3000);
+    saveTimer = setTimeout(writeCache, 3000);
   }
 
   // ---------- scanning ----------
   async function scan() {
-    if (!getRoot() || !isEnabled()) return false;
+    if (!getRoot() || !anyOn()) return false;
     loadCache();
-    const listed = await core.listSessionFiles(projectsDir, { sinceMs: Date.now() - KEEP_DAYS * DAY });
     const seen = new Set();
-    let read = false;
-    for (const f of listed) {
-      seen.add(f.path);
-      const prev = files.get(f.path) || null;
-      if (prev && prev.size === f.size && prev.mtimeMs === f.mtimeMs) continue;
-      try {
-        files.set(f.path, await core.scanFile(f.path, prev));
-        read = true;
-      } catch { /* locked or removed: next time */ }
+    let read = false, codexRead = false;
+    for (const agent of AGENT_IDS) {
+      if (!on(agent)) continue;
+      for (const f of await AG[agent].list(AG[agent].dir)) {
+        seen.add(f.path);
+        const prev = files.get(f.path) || null;
+        if (prev && prev.size === f.size && prev.mtimeMs === f.mtimeMs) continue;
+        try {
+          files.set(f.path, { ...(await AG[agent].scan(f.path, prev)), agent });
+          read = true;
+          if (agent === 'codex') codexRead = true;
+        } catch { /* locked, half-written or removed: next time */ }
+      }
     }
     for (const p of [...files.keys()]) if (!seen.has(p)) { files.delete(p); read = true; }
+    if (on('codex') && (codexRead || !threads)) threads = (await codexThreads(codexHome)) || threads;
     const now = Date.now();
     const st = loadState();
     const areas = getAreas() || [];
     const known = new Set(areas.map(a => a.folder));
     const next = [];
     for (const [p, e] of files) {
-      const s = core.summarize(path.basename(p, '.jsonl'), e.state, { mtimeMs: e.mtimeMs, now });
+      if (e.agent === 'codex' && e.state.sub) continue; // a subagent: its parent shows the work
+      const id = e.agent === 'codex' ? (e.state.sessionId || codex.idOf(path.basename(p))).toLowerCase() : path.basename(p, '.jsonl');
+      const th = e.agent === 'codex' && threads ? threads.get(id) : null;
+      if (th && th.hidden) continue;
+      if (th && th.title && !e.state.title) e.state.aiTitle = th.title;
+      if (th && th.branch && !e.state.branch) e.state.branch = th.branch;
+      // a compressed Codex file is a finished write: its date says when it was packed, not when Codex worked
+      const s = core.summarize(id, e.state, { mtimeMs: /\.zst$/.test(p) ? 0 : e.mtimeMs, now });
+      s.agent = e.agent;
       const area = core.routeSession(s.cwd, st.folders);
       s.area = area && known.has(area) ? area : null;
       s.note = st.notes[s.id] || null;
@@ -126,7 +179,7 @@ export function createClaudeSessions({ getRoot, getAreas, isEnabled, projectsDir
     for (const s of sessions) {
       if (!st.notes[s.id] || !s.area) continue;
       try {
-        const rel = st.notes[s.id] === true ? path.posix.join(s.area, NOTES_DIR, core.noteFileName(s)) : st.notes[s.id];
+        const rel = st.notes[s.id] === true ? path.posix.join(s.area, core.agentOf(s).dir, core.noteFileName(s)) : st.notes[s.id];
         const file = path.join(root, rel);
         // only inside the area's own folder
         if (!path.resolve(file).toLowerCase().startsWith(path.resolve(root, s.area).toLowerCase() + path.sep)) continue;
@@ -144,54 +197,67 @@ export function createClaudeSessions({ getRoot, getAreas, isEnabled, projectsDir
   }
 
   // ---------- watching ----------
-  function start() {
-    stop();
-    if (!isEnabled()) return;
+  function watch(agent) {
     try {
-      watcher = fs.watch(projectsDir, { recursive: true }, (ev, name) => {
-        if (name && !String(name).endsWith('.jsonl')) return;
+      const w = fs.watch(AG[agent].dir, { recursive: true }, (ev, name) => {
+        if (name && !AG[agent].watch.test(String(name))) return;
         clearTimeout(debounce);
         debounce = setTimeout(refresh, DEBOUNCE_MS);
       });
-      watcher.on('error', () => { try { watcher.close(); } catch { /* closed */ } watcher = null; });
-    } catch { watcher = null; /* folder missing: the periodic check picks it up later */ }
-    timer = setInterval(() => { if (!watcher) start(); else refresh(); }, CHECK_MS);
+      w.on('error', () => { try { w.close(); } catch { /* closed */ } if (watchers[agent] === w) delete watchers[agent]; });
+      watchers[agent] = w;
+    } catch { /* folder missing: the periodic check tries again */ }
+  }
+  function start() {
+    stop();
+    if (!anyOn()) return;
+    for (const a of AGENT_IDS) if (on(a)) watch(a);
+    timer = setInterval(() => { for (const a of AGENT_IDS) if (on(a) && !watchers[a]) watch(a); refresh(); }, CHECK_MS);
     refresh();
   }
   function stop() {
     clearTimeout(debounce);
     clearInterval(timer);
     timer = null;
-    if (watcher) { try { watcher.close(); } catch { /* closed */ } watcher = null; }
+    for (const w of Object.values(watchers)) { try { w.close(); } catch { /* closed */ } }
+    watchers = {};
   }
 
   // ---------- what the window asks for ----------
   function status() {
-    let available = false;
-    try { available = fs.statSync(projectsDir).isDirectory(); } catch { /* no Claude Code here */ }
     const st = getRoot() ? loadState() : { folders: {}, notes: {} };
+    const agents = {};
+    for (const a of AGENT_IDS) {
+      let available = false;
+      try { available = fs.statSync(AG[a].dir).isDirectory(); } catch { /* not installed here */ }
+      agents[a] = { enabled: on(a), available, dir: AG[a].dir };
+    }
     return {
-      enabled: !!isEnabled(),
-      available,
+      enabled: anyOn(),
+      available: AGENT_IDS.some(a => agents[a].available),
+      agents,
       projectsDir,
       lastScan,
       error,
       folders: st.folders,
-      sessions: isEnabled() ? sessions.map(s => ({ ...s, choices: core.folderChoices(s.cwd, os.homedir()) })) : [],
+      sessions: anyOn() ? sessions.filter(s => on(s.agent)).map(s => ({ ...s, choices: core.folderChoices(s.cwd, os.homedir()) })) : [],
     };
   }
 
-  async function setEnabled(on) {
-    if (on) start();
-    else {
-      stop();
-      sessions = [];
-      files = new Map();
-      cacheRoot = null;
-      // the cache holds text from the sessions: it goes away when the integration is turned off
-      try { if (getRoot()) fs.rmSync(cacheFile(), { force: true }); } catch { /* not there */ }
+  // turns one agent on or off; off forgets what Morrow kept from its sessions (the cache holds their text)
+  async function setEnabled(on_, agent = 'claude') {
+    if (!AG[agent]) throw new Error('unknown agent');
+    stop();
+    if (!on_) {
+      loadCache();
+      for (const [p, e] of [...files]) if (e.agent === agent) files.delete(p);
+      sessions = sessions.filter(s => s.agent !== agent);
+      if (agent === 'codex') threads = null;
+      clearTimeout(saveTimer);
+      writeCache();
     }
-    if (on) await settle();
+    start();
+    if (anyOn()) await settle();
     return status();
   }
 
@@ -209,15 +275,15 @@ export function createClaudeSessions({ getRoot, getAreas, isEnabled, projectsDir
   }
 
   // keeps (or stops keeping) the "Where I left off" note of a session; the note itself stays in the area
-  async function setNote(id, on) {
+  async function setNote(id, on_) {
     if (!getRoot()) throw new Error('no folder');
     const st = loadState();
-    if (on) st.notes[id] = st.notes[id] || true; else delete st.notes[id];
+    if (on_) st.notes[id] = st.notes[id] || true; else delete st.notes[id];
     saveState(st);
     await settle();
     const s = sessions.find(x => x.id === id);
     return { ...status(), file: s && s.note && typeof s.note === 'string' ? path.join(getRoot(), s.note) : null };
   }
 
-  return { start, stop, refresh, status, setEnabled, assign, setNote, notesDir: NOTES_DIR };
+  return { start, stop, refresh, status, setEnabled, assign, setNote };
 }
