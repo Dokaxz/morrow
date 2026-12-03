@@ -6,6 +6,14 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.18.1 · December 3, 2026
+
+### Fixes
+- In the Office, a session that changes state (from working to waiting for you, for example) now stays at its own desk. Before, the room could reshuffle and characters swapped desks.
+
+### Correções
+- No Escritório, uma sessão que muda de estado (de trabalhando para esperando você, por exemplo) agora fica na própria mesa. Antes, a sala podia se embaralhar e os bonecos trocavam de mesa.
+
 ## 0.18.0 · December 3, 2026
 
 ### New
