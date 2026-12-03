@@ -81,7 +81,7 @@ ChatGPT plan sign-in and the Responses API; `codex-limits.js` reads the plan lim
 offsets cached in `.morrow/claude-sessions-cache.json`, folder → area rules in `.morrow/claude-sessions.json`;
 off until turned on, `config.claudeSessions`).
 How a session record becomes a state and a character in the Office, step by step and with a live room:
-[`docs/explainers/escritorio.html`](explainers/escritorio.html) (in Portuguese; open it in a browser).
+[`docs/explainers/office.html`](explainers/office.html) ([Portuguese](explainers/escritorio.html); open it in a browser).
 Integrations are **read-only**. Credentials are encrypted with `safeStorage`.
 
 ## src/mcp — Claude reads and fills in the notes
