@@ -179,6 +179,14 @@ Morrow ships a local **MCP server**: Claude looks things up in your notes and, w
 
 It reads the notes, tasks, reminders and minutes of the areas you share, creates notes, tasks and reminders, writes in the daily note, completes tasks and edits passages. **It never deletes, moves or renames notes.** Everything it changed shows up on the same screen, with the previous text when it edits. What Claude reads goes to Anthropic: check the client's contract (NDA) before sharing the area.
 
+### 👾 Your Claude Code sessions, per client
+
+If you work with Claude Code, Morrow shows in each client what the sessions on this computer are doing: what is **waiting for you** (a question, a plan to approve), what is **working** and what stopped recently. It shows on the client's card in **Today**, with a sidebar badge for the ones waiting for you, and in the **Office** (Ctrl+Shift+O): a pixel-art floor with one room per client and one character per session. Click a session to see its folder, branch, your last request and where Claude left off.
+
+It stays off until you turn it on in **Connections → Claude sessions**. It is read-only and nothing leaves the computer; passwords, tokens and keys that show up in the conversations are hidden.
+
+How it works inside, with an animated room step by step: [in English](https://lucasfbb.github.io/morrow/explainers/office.html) · [em português](https://lucasfbb.github.io/morrow/explainers/escritorio.html).
+
 ### ✍️ An editor that stays out of the way
 
 Markdown with color as you type, and the formatted reading view alongside, with synchronized scrolling. Checkboxes you tick with a click, colored code blocks, tables, images pasted with Ctrl+V and `[[links between notes]]` Obsidian style.
