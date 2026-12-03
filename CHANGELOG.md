@@ -6,6 +6,24 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.19.1 · December 3, 2026
+
+### New
+- **Agent sessions is now a page**, in the main area like Today and the Office, instead of a dialog. Claude Code and Codex each have a tile with their numbers and on/off switch; tabs show all sessions, only Claude Code, only Codex, or the folders of each area; sessions are grouped into waiting for you, working now, stopped today, yesterday, this week and older; there is a search box and an area filter; and the session you pick opens in a column on the right.
+- **The Office comes alive:** a whiteboard with a sticky note per session (yellow waits for you, blue works), a wall clock with the real time, a window whose sky follows the time of day, a poster, a bookshelf, a water cooler, a printer that prints now and then, a floor lamp that glows at night, steaming mugs, a "z" over whoever rests on the sofa, and an office cat. With reduced motion turned on, nothing moves.
+
+### Fixes
+- The Office fits the window in width and height, so there's no need to scroll to see it all, and it refits when the sidebar opens or closes.
+- Today, the Calendar, the Office and Agent sessions no longer scroll sideways in narrow windows; only up and down when needed.
+
+### Novidades
+- **Sessões dos agentes virou uma página**, na área principal como Hoje e o Escritório, no lugar do diálogo. O Claude Code e o Codex têm cada um o seu cartão, com os números e o liga/desliga; as abas mostram todas as sessões, só as do Claude Code, só as do Codex ou as pastas de cada área; as sessões ficam agrupadas em esperando você, trabalhando agora, paradas hoje, ontem, nesta semana e mais antigas; há busca e filtro por área; e a sessão escolhida abre numa coluna à direita.
+- **O Escritório ganhou vida:** quadro branco com um post-it por sessão (amarelo espera você, azul trabalha), relógio com a hora real, janela com o céu da hora do dia, quadro, estante, bebedouro, impressora que imprime de vez em quando, abajur que acende à noite, caneca com fumaça, um "z" sobre quem descansa no sofá e um gato. Com a redução de movimento ligada, nada se mexe.
+
+### Correções
+- O Escritório cabe na janela, na largura e na altura, sem precisar rolar para ver tudo, e se ajusta quando a barra lateral abre ou fecha.
+- Hoje, Calendário, Escritório e Sessões dos agentes não rolam mais para o lado em janelas estreitas; só para baixo, quando precisa.
+
 ## 0.19.0 · December 3, 2026
 
 ### New

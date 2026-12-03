@@ -325,4 +325,16 @@
   --px-pants: #2E3A5C;
   --px-shoe: #1B1824;
   --px-cap: #2BC79E; /* Codex sessions wear a cap */
+  --px-sky-day: #7FC4EE;
+  --px-sky-dusk: #E9875B;
+  --px-sun: #FFE08A;
+  --px-moon: #F4EFD8;
+  --px-cloud: #F4F7FB;
+  --px-board: #E9E6EF;
+  --px-water: #7CC6F2;
+  --px-lamp: #F6D98B;
+  --px-cat: #EE9F5A;
+  --px-cat-dark: #B1622B;
+  --agent-claude: #D97757; /* the colour of each coding agent in lists */
+  --agent-codex: #2BC79E;
 }

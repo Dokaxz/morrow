@@ -107,7 +107,7 @@ built) and then starts the app.
 | `lib/` | `dom` (`api`, `$`, `esc`, `toast`), `lang`, `icons` (`svg()` and shared icons), `paths`, `state` (`S`) |
 | `editor/` | CodeMirror editor, Markdown rendering, saving, reading mode, edit/side-by-side/read modes |
 | `notes/` | Opening notes, new/rename/trash, the notes folder, the daily note |
-| `views/` | Today, calendar, the Office (pixel-art scene of the Claude Code and Codex sessions, canvas), file tree, area bar, switching views |
+| `views/` | Today, calendar, the Office (pixel-art scene of the Claude Code and Codex sessions, canvas), the Agent sessions page (`agents.js`), file tree, area bar, switching views |
 | `reminders/` | Reminder data from the main process; completing, editing, deleting lines |
 | `areas/` | Area selection and saving |
 | `dialogs/` | `overlay()` and every dialog: quick open/search, reminder, area, about, update… |
