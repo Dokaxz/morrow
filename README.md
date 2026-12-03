@@ -8,7 +8,7 @@
 
 **Português** · [English](README.en.md)
 
-Inspirado no Obsidian e simplificado para o que importa no dia a dia de quem atende vários clientes: notas em Markdown, tarefas, lembretes que aparecem na hora certa e uma tela que mostra o seu dia separado por empresa. Se quiser, ela também traz as reuniões do Granola, as issues do Jira e do Linear, os PRs do GitHub e os alertas de produção do Sentry e do Datadog de cada cliente.<br>
+Inspirado no Obsidian e simplificado para o que importa no dia a dia de quem atende vários clientes: notas em Markdown, tarefas, lembretes que aparecem na hora certa e uma tela que mostra o seu dia separado por empresa. Se quiser, ela também traz as reuniões do Granola, as issues do Jira e do Linear, os PRs do GitHub e os alertas de produção do Sentry e do Datadog de cada cliente. E, se você trabalha com o Claude Code, mostra cada sessão trabalhando num escritório em pixel art.<br>
 **Grátis, código aberto, sem conta e sem nuvem. Para Windows.**
 
 [![Última versão](https://img.shields.io/github/v/release/lucasfbb/morrow?label=vers%C3%A3o&color=895eee)](https://github.com/lucasfbb/morrow/releases/latest)
@@ -18,7 +18,7 @@ Inspirado no Obsidian e simplificado para o que importa no dia a dia de quem ate
 
 <a href="https://github.com/lucasfbb/morrow/releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20Baixar%20para%20Windows-gr%C3%A1tis-895eee?style=for-the-badge" alt="Baixar para Windows" height="44"></a>
 
-[Recursos](#o-que-ele-faz) · [Novidades](CHANGELOG.md) · [ChatGPT e Codex](#-assistente-com-o-seu-chatgpt-e-o-codex) · [Para devs PJ](#para-devs-pj-com-vários-clientes) · [Perguntas frequentes](#perguntas-frequentes) · [Compilar](#compilar-a-partir-do-código)
+[Recursos](#o-que-ele-faz) · [Novidades](CHANGELOG.md) · [ChatGPT e Codex](#-assistente-com-o-seu-chatgpt-e-o-codex) · [Escritório do Claude](#-o-escritório-das-suas-sessões-do-claude-code) · [Para devs PJ](#para-devs-pj-com-vários-clientes) · [Perguntas frequentes](#perguntas-frequentes) · [Compilar](#compilar-a-partir-do-código)
 
 <br>
 
@@ -37,7 +37,7 @@ Inspirado no Obsidian e simplificado para o que importa no dia a dia de quem ate
 
 Porque quem atende várias empresas ao mesmo tempo perde coisas no meio do caminho: a tarefa combinada numa call, o "depois eu vejo isso", o dia de emitir a nota fiscal. Os apps de notas guardam tudo, mas não te lembram de nada. Os apps de tarefas lembram, mas ficam longe das suas anotações. E ferramentas poderosas como o Obsidian fazem tudo isso com plugins, desde que você monte e mantenha o seu próprio sistema.
 
-O **Morrow** junta as duas coisas, com quatro ideias:
+O **Morrow** junta as duas coisas, com cinco ideias:
 
 | | |
 | :--- | :--- |
@@ -45,6 +45,7 @@ O **Morrow** junta as duas coisas, com quatro ideias:
 | ⏰ **Ele te avisa** | Escreveu uma tarefa com data em qualquer nota? Vira lembrete, com notificação do Windows na hora marcada. |
 | 📄 **Seus arquivos são seus** | Tudo é `.md` puro numa pasta do seu computador. Abre no VS Code, no Obsidian, no Git. Nada vai para a nuvem. |
 | 🔌 **Puxa o resto para o mesmo lugar** | Reuniões do Granola, issues do Jira e do Linear, PRs do GitHub e alertas do Sentry e do Datadog aparecem no card de cada cliente. Conecta com um login, sem chave de API. E, se quiser, o seu plano do ChatGPT escreve a daily de cada cliente. |
+| 👾 **Os seus agentes à vista** | Cada sessão do Claude Code vira um bonequinho trabalhando na sala do cliente. Quem precisa de você levanta e mostra um "!", e você nunca mais deixa uma sessão parada esperando resposta. |
 
 <br>
 
@@ -167,6 +168,29 @@ Esses números vêm do **Codex** instalado no seu computador (o app do Codex ou 
 
 Cada área precisa ser liberada uma a uma, e todas começam desligadas: só o que é daquela área vai para o ChatGPT, e só quando você pede. Confira o contrato de cada cliente (NDA) antes de ligar. Morrow não tem vínculo com a OpenAI.
 
+### 👾 O Escritório das suas sessões do Claude Code
+
+Três sessões do Claude abertas, em dois clientes, e uma delas parada há vinte minutos esperando você responder. Normalmente você só descobre quando volta naquela janela. No Morrow você vê na hora: **cada cliente vira uma sala, cada sessão vira alguém trabalhando nela, e quem precisa de você levanta e mostra um "!"**.
+
+<p align="center"><img src="docs/escritorio.gif" alt="Escritório em pixel art com quatro salas, uma por cliente: bonecos digitando nas mesas com balões do que estão fazendo, outros de pé com um ponto de exclamação esperando resposta, uma sessão nova entrando pela porta e outra indo para o sofá" width="100%"></p>
+<p align="center"><sub><i>O Escritório (Ctrl+Shift+O). Clientes e sessões fictícios.</i></sub></p>
+
+- **Na mesa, digitando:** a sessão está trabalhando, e o balão diz no quê: *Editando checkout.ts*, *Rodando um comando*, *Pesquisando na web*. Os subagentes aparecem como ajudantes pequenininhos ao lado.
+- **De pé, com "!":** está esperando você. Pode ser uma pergunta, um plano para aprovar ou uma resposta que termina em pergunta. Passe o mouse para ler, e o número na barra lateral conta quantas são.
+- **No sofá:** parou há pouco. Sessão nova entra pela porta; sessão que some sai por ela.
+- **Um clique** abre a sessão: a pasta, a branch, o seu último pedido, onde o Claude parou e os pull requests.
+
+As mesmas sessões aparecem no cartão de cada cliente na tela **Hoje**, com as que esperam você em primeiro lugar. Nas áreas com a IA ligada, elas entram na daily. E, se quiser, cada sessão mantém uma nota **Onde parei** na pasta do cliente.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/claude-hoje-escuro.png">
+  <img src="docs/claude-hoje.png" alt="Tela Hoje com a seção Claude em cada cliente: sessões esperando você no topo, com a pergunta, e as que estão trabalhando ou paradas" width="100%">
+</picture>
+
+Para ligar, clique em **Sessões do Claude**, em Conexões, e diga qual pasta é de qual cliente (uma pasta vale para as subpastas e os worktrees). Só leitura e só no seu computador: o Morrow lê o que o Claude Code grava, nunca muda nada e não manda nada para fora. Senhas, tokens e chaves que aparecem nas conversas ficam escondidos, e desligar apaga o que ele guardou.
+
+Curioso para ver como funciona por dentro? [Uma página com a sala animada, registro por registro](https://lucasfbb.github.io/morrow/explainers/escritorio.html) ([in English](https://lucasfbb.github.io/morrow/explainers/office.html)).
+
 ### 🔌 O seu Claude preenche o Morrow
 
 O Morrow traz um **servidor MCP** local: o Claude consulta as suas notas e, quando aparece algo que vale guardar, anota sozinho. "Combinei com a Ana de mandar a proposta na quinta" vira um lembrete na área do cliente certo, sem você abrir o app. Funciona mesmo com o Morrow fechado.
@@ -176,14 +200,6 @@ O Morrow traz um **servidor MCP** local: o Claude consulta as suas notas e, quan
 3. Abra uma conversa nova no Claude. Na primeira vez que ele usar cada ferramenta, o próprio Claude pede a sua permissão; escolha lembrar para ele não perguntar de novo.
 
 Ele lê as notas, tarefas, lembretes e atas das áreas liberadas, cria notas, tarefas e lembretes, escreve no diário, conclui tarefas e edita trechos. **Nunca apaga, move ou renomeia notas.** Tudo o que ele mudou aparece na mesma tela, com o texto de antes quando ele edita. O que o Claude lê vai para a Anthropic: confira o contrato do cliente (NDA) antes de liberar a área.
-
-### 👾 As sessões do Claude Code, por cliente
-
-Se você trabalha com o Claude Code, o Morrow mostra em cada cliente o que as sessões deste computador estão fazendo: o que está **esperando você** (uma pergunta, um plano para aprovar), o que está **trabalhando** e o que parou há pouco. Aparece no cartão do cliente em **Hoje**, com um número na barra lateral para as que esperam você, e no **Escritório** (Ctrl+Shift+O): um andar em pixel art com uma sala por cliente e um boneco por sessão. Clique numa sessão para ver a pasta, a branch, o seu último pedido e onde o Claude parou.
-
-Fica desligado até você ligar em **Conexões → Sessões do Claude**. É só leitura e nada sai do computador; senhas, tokens e chaves que aparecem nas conversas ficam escondidos.
-
-Como funciona por dentro, com uma sala animada passo a passo: [em português](https://lucasfbb.github.io/morrow/explainers/escritorio.html) · [in English](https://lucasfbb.github.io/morrow/explainers/office.html).
 
 ### ✍️ Um editor que não atrapalha
 

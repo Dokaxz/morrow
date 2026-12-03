@@ -234,15 +234,22 @@ const people = new Map(); // id → character
 // where a session goes in its room: desk seat (working), in front of the desk (waiting), lounge (idle)
 function spotsFor(room) {
   const out = new Map();
-  let desk = 0, lounge = 0;
   const extra = [];
+  const atDesk = (s, d) => (s.status === 'working' ? { x: d.x + 1, y: d.y - 1, pose: 'type', dir: 'down', desk: d } : { x: d.x + 1, y: d.y + 1, pose: 'stand', dir: 'down', desk: d });
+  const onSeat = l => ({ x: l.x, y: l.y, pose: l.sit ? 'sit' : 'stand', dir: l.face || 'down', seat: l });
+  const usedDesks = new Set(), usedSeats = new Set();
+  // first, everyone keeps the desk or seat they already have (so a change of state doesn't reshuffle the room)
   for (const s of room.sessions) {
-    if (s.status === 'idle') {
-      if (lounge < LOUNGE.length) { const l = LOUNGE[lounge++]; out.set(s.id, { x: l.x, y: l.y, pose: l.sit ? 'sit' : 'stand', dir: l.face || 'down' }); } else extra.push(s);
-    } else if (desk < DESKS.length) {
-      const d = DESKS[desk++];
-      out.set(s.id, s.status === 'working' ? { x: d.x + 1, y: d.y - 1, pose: 'type', dir: 'down', desk: d } : { x: d.x + 1, y: d.y + 1, pose: 'stand', dir: 'down', desk: d });
-    } else extra.push(s);
+    const g = people.get(s.id)?.room === room.key ? people.get(s.id).goal : null;
+    if (s.status !== 'idle' && g?.desk && !usedDesks.has(g.desk)) { usedDesks.add(g.desk); out.set(s.id, atDesk(s, g.desk)); }
+    else if (s.status === 'idle' && g?.seat && !usedSeats.has(g.seat)) { usedSeats.add(g.seat); out.set(s.id, onSeat(g.seat)); }
+  }
+  // then the rest take the first free one
+  for (const s of room.sessions) {
+    if (out.has(s.id)) continue;
+    const free = s.status === 'idle' ? LOUNGE.find(l => !usedSeats.has(l)) : DESKS.find(d => !usedDesks.has(d));
+    if (!free) { extra.push(s); continue; }
+    if (s.status === 'idle') { usedSeats.add(free); out.set(s.id, onSeat(free)); } else { usedDesks.add(free); out.set(s.id, atDesk(s, free)); }
   }
   room.extra = extra.length;
   return out;

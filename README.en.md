@@ -8,7 +8,7 @@
 
 [Português](README.md) · **English**
 
-Inspired by Obsidian and simplified to what matters day to day when you work for several clients: Markdown notes, tasks, reminders that show up at the right time and a screen that shows your day split by company. If you want, it also brings in each client's Granola meetings, Jira and Linear issues, GitHub PRs and Sentry and Datadog production alerts.<br>
+Inspired by Obsidian and simplified to what matters day to day when you work for several clients: Markdown notes, tasks, reminders that show up at the right time and a screen that shows your day split by company. If you want, it also brings in each client's Granola meetings, Jira and Linear issues, GitHub PRs and Sentry and Datadog production alerts. And if you work with Claude Code, it shows every session at work in a pixel-art office.<br>
 **Free, open source, no account and no cloud. For Windows.**
 
 [![Latest version](https://img.shields.io/github/v/release/lucasfbb/morrow?label=version&color=895eee)](https://github.com/lucasfbb/morrow/releases/latest)
@@ -18,7 +18,7 @@ Inspired by Obsidian and simplified to what matters day to day when you work for
 
 <a href="https://github.com/lucasfbb/morrow/releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20Download%20for%20Windows-free-895eee?style=for-the-badge" alt="Download for Windows" height="44"></a>
 
-[Features](#what-it-does) · [What's new](CHANGELOG.md) · [ChatGPT and Codex](#-assistant-with-your-chatgpt-and-codex) · [For freelance devs](#for-freelance-devs-with-several-clients) · [FAQ](#faq) · [Build](#build-from-source)
+[Features](#what-it-does) · [What's new](CHANGELOG.md) · [ChatGPT and Codex](#-assistant-with-your-chatgpt-and-codex) · [Claude Office](#-the-office-for-your-claude-code-sessions) · [For freelance devs](#for-freelance-devs-with-several-clients) · [FAQ](#faq) · [Build](#build-from-source)
 
 <br>
 
@@ -39,7 +39,7 @@ Inspired by Obsidian and simplified to what matters day to day when you work for
 
 Because when you work for several companies at once, things get lost along the way: the task agreed on a call, the "I'll look into it later", the day to issue the invoice. Notes apps keep everything but don't remind you of anything. Task apps remind you but live far from your notes. And powerful tools like Obsidian do all of this with plugins, as long as you build and maintain your own system.
 
-**Morrow** brings the two together, around four ideas:
+**Morrow** brings the two together, around five ideas:
 
 | | |
 | :--- | :--- |
@@ -47,6 +47,7 @@ Because when you work for several companies at once, things get lost along the w
 | ⏰ **It reminds you** | Wrote a task with a date in any note? It becomes a reminder, with a Windows notification at the set time. |
 | 📄 **Your files are yours** | Everything is plain `.md` in a folder on your computer. Open it in VS Code, Obsidian, Git. Nothing goes to the cloud. |
 | 🔌 **Pulls the rest into one place** | Granola meetings, Jira and Linear issues, GitHub PRs and Sentry and Datadog alerts show up on each client's card. Connect with a sign-in, no API key. And, if you want, your ChatGPT plan writes each client's daily. |
+| 👾 **Your agents in plain sight** | Each Claude Code session becomes a little character working in the client's room. The ones that need you stand up and show a "!", so no session sits idle waiting for an answer again. |
 
 <br>
 
@@ -169,6 +170,29 @@ These numbers come from **Codex** installed on your computer (the Codex app or t
 
 Each area has to be enabled one by one, and all start disabled: only what belongs to that area goes to ChatGPT, and only when you ask. Check each client's contract (NDA) before turning it on. Morrow is not affiliated with OpenAI.
 
+### 👾 The Office for your Claude Code sessions
+
+Three Claude sessions open across two clients, and one of them has been waiting twenty minutes for your answer. Usually you only find out when you go back to that window. In Morrow you see it right away: **each client becomes a room, each session becomes someone working in it, and the ones that need you stand up and show a "!"**.
+
+<p align="center"><img src="docs/escritorio-en.gif" alt="Pixel-art office with four rooms, one per client: characters typing at desks with bubbles saying what they are doing, others standing with an exclamation mark waiting for an answer, a new session walking in through the door and another heading to the sofa" width="100%"></p>
+<p align="center"><sub><i>The Office (Ctrl+Shift+O). Fictitious clients and sessions.</i></sub></p>
+
+- **At a desk, typing:** the session is working, and the bubble says on what: *Editing checkout.ts*, *Running a command*, *Searching the web*. Subagents show up as tiny helpers beside it.
+- **Standing, with a "!":** it is waiting for you. A question, a plan to approve or a reply that ends in a question. Hover to read it; the sidebar badge counts how many.
+- **On the sofa:** it stopped a little while ago. New sessions walk in through the door; sessions that go away walk out of it.
+- **One click** opens the session: folder, branch, your last request, where Claude left off and its pull requests.
+
+The same sessions show on each client's card in **Today**, the ones waiting for you first. In areas where the AI is on, they go into the daily. And if you want, each session keeps a **Where I left off** note in the client's folder.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/claude-hoje-escuro.png">
+  <img src="docs/claude-hoje.png" alt="Today screen with a Claude section in each client: sessions waiting for you on top, with their question, then the ones working or stopped" width="100%">
+</picture>
+
+To turn it on, click **Claude sessions** under Connections and tell Morrow which folder belongs to which client (a folder covers its subfolders and worktrees). Read-only and only on your computer: Morrow reads what Claude Code writes, never changes anything and sends nothing out. Passwords, tokens and keys that show up in the conversations are hidden, and turning it off deletes what it kept.
+
+Curious how it works inside? [A page with the animated room, one record at a time](https://lucasfbb.github.io/morrow/explainers/office.html) ([em português](https://lucasfbb.github.io/morrow/explainers/escritorio.html)).
+
 ### 🔌 Your Claude fills in Morrow
 
 Morrow ships a local **MCP server**: Claude looks things up in your notes and, when something worth keeping comes up, writes it down on its own. "I told Ana I'd send the proposal on Thursday" becomes a reminder in the right client's area, without you opening the app. It works even with Morrow closed.
@@ -178,14 +202,6 @@ Morrow ships a local **MCP server**: Claude looks things up in your notes and, w
 3. Open a new conversation in Claude. The first time it uses each tool, Claude itself asks for your permission; choose to remember so it doesn't ask again.
 
 It reads the notes, tasks, reminders and minutes of the areas you share, creates notes, tasks and reminders, writes in the daily note, completes tasks and edits passages. **It never deletes, moves or renames notes.** Everything it changed shows up on the same screen, with the previous text when it edits. What Claude reads goes to Anthropic: check the client's contract (NDA) before sharing the area.
-
-### 👾 Your Claude Code sessions, per client
-
-If you work with Claude Code, Morrow shows in each client what the sessions on this computer are doing: what is **waiting for you** (a question, a plan to approve), what is **working** and what stopped recently. It shows on the client's card in **Today**, with a sidebar badge for the ones waiting for you, and in the **Office** (Ctrl+Shift+O): a pixel-art floor with one room per client and one character per session. Click a session to see its folder, branch, your last request and where Claude left off.
-
-It stays off until you turn it on in **Connections → Claude sessions**. It is read-only and nothing leaves the computer; passwords, tokens and keys that show up in the conversations are hidden.
-
-How it works inside, with an animated room step by step: [in English](https://lucasfbb.github.io/morrow/explainers/office.html) · [em português](https://lucasfbb.github.io/morrow/explainers/escritorio.html).
 
 ### ✍️ An editor that stays out of the way
 
