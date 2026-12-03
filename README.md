@@ -319,7 +319,7 @@ Notas/
 
 1. Baixe o `Morrow-Setup-x.y.z.exe` na [página de versões](https://github.com/lucasfbb/morrow/releases/latest).
 2. Abra o instalador. Como ele ainda não tem assinatura digital, o Windows mostra **"O Windows protegeu o computador"**: clique em **Mais informações → Executar assim mesmo**.
-3. Na primeira abertura, escolha a pasta das notas. Pode ser uma nova ("Criar pasta Notas em Documentos") ou uma que você já usa.
+3. Na primeira abertura, escolha a pasta das notas. Pode ser uma nova ("Criar a pasta Morrow na sua pasta de usuário", que fica em `C:\Users\<você>\Morrow`) ou uma que você já usa.
 4. Opcional: clique no ícone do Morrow perto do relógio com o botão direito e ligue **Abrir junto com o Windows**, para não perder nenhum aviso.
 
 Para atualizar, instale a versão nova por cima. As notas e as configurações continuam onde estão.

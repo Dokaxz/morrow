@@ -321,7 +321,7 @@ Notes/
 
 1. Download `Morrow-Setup-x.y.z.exe` from the [releases page](https://github.com/lucasfbb/morrow/releases/latest).
 2. Open the installer. Since it isn't digitally signed yet, Windows shows **"Windows protected your PC"**: click **More info → Run anyway**.
-3. On first launch, choose the notes folder. It can be a new one ("Create a Notes folder in Documents"; in Portuguese it is called "Notas") or one you already use.
+3. On first launch, choose the notes folder. It can be a new one ("Create a Morrow folder in your user folder", which is `C:\Users\<you>\Morrow`) or one you already use.
 4. Optional: right-click the Morrow icon near the clock and turn on **Start with Windows**, so you don't miss any reminder.
 
 To update, install the new version over the old one. Your notes and settings stay where they are.

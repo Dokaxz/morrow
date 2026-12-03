@@ -605,7 +605,7 @@ module.exports = {
   'Nenhuma nota aberta': 'No note open',
   'Suas notas ficam numa pasta comum do computador, como arquivos': 'Your notes live in a regular folder on your computer, as',
   '. Escolha qual.': ' files. Choose which one.',
-  'Criar pasta “Notas” em Documentos': 'Create a “Notes” folder in Documents',
+  'Criar a pasta “Morrow” na sua pasta de usuário': 'Create a “Morrow” folder in your user folder',
   'Usar uma pasta que já existe…': 'Use an existing folder…',
   'Trocar de pasta': 'Switch folder',
   'Nova nota (Ctrl+N)': 'New note (Ctrl+N)',

@@ -6,6 +6,14 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.19.3 · December 3, 2026
+
+### New
+- On first launch, the new notes folder is now **Morrow** inside your user folder (`C:\Users\<you>\Morrow`), with the same name in every language, instead of "Notas" or "Notes" in Documents. Folders you already use stay where they are.
+
+### Novidades
+- Na primeira abertura, a pasta de notas nova agora é **Morrow**, dentro da sua pasta de usuário (`C:\Users\<você>\Morrow`), com o mesmo nome em qualquer idioma, no lugar de "Notas" em Documentos. As pastas que você já usa continuam onde estão.
+
 ## 0.19.2 · December 3, 2026
 
 ### New
