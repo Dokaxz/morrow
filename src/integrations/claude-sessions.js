@@ -71,7 +71,7 @@ export function createClaudeSessions({ getRoot, getAreas, isEnabled, projectsDir
   const stateFile = () => path.join(morrowDir(), 'claude-sessions.json');
   const cacheFile = () => path.join(morrowDir(), 'claude-sessions-cache.json');
   function loadState() {
-    try { return { folders: {}, notes: {}, ...JSON.parse(fs.readFileSync(stateFile(), 'utf8')) }; } catch { return { folders: {}, notes: {} }; }
+    try { return { folders: {}, notes: {}, sessions: {}, ...JSON.parse(fs.readFileSync(stateFile(), 'utf8')) }; } catch { return { folders: {}, notes: {}, sessions: {} }; }
   }
   function saveState(st) {
     fs.mkdirSync(morrowDir(), { recursive: true });
@@ -136,8 +136,13 @@ export function createClaudeSessions({ getRoot, getAreas, isEnabled, projectsDir
       // a compressed Codex file is a finished write: its date says when it was packed, not when Codex worked
       const s = core.summarize(id, e.state, { mtimeMs: /\.zst$/.test(p) ? 0 : e.mtimeMs, now });
       s.agent = e.agent;
-      const area = core.routeSession(s.cwd, st.folders);
-      s.area = area && known.has(area) ? area : null;
+      // the area of the folder, unless this session was moved by hand (a session that works on one
+      // project from another client's folder, e.g. a Claude Desktop session started there)
+      const byFolder = core.routeSession(s.cwd, st.folders);
+      s.folderArea = byFolder && known.has(byFolder) ? byFolder : null;
+      const own = (st.sessions || {})[s.id];
+      s.ownArea = own && known.has(own) ? own : null;
+      s.area = s.ownArea || s.folderArea;
       s.note = st.notes[s.id] || null;
       next.push(s);
     }
@@ -274,6 +279,17 @@ export function createClaudeSessions({ getRoot, getAreas, isEnabled, projectsDir
     return status();
   }
 
+  // one session in an area regardless of its folder; area null goes back to the folder's area
+  async function assignSession(id, area) {
+    if (!getRoot()) throw new Error('no folder');
+    const st = loadState();
+    st.sessions = st.sessions || {};
+    if (area) st.sessions[String(id)] = String(area); else delete st.sessions[String(id)];
+    saveState(st);
+    await settle();
+    return status();
+  }
+
   // keeps (or stops keeping) the "Where I left off" note of a session; the note itself stays in the area
   async function setNote(id, on_) {
     if (!getRoot()) throw new Error('no folder');
@@ -285,5 +301,5 @@ export function createClaudeSessions({ getRoot, getAreas, isEnabled, projectsDir
     return { ...status(), file: s && s.note && typeof s.note === 'string' ? path.join(getRoot(), s.note) : null };
   }
 
-  return { start, stop, refresh, status, setEnabled, assign, setNote };
+  return { start, stop, refresh, status, setEnabled, assign, assignSession, setNote };
 }

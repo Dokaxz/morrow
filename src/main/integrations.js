@@ -158,6 +158,9 @@ ipcMain.handle('csessions:enable', async (e, on, agent) => {
 ipcMain.handle('csessions:assign', async (e, folder, area) => {
   try { return { ok: true, ...(await ctx.claudeSessions.assign(String(folder || ''), area ? String(area) : null)) }; } catch (err) { return csErr(err); }
 });
+ipcMain.handle('csessions:assignSession', async (e, id, area) => {
+  try { return { ok: true, ...(await ctx.claudeSessions.assignSession(String(id || ''), area ? String(area) : null)) }; } catch (err) { return csErr(err); }
+});
 ipcMain.handle('csessions:note', async (e, id, on) => {
   try { return { ok: true, ...(await ctx.claudeSessions.setNote(String(id || ''), !!on)) }; } catch (err) { return csErr(err); }
 });

@@ -136,8 +136,10 @@ export function mountSession(box, id, { close = null } = {}) {
     const when = cur.lastAt ? new Date(cur.lastAt).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
     const where = cur.recap || cur.reply;
     const ag = agentOf(cur);
-    const areaPick = S.areas.length ? `<select data-act="area" aria-label="${t('Área desta pasta')}"${busy ? ' disabled' : ''}>
-        <option value="">${t('Sem área')}</option>${S.areas.map(x => `<option value="${esc(x.folder)}"${cur.area === x.folder ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}
+    // first option: follow the folder's area; the others put only this session in an area
+    const fa = cur.folderArea ? S.areas.find(x => x.folder === cur.folderArea) : null;
+    const areaPick = S.areas.length ? `<select data-act="area" aria-label="${t('Área desta sessão')}"${busy ? ' disabled' : ''}>
+        <option value="">${fa ? t('Pela pasta: {area}', { area: esc(fa.name) }) : t('Pela pasta: sem área')}</option>${S.areas.map(x => `<option value="${esc(x.folder)}"${cur.ownArea === x.folder ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}
       </select>` : '';
     box.innerHTML = `<h2>${svg(ICO_SESSION, 18)} <span>${esc(cur.title)}</span></h2>
       <p class="ses-line"><span class="iss-st ses-st-${esc(cur.status)}">${esc(statusLabel(cur))}</span> ${agentTag(cur, true)} ${esc(when)} · ${esc(ago(cur.lastAt))}</p>
@@ -164,7 +166,7 @@ export function mountSession(box, id, { close = null } = {}) {
     if (!cur || (act !== 'area' && act !== 'note')) return;
     busy = true;
     let r;
-    if (act === 'area') r = await api.csessionsAssign(cur.choices && cur.choices[0] ? cur.choices[0] : cur.cwd, e.target.value || null);
+    if (act === 'area') r = await api.csessionsAssignSession(id, e.target.value || null);
     else r = await api.csessionsNote(id, e.target.checked);
     busy = false;
     if (r && r.ok) applyStatus(r); else if (r) toast(r.error);
