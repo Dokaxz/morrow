@@ -40,6 +40,18 @@ export function taskRow(task, i) {
   </div>`;
 }
 
+// lists of a card opened with "and N more" (key: area folder + section); they stay open until closed
+const expanded = new Set();
+// shows the first `limit` items, or all of them when the card's section was opened
+function slice(list, key, limit) {
+  const open = expanded.has(key);
+  const shown = open ? list : list.slice(0, limit);
+  const rest = list.length - shown.length;
+  const more = rest ? `<p class="more-line"><a data-more="${esc(key)}">${t('e mais {n}', { n: rest })}</a></p>`
+    : open && list.length > limit ? `<p class="more-line"><a data-more="${esc(key)}">${t('mostrar menos')}</a></p>` : '';
+  return { shown, more };
+}
+
 export function renderToday() {
   const el = $('#today');
   if (!S.root) { el.innerHTML = ''; return; }
@@ -81,6 +93,7 @@ export function renderToday() {
     const name = g ? g.name : (S.areas.length ? t('Geral') : t('Tudo'));
     const color = g ? g.color : 'var(--faint)';
     const empty = !late.length && !today.length && !tasks.length && !iss.length && !prs.length && !alerts.length && !csLive;
+    const gk = g ? g.folder : '';
     let html = `<section class="day-card" style="--c:${color}">
       <header>${g ? areaMark(g, 'mark card') : '<i class="dot"></i>'}<h3>${esc(name)}</h3>
         <span class="counts">${[today.length && t('{n} hoje', { n: today.length }), late.length && tn(late.length, '{n} atrasado', '{n} atrasados'), tasks.length && tn(tasks.length, '{n} tarefa', '{n} tarefas'), iss.length && tn(iss.length, '{n} issue', '{n} issues'), prs.length && tn(prs.length, '{n} PR', '{n} PRs'), alerts.length && tn(alerts.length, '{n} alerta', '{n} alertas'), csWaiting && t('{n} esperando você', { n: csWaiting })].filter(Boolean).join(' · ') || t('tudo em dia')}</span>
@@ -89,34 +102,30 @@ export function renderToday() {
         ${g && !S.area ? `<button class="icon-btn" data-area="${S.areas.indexOf(g)}" title="${t('Ver só {name}', { name: esc(g.name) })}">${svg('<path d="m9 6 6 6-6 6"/>', 15)}</button>` : ''}
       </header>`;
     if (alerts.length) {
-      const shown = alerts.slice(0, 5);
-      html += `<div class="sec late">${t('Produção')}</div>${shown.map(alertRow).join('')}`;
-      if (alerts.length > shown.length) html += `<p class="more-line"><a data-act="alerts">${t('e mais {n}', { n: alerts.length - shown.length })}</a></p>`;
+      const { shown, more } = slice(alerts, gk + '|alerts', 5);
+      html += `<div class="sec late">${t('Produção')}</div>${shown.map(alertRow).join('')}${more}`;
     }
     if (cs.length) {
-      const shown = cs.slice(0, 5);
+      const { shown, more } = slice(cs, gk + '|sessions', 5);
       // the heading names the agent; with sessions of both, "Agents" and a name on each row
       const mixed = mixedAgents(S.csess.sessions);
       html += `<div class="sec${csWaiting ? ' ses-sec-wait' : ''}">${mixed ? t('Agentes') : esc(agentOf(cs[0]).name)}</div>${shown.map(s => sessionRow(s, { mixed })).join('')}`;
-      if (cs.length > shown.length) html += `<p class="more-line"><a data-act="sessions">${t('e mais {n}', { n: cs.length - shown.length })}</a></p>`;
+      html += more;
     }
     if (late.length) html += `<div class="sec late">${t('Atrasados')}</div>${late.map(r => reminderRow(r, add(r, 'rem'))).join('')}`;
     if (today.length) html += `<div class="sec">${t('Hoje')}</div>${today.map(o => reminderRow(o, add(o, 'rem'))).join('')}`;
     if (iss.length) {
-      const shown = iss.slice(0, 6);
-      html += `<div class="sec">${t('Issues')}</div>${shown.map(issueRow).join('')}`;
-      if (iss.length > shown.length) html += `<p class="more-line"><a data-act="issues">${t('e mais {n}', { n: iss.length - shown.length })}</a></p>`;
+      const { shown, more } = slice(iss, gk + '|issues', 6);
+      html += `<div class="sec">${t('Issues')}</div>${shown.map(issueRow).join('')}${more}`;
     }
     if (prs.length || ghBlocked.length) {
-      const shown = prs.slice(0, 5);
-      html += `<div class="sec">${t('Pull requests')}</div>${shown.map(prRow).join('')}`;
-      if (prs.length > shown.length) html += `<p class="more-line"><a data-act="issues">${t('e mais {n}', { n: prs.length - shown.length })}</a></p>`;
+      const { shown, more } = slice(prs, gk + '|prs', 5);
+      html += `<div class="sec">${t('Pull requests')}</div>${shown.map(prRow).join('')}${more}`;
       html += ghBlocked.map(c => accessNote(c, 'more-line')).join('');
     }
     if (tasks.length) {
-      const shown = tasks.slice(0, 8);
-      html += `<div class="sec">${t('Tarefas abertas')}</div>${shown.map(task => taskRow(task, add(task, 'task'))).join('')}`;
-      if (tasks.length > shown.length) html += `<p class="more-line">${t('e mais {n} nas notas', { n: tasks.length - shown.length })}</p>`;
+      const { shown, more } = slice(tasks, gk + '|tasks', 8);
+      html += `<div class="sec">${t('Tarefas abertas')}</div>${shown.map(task => taskRow(task, add(task, 'task'))).join('')}${more}`;
     }
     if (empty) html += `<p class="none">${t('Nada pendente aqui.')}</p>`;
     if (next.length) html += `<div class="sec">${t('Próximos dias')}</div><div class="next">${next.map(o => `<div class="next-item"><span>${esc(whenText(o.at, o.time))}</span>${esc(o.title)}</div>`).join('')}</div>`;
@@ -162,6 +171,8 @@ $('#today').addEventListener('click', async e => {
     if (aiBtn.dataset.ai === 'daily') dailyDialog(g); else askDialog(g);
     return;
   }
+  const more = e.target.closest('[data-more]');
+  if (more) { const k = more.dataset.more; if (!expanded.delete(k)) expanded.add(k); renderToday(); return; }
   if (sessionClick(e)) return;
   if (await issueClick(e)) return;
   if (await rowAction(e)) return;

@@ -354,6 +354,7 @@ module.exports = {
   'Ver só {name}': 'Show only {name}',
   'Produção': 'Production',
   'e mais {n}': 'and {n} more',
+  'mostrar menos': 'show less',
   'Issues': 'Issues',
   'Pull requests': 'Pull requests',
   'Tarefas abertas': 'Open tasks',
