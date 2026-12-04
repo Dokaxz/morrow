@@ -8,6 +8,7 @@ import { $, api } from '../lib/dom.js';
 import { editLine } from '../reminders/actions.js';
 import { loadReminders } from '../reminders/data.js';
 import { setLanguage } from '../theme/theme-dialog.js';
+import { startTour } from './tour.js';
 import { setView } from '../views/view.js';
 
 api.onRemindersChanged(() => loadReminders());
@@ -23,6 +24,7 @@ api.onCommand((name, payload) => {
   else if (name === 'reminder-alert' && payload) reminderAlert(payload);
   else if (name === 'update') updateDialog();
   else if (name === 'about') aboutDialog();
+  else if (name === 'tour') startTour();
   else if (name === 'check-update') checkForUpdates();
   else if (name === 'set-lang') setLanguage(payload);
 });

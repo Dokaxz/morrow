@@ -43,6 +43,7 @@ import './theme/theme-dialog.js';
 import './shell/layout.js';
 import './shell/shortcuts.js';
 import './shell/toolbar.js';
+import './shell/tour.js';
 import './dialogs/update.js';
 import { getLang } from '../core/i18n/index.js';
 import { saveAreas, setArea } from './areas/areas.js';
@@ -59,6 +60,7 @@ import { reminderDialog } from './dialogs/reminder.js';
 import { reminderAlert } from './dialogs/reminder-alert.js';
 import { getContent, view } from './editor/editor.js';
 import { setMode } from './editor/modes.js';
+import { startTour, tourSetup } from './shell/tour.js';
 import { toggleTask } from './editor/preview.js';
 import { $, api } from './lib/dom.js';
 import { S } from './lib/state.js';
@@ -81,6 +83,7 @@ async function init() {
   if (S.config.sidebarWidth) document.documentElement.style.setProperty('--side-w', S.config.sidebarWidth + 'px');
   if (S.config.sidebarHidden) document.body.classList.add('no-sidebar');
   setMode(S.config.mode || 'edit', false);
+  tourSetup(data);
   applyPayload(data);
   setTimeout(() => { if (document.hasFocus() || document.visibilityState === 'visible') maybeShowToday(); }, 400);
   // vira o dia sem reabrir o app: atualiza "hoje" e os atrasados
@@ -95,4 +98,4 @@ async function init() {
 init();
 
 // para os testes locais
-window.__notas = { S, view, openFile, setMode, setView, setArea, areaDialog, saveAreas, renderToday, toggleTask, newNote, quickOpen, searchAll, refreshTree, getContent, reminderDialog, reminderAlert, loadReminders, aboutDialog, showWelcome, themeDialog, issuesDialog, aiDialog, meetingsDialog, claudeDialog, sessionsDialog, sessionPanel, lang: getLang };
+window.__notas = { S, view, openFile, setMode, setView, setArea, areaDialog, saveAreas, renderToday, toggleTask, newNote, quickOpen, searchAll, refreshTree, getContent, reminderDialog, reminderAlert, loadReminders, aboutDialog, showWelcome, themeDialog, issuesDialog, aiDialog, meetingsDialog, claudeDialog, sessionsDialog, sessionPanel, startTour, applyPayload, lang: getLang };

@@ -32,6 +32,7 @@ function buildAppMenu() {
   }, {
     label: t('Ajuda'),
     submenu: [
+      { label: t('Ver o tour de novo'), click: () => command('tour') },
       { label: t('Procurar atualizações'), click: () => command('check-update') },
       { label: t('Sobre o Morrow'), click: () => { showWindow(); command('about'); } },
     ],

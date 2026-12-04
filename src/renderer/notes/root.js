@@ -11,6 +11,7 @@ import { samePath } from '../lib/paths.js';
 import { S } from '../lib/state.js';
 import { closeFile, detectEol, openFile } from './open.js';
 import { loadReminders } from '../reminders/data.js';
+import { maybeStartTour } from '../shell/tour.js';
 import { refreshTree, renderTree } from '../views/tree.js';
 import { setView } from '../views/view.js';
 
@@ -29,6 +30,7 @@ export function applyPayload(payload) {
     if (payload.file) openFile(payload.file);
     else setView('today');
     loadReminders();
+    maybeStartTour();
   });
 }
 

@@ -40,6 +40,14 @@ const close = overlay(box, onClose);
 - Long content goes in a `.dialog-body` between the header and `.actions` (it can carry its own class too, as in `src-list dialog-body`). The title and the footer stay put and only the body scrolls, with a stable scrollbar gutter and room below the last item. A dialog without a `.dialog-body` scrolls as a whole, with `.actions` pinned at the bottom. Nothing is ever cut off: dialogs stop `--sp-6` above the bottom of the window.
 - Scroll edges: `overlay()` watches the scrolling and turns them into `--divider` lines: `.more-below` on the dialog while content continues under the footer, `.more-above` on a body scrolled away from the top. At the end of the scroll the footer line goes away.
 
+## First-run tour
+
+`src/renderer/shell/tour.js`: a `.tour` layer (`--z-tour`, above dialogs, below the toast) with a `.tour-spot` around the part of the window being explained (`--focus` outline, the rest dimmed with `--overlay`) and a `.tour-pop` balloon (`--tour-w`, same surface as a dialog) with an arrow pointing at it. Each step lists the selectors to highlight; the balloon goes to the right of them, else left, below or above (`placeBalloon()` in `src/core/tour.js`), and is centered when there is nothing to point at.
+
+- Footer: "Skip the tour" (`.linkish`) on the left, progress dots, Back and the primary Next / Finish. "Step n of N" on top, as text.
+- Keyboard: Esc skips, ← and → move, Tab stays inside the balloon, and app shortcuts wait until the tour closes.
+- Shown once, after the notes folder is chosen (`onboardingDone` in `config.json`; people who used Morrow before the tour existed don't get it on their own). Help › See the tour again and the About dialog replay it.
+
 ## Lists and rows
 
 `.rem` is the standard row for an actionable item: reminder, task, issue, PR, alert.

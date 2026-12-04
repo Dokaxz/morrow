@@ -165,6 +165,7 @@
   --side-w: 260px;
   --editor-size: 16px;
   --content-w: 760px;
+  --tour-w: 360px;    /* balão do tour de primeiro acesso */
 
   /* movimento */
   --dur-1: 90ms;    /* hover, cor */
@@ -178,6 +179,7 @@
   --z-rail: 3;
   --z-welcome: 20;
   --z-overlay: 30;
+  --z-tour: 35;
   --z-toast: 40;
 }
 
