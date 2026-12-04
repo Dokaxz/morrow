@@ -6,6 +6,14 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.19.12 · December 4, 2026
+
+### New
+- A session started from another one in the Claude desktop app (shown nested under it there) now goes to the main session's area and room, whatever folder it works in, and sits near it in the Office. Its details show **Started from** and **By main session: …**; an area picked for the session itself still wins, and a session moved to the top level in the app counts on its own again. Morrow only reads the app's session files, never changes them.
+
+### Novidades
+- Uma sessão aberta a partir de outra no Claude desktop (que aparece aninhada embaixo dela lá) agora vai para a área e a sala da sessão principal, seja qual for a pasta em que trabalha, e senta perto dela no Escritório. Os detalhes mostram **Aberta a partir de** e **Pela sessão principal: …**; a área escolhida para a própria sessão continua valendo, e uma sessão solta para o nível de cima no app volta a contar sozinha. O Morrow só lê os arquivos de sessão do app, nunca muda nada neles.
+
 ## 0.19.11 · December 3, 2026
 
 ### New
