@@ -6,6 +6,14 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.19.7 · December 3, 2026
+
+### New
+- On Today, when an area's pull requests come from more than one repository, they're grouped by repository, with the name and how many PRs each one has. The group with the most urgent PR comes first, and inside a group each PR shows only its number.
+
+### Novidades
+- No Hoje, quando os pull requests de uma área vêm de mais de um repositório, eles aparecem agrupados por repositório, com o nome e quantos PRs cada um tem. O grupo com o PR mais urgente vem primeiro, e dentro do grupo cada PR mostra só o número.
+
 ## 0.19.6 · December 3, 2026
 
 ### Fixes
