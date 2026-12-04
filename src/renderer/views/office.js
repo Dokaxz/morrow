@@ -87,6 +87,14 @@ const LEGS = {
   front: { stand: ['...opppoopppo...', '...opppoopppo...', '...obbboobbbo...', '....ooo..ooo....'], step: ['...opppoopppo...', '...obbbooppPo...', '....ooo.obbbo...', '.........ooo....'] },
   side: { stand: ['....oppppppo....', '....oppppppo....', '....obbbbbbo....', '....oooooooo....'], step: ['...opppo.oppo...', '..oppo...oppo...', '..obbo...obbbo..', '..ooo.....ooo...'] },
 };
+// a suit (areas dressed for it, e.g. a law firm): dark jacket with lapels, white collar and a tie in
+// the area's colour (j jacket, J its shade, w collar, t tie, T its shade); trousers match the jacket
+const SUIT = {
+  down: ['...ojjwSSwjjo...', '.ojjjjwttwjjjjo.', '.ojjJjjttjjJjjo.', '.ojjJjjTTjjJjjo.', '.osoJjjjjjjJoso.', '...oJJJJJJJJo...', '...oppppppppo...'],
+  type: ['...ojjwSSwjjo...', '.ojjjjwttwjjjjo.', '.ojjJjjttjjJjjo.', '.osoJjjTTjjJoso.', '..oooJjjjjJooo..', '...oJJJJJJJJo...', '...oppppppppo...'],
+};
+const suitBody = (d, pose) => (pose === 'type' ? SUIT.type : d === 'down' ? SUIT.down : BODY[d].map(r => r.replace(/c/g, 'j').replace(/C/g, 'J')));
+const SUIT_COLORS = { jacket: '#2b3040', collar: '#eeeae0' };
 // a cap over the hair (Codex sessions): the crown in the cap colour and a darker brim that sticks out in front
 const CAP = (rows, d) => rows.map((r, i) => {
   if (i >= 1 && i <= 3) return r.replace(/[hH]/g, 'k');
@@ -104,9 +112,10 @@ function sprite(look, dir, pose) {
   const side = dir === 'left' || dir === 'right';
   const d = side ? 'side' : dir;
   const head = look.cap ? CAP(HEAD[d], d) : HEAD[d];
-  const rows = [...head, ...(pose === 'type' ? BODY.type : BODY[d])];
+  const rows = [...head, ...(look.tie ? suitBody(d, pose) : pose === 'type' ? BODY.type : BODY[d])];
   if (pose !== 'sit' && pose !== 'type') rows.push(...LEGS[side ? 'side' : 'front'][pose === 'step' ? 'step' : 'stand']);
   const colors = { o: p.outline, h: look.hair, H: shade(look.hair, 0.72), s: look.skin, S: shade(look.skin, 0.84), e: p.outline, c: look.shirt, C: shade(look.shirt, 0.78), k: look.cap, K: look.cap && shade(look.cap, 0.74), p: p.pants, P: shade(p.pants, 0.75), b: p.shoe };
+  if (look.tie) Object.assign(colors, { j: SUIT_COLORS.jacket, J: shade(SUIT_COLORS.jacket, 0.72), w: SUIT_COLORS.collar, t: look.tie, T: shade(look.tie, 0.75), p: shade(SUIT_COLORS.jacket, 0.85), P: shade(SUIT_COLORS.jacket, 0.65) });
   const c = document.createElement('canvas');
   c.width = 16; c.height = rows.length;
   const x = c.getContext('2d');
@@ -117,10 +126,11 @@ function sprite(look, dir, pose) {
   spriteCache.set(key, c);
   return c;
 }
-function lookOf(id, agent) {
+// tie: the area's colour when the area dresses its agents in suits (null: everyday clothes)
+function lookOf(id, agent, tie = null) {
   const p = pal(), h = hash(id);
   const cap = agent === 'codex' ? p.cap : '';
-  return { key: `${h}${cap ? 'c' : ''}`, cap, skin: p.skin[h % p.skin.length], hair: p.hair[(h >>> 4) % p.hair.length], shirt: p.shirt[(h >>> 9) % p.shirt.length] };
+  return { key: `${h}${cap ? 'c' : ''}${tie ? 's' + tie : ''}`, cap, tie, skin: p.skin[h % p.skin.length], hair: p.hair[(h >>> 4) % p.hair.length], shirt: p.shirt[(h >>> 9) % p.shirt.length] };
 }
 
 // ---------------------------------------------------------------- the floor (static layer)
@@ -359,9 +369,13 @@ function spotsFor(room) {
   return out;
 }
 
+// the tie colour of a room whose area dresses in suits
+const tieOf = key => { const a = key ? S.areas.find(x => x.folder === key) : null; return a && a.outfit === 'suit' ? a.color : null; };
+
 function syncPeople() {
   const seen = new Set();
   for (const room of layout.rooms) {
+    const tie = tieOf(room.key);
     const spots = spotsFor(room);
     for (const s of room.sessions) {
       const spot = spots.get(s.id);
@@ -370,13 +384,14 @@ function syncPeople() {
       let c = people.get(s.id);
       if (!c || c.room !== room.key) {
         const start = c ? { x: DOOR.x, y: DOOR.y } : (reduced() ? spot : { x: DOOR.x, y: DOOR.y });
-        c = { id: s.id, look: lookOf(s.id, s.agent), room: room.key, tx: start.x, ty: start.y, px: 0, py: 0, path: [], dir: 'up', leaving: false };
+        c = { id: s.id, look: lookOf(s.id, s.agent, tie), room: room.key, tx: start.x, ty: start.y, px: 0, py: 0, path: [], dir: 'up', leaving: false };
         people.set(s.id, c);
         const r = room;
         c.px = tileX(r, c.tx); c.py = tileY(r, c.ty);
       }
       c.session = s;
       c.leaving = false;
+      if (c.look.tie !== tie) c.look = lookOf(s.id, s.agent, tie); // the area changed its dress code
       if (c.goal && c.goal.x === spot.x && c.goal.y === spot.y) { c.goal = spot; continue; }
       c.goal = spot;
       if (reduced()) { c.tx = spot.x; c.ty = spot.y; c.path = []; const r = layout.rooms.find(x => x.key === c.room); c.px = tileX(r, c.tx); c.py = tileY(r, c.ty); }
@@ -673,7 +688,7 @@ function draw(now) {
     // helpers (subagents) as small characters typing beside it
     if (pose === 'type' && s.helpers) {
       [17, -9, 24].slice(0, Math.min(3, s.helpers)).forEach((dx, i) => {
-        const mini = sprite(lookOf(`${c.id}:${i}`, c.session && c.session.agent), 'down', 'type');
+        const mini = sprite(lookOf(`${c.id}:${i}`, c.session && c.session.agent, c.look.tie), 'down', 'type');
         ctx.drawImage(mini, Math.round(x + dx), Math.round(c.py + 7 - (!reduced() && (tick + i) % 2 ? 1 : 0)), 8, mini.height / 2);
       });
     }

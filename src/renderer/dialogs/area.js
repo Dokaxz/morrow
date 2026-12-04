@@ -13,6 +13,7 @@ export function areaDialog({ edit = null, folder = null } = {}) {
   const dirs = S.tree.filter(n => n.type === 'dir' && !used.has(n.name.toLowerCase()) && n.name.toLowerCase() !== 'diário');
   let color = edit ? edit.color : AREA_COLORS.find(c => !S.areas.some(a => a.color === c)) || AREA_COLORS[0];
   let image = edit ? edit.image || null : null;
+  const outfit0 = edit && edit.outfit === 'suit' ? 'suit' : '';
   const box = document.createElement('div');
   box.className = 'dialog area-dialog';
   box.innerHTML = `<h2>${edit ? t('Editar área') : t('Nova área')}</h2>
@@ -27,6 +28,7 @@ export function areaDialog({ edit = null, folder = null } = {}) {
         <div class="emblem-actions"><button class="btn small" data-a="img">${t('Escolher imagem…')}</button><button class="btn small" data-a="noimg">${t('Tirar')}</button></div>
       </div>
     </div>
+    <div class="fields one"><label>${t('Roupa dos agentes no Escritório')}<select class="area-outfit"><option value="">${t('Do dia a dia')}</option><option value="suit"${outfit0 ? ' selected' : ''}>${t('Terno e gravata')}</option></select></label></div>
     ${edit ? '' : `<div class="fields one"><label>${t('Pasta')}<select class="area-folder"><option value="">${t('Criar uma pasta nova com esse nome')}</option>${dirs.map(d => `<option value="${esc(d.name)}">${t('Usar a pasta “{name}”', { name: esc(d.name) })}</option>`).join('')}</select></label></div>`}
     <div class="actions"><button class="btn" data-a="no">${t('Cancelar')}</button><button class="btn primary" data-a="ok">${edit ? t('Salvar') : t('Criar área')}</button></div>`;
   const $n = box.querySelector('.area-name');
@@ -69,12 +71,13 @@ export function areaDialog({ edit = null, folder = null } = {}) {
   const ok = async () => {
     const name = $n.value.trim();
     if (!name) { $n.focus(); return; }
+    const outfit = box.querySelector('.area-outfit').value || null;
     close();
     if (edit) {
-      await saveAreas(S.areas.map(a => (a === edit ? { ...a, name, color, image } : a)));
+      await saveAreas(S.areas.map(a => (a === edit ? { ...a, name, color, image, outfit } : a)));
     } else {
       const f = ($f && $f.value) || name.replace(/[<>:"/\\|?*]/g, '-');
-      await saveAreas([...S.areas, { name, folder: f, color, image }], f);
+      await saveAreas([...S.areas, { name, folder: f, color, image, outfit }], f);
       toast(t('Área “{name}” criada', { name }));
       if (S.view === 'notes' && !S.file) setView('today');
     }

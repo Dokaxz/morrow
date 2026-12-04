@@ -97,7 +97,7 @@ export async function setArea(a, { open = true } = {}) {
 export async function saveAreas(list, select) {
   try {
     const keep = S.area ? S.area.folder : null;
-    S.areas = await api.setAreas(list.map(a => ({ name: a.name, folder: a.folder, color: a.color, image: a.image || null })));
+    S.areas = await api.setAreas(list.map(a => ({ name: a.name, folder: a.folder, color: a.color, image: a.image || null, outfit: a.outfit || null })));
     S.area = S.areas.find(a => a.folder === (select || keep)) || null;
     S.config.areaSel = { ...(S.config.areaSel || {}), [S.root.toLowerCase()]: S.area ? S.area.folder : '' };
     api.setConfig('areaSel', S.config.areaSel);

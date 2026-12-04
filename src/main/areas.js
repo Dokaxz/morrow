@@ -34,6 +34,7 @@ ipcMain.handle('areas:set', async (e, list) => {
     await fsp.mkdir(path.join(ctx.root, folder), { recursive: true });
     const item = { name, folder, color: AREA_COLORS.includes(a.color) ? a.color : AREA_COLORS[out.length % AREA_COLORS.length] };
     if (validIcon(a.image)) item.image = a.image;
+    if (a.outfit === 'suit') item.outfit = 'suit'; // how the area's agents dress in the Office
     out.push(item);
   }
   await fsp.mkdir(path.dirname(areasPath()), { recursive: true });
