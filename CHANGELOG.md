@@ -6,6 +6,14 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.19.10 · December 3, 2026
+
+### New
+- In the Office, an area can dress its agents in suits: in **Edit area**, **How agents dress in the Office** offers everyday clothes or suit and tie. In a suit area the characters wear a dark jacket, a white collar and a tie in the area's colour, and they change as soon as you switch the option.
+
+### Novidades
+- No Escritório, uma área pode vestir os agentes de terno: em **Editar área**, **Roupa dos agentes no Escritório** tem roupa do dia a dia ou terno e gravata. Numa área de terno, os bonecos usam paletó escuro, gola branca e gravata na cor da área, e trocam de roupa assim que você muda a opção.
+
 ## 0.19.9 · December 3, 2026
 
 ### New
