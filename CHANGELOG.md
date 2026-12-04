@@ -6,6 +6,14 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.19.16 · December 4, 2026
+
+### Fixes
+- Updating no longer fails with "Failed to uninstall old application files… : 2" when Morrow is running only as Claude's MCP server (no window). The installer didn't see that single process and tried to replace files still in use; now it closes everything running from Morrow's folder and checks before going on. The fix works from this update on: if the update to 0.19.16 itself fails, close Claude (or its sessions) and run it again.
+
+### Correções
+- A atualização não falha mais com "Falha ao desinstalar os arquivos do aplicativo antigo… : 2" quando o Morrow está aberto só como servidor MCP do Claude (sem janela). O instalador não enxergava esse processo único e tentava trocar arquivos em uso; agora ele fecha tudo o que roda da pasta do Morrow e confere antes de seguir. A correção vale a partir desta atualização: se a própria atualização para a 0.19.16 falhar, feche o Claude (ou as sessões dele) e rode de novo.
+
 ## 0.19.15 · December 4, 2026
 
 ### New
