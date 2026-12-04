@@ -3,7 +3,7 @@
 // num servidor local em localhost. As credenciais ficam criptografadas pelo Windows (safeStorage).
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
+import { UnauthorizedError, auth as sdkAuth } from '@modelcontextprotocol/sdk/client/auth.js';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -98,6 +98,9 @@ function listen(expectedState, service) {
 }
 
 export const isAuthError = e => e instanceof UnauthorizedError || /unauthori[sz]ed|401|invalid_grant|invalid_token/i.test(String(e && e.message));
+// A server that takes the request but whose tool says the sign-in no longer works (the Atlassian one answers
+// {"error":true,"message":"Authentication failed: ...401...","statusCode":401} inside a normal reply)
+export const isToolAuthError = text => /"statusCode"\s*:\s*401\b|authentication failed|invalid[_ ]token|token (has )?expired/i.test(String(text || ''));
 
 /**
  * servers: lista de URLs tentadas em ordem no login (a que funcionar fica guardada).
@@ -110,7 +113,8 @@ export function createMcpConnection({ service, servers, store, openExternal, ver
   let attempt = null; // the sign-in under way: { cancelled, srv, before }
 
   // run: the sign-in this provider belongs to; once it is cancelled, nothing it receives is kept
-  function provider(port, expectedState, run = null) {
+  // silent: only renews the access in the background; never opens the browser nor keeps a half sign-in
+  function provider(port, expectedState, run = null, { silent = false } = {}) {
     const live = () => !(run && run.cancelled);
     const redirectUrl = `http://localhost:${port}/callback`;
     return {
@@ -123,8 +127,8 @@ export function createMcpConnection({ service, servers, store, openExternal, ver
       saveClientInformation: info => { if (!live()) return; auth.client = { ...info, redirect_uris: info.redirect_uris || [redirectUrl] }; save(); },
       tokens: () => auth.tokens,
       saveTokens: tokens => { if (!live()) return; auth.tokens = tokens; save(); },
-      redirectToAuthorization: url => { if (live()) openExternal(url.toString()); },
-      saveCodeVerifier: v => { if (!live()) return; auth.verifier = v; save(); },
+      redirectToAuthorization: url => { if (live() && !silent) openExternal(url.toString()); },
+      saveCodeVerifier: v => { if (!live() || silent) return; auth.verifier = v; save(); },
       codeVerifier: () => auth.verifier,
       invalidateCredentials: scope => {
         if (!live()) return;
@@ -223,10 +227,34 @@ export function createMcpConnection({ service, servers, store, openExternal, ver
     }
   }
 
-  async function callFull(c, name, args = {}) {
+  // asks the server for a new access with the saved refresh token, without the browser; false if it can't
+  async function renew() {
+    if (!auth.tokens || !auth.tokens.refresh_token) return false;
+    const port = auth.client ? Number(new URL(auth.client.redirect_uris[0]).port) : PORTS[0];
+    const before = auth.tokens.access_token;
+    try {
+      const r = await sdkAuth(provider(port, crypto.randomBytes(16).toString('hex'), null, { silent: true }), { serverUrl: serverUrl(), fetchFn: scopedFetch(scopes) });
+      return r === 'AUTHORIZED' && !!auth.tokens && auth.tokens.access_token !== before;
+    } catch { return false; }
+  }
+  const expired = () => {
+    delete auth.tokens; save();
+    return Object.assign(new Error(t('O acesso ao {service} expirou. Conecte de novo.', { service })), { needsLogin: true });
+  };
+
+  async function callFull(c, name, args = {}, retry = true) {
     const r = await c.callTool({ name, arguments: args });
     const text = (r.content || []).filter(x => x.type === 'text').map(x => x.text).join('\n');
-    if (r.isError) throw new Error(text || t('Falha em {name}', { name }));
+    if (r.isError) {
+      // the service behind the server turned the access down: renew it once and try again; if it can't be
+      // renewed, the person signs in again (instead of the raw error on the card). Still turned down with a
+      // fresh access is something else (a permission, say): that error goes up as it is.
+      if (retry && isToolAuthError(text)) {
+        if (await renew()) return callFull(c, name, args, false);
+        throw expired();
+      }
+      throw new Error(text || t('Falha em {name}', { name }));
+    }
     return { text, structured: r.structuredContent || null };
   }
   const call = async (c, name, args = {}) => (await callFull(c, name, args)).text;
