@@ -136,10 +136,13 @@ export function mountSession(box, id, { close = null } = {}) {
     const when = cur.lastAt ? new Date(cur.lastAt).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
     const where = cur.recap || cur.reply;
     const ag = agentOf(cur);
-    // first option: follow the folder's area; the others put only this session in an area
+    // first option: follow the main session's area (a nested session) or the folder's; the others put only
+    // this session in an area
     const fa = cur.folderArea ? S.areas.find(x => x.folder === cur.folderArea) : null;
+    const pa = cur.parentArea ? S.areas.find(x => x.folder === cur.parentArea) : null;
+    const auto = pa ? t('Pela sessão principal: {area}', { area: esc(pa.name) }) : fa ? t('Pela pasta: {area}', { area: esc(fa.name) }) : t('Pela pasta: sem área');
     const areaPick = S.areas.length ? `<select data-act="area" aria-label="${t('Área desta sessão')}"${busy ? ' disabled' : ''}>
-        <option value="">${fa ? t('Pela pasta: {area}', { area: esc(fa.name) }) : t('Pela pasta: sem área')}</option>${S.areas.map(x => `<option value="${esc(x.folder)}"${cur.ownArea === x.folder ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}
+        <option value="">${auto}</option>${S.areas.map(x => `<option value="${esc(x.folder)}"${cur.ownArea === x.folder ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}
       </select>` : '';
     box.innerHTML = `<h2>${svg(ICO_SESSION, 18)} <span>${esc(cur.title)}</span></h2>
       <p class="ses-line"><span class="iss-st ses-st-${esc(cur.status)}">${esc(statusLabel(cur))}</span> ${agentTag(cur, true)} ${esc(when)} · ${esc(ago(cur.lastAt))}</p>
@@ -147,6 +150,7 @@ export function mountSession(box, id, { close = null } = {}) {
       <dl class="ses-meta">
         <dt>${t('Pasta')}</dt><dd><code title="${esc(cur.cwd)}">${esc(shortPath(cur.cwd) || '—')}</code><button class="linkish" data-act="copy">${t('Copiar')}</button></dd>
         ${cur.branch ? `<dt>${t('Branch')}</dt><dd><code>${esc(cur.branch)}</code></dd>` : ''}
+        ${cur.parent ? `<dt>${t('Aberta a partir de')}</dt><dd>${S.csess.sessions.some(x => x.id === cur.parent) ? `<button class="linkish" data-act="parent">${esc(cur.parentTitle || t('Sessão principal'))}</button>` : esc(cur.parentTitle || t('Sessão principal'))}</dd>` : ''}
         ${S.areas.length ? `<dt>${t('Área')}</dt><dd class="ses-area">${a ? areaMark(a, 'mark conn-mark') : ''}${areaPick}</dd>` : ''}
       </dl>
       ${cur.status === 'waiting' ? `<div class="ses-sec ses-ask"><div class="ai-sec-t">${esc(waitLabel(cur))}</div>${cur.question ? `<p>${esc(cur.question)}</p>` : `<p class="ses-faint">${cur.waitKind === 'approval' ? t('O {agent} quer rodar um comando ou mudar arquivos e espera a sua aprovação.', { agent: ag.name }) : t('A última resposta do {agent} termina com uma pergunta.', { agent: ag.name })}</p>`}</div>` : ''}
@@ -181,6 +185,7 @@ export function mountSession(box, id, { close = null } = {}) {
     const cur = S.csess.sessions.find(x => x.id === id);
     if (b.dataset.act === 'close') { if (close) close(); }
     else if (!cur) return;
+    else if (b.dataset.act === 'parent') { id = cur.parent; paint(); }
     else if (b.dataset.act === 'copy') { try { await navigator.clipboard.writeText(cur.cwd); toast(t('Caminho copiado')); } catch (err) { toast(errMsg(err)); } }
     else if (b.dataset.act === 'open-note') { if (close) close(); openFile(S.root.replace(/[\\/]+$/, '') + '\\' + cur.note.replace(/\//g, '\\')); }
   });

@@ -395,10 +395,20 @@ function spotsFor(room) {
     if (s.status !== 'idle' && g?.desk && DESKS.includes(g.desk) && !usedDesks.has(g.desk)) { usedDesks.add(g.desk); out.set(s.id, atDesk(s, g.desk)); }
     else if (s.status === 'idle' && g?.seat && LOUNGE.includes(g.seat) && !usedSeats.has(g.seat)) { usedSeats.add(g.seat); out.set(s.id, onSeat(g.seat)); }
   }
-  // then the rest take the first free one
-  for (const s of room.sessions) {
+  // then the rest take the first free one; a session started from another one in the room (nested under it
+  // in the Claude app) takes the free place closest to it, after it
+  const ids = new Set(room.sessions.map(s => s.id));
+  const depth = s => { let n = 0; for (let p = s.parent, seen = new Set(); p && ids.has(p) && !seen.has(p); p = room.sessions.find(x => x.id === p).parent) { seen.add(p); n++; } return n; };
+  const closest = (list, used, s) => {
+    const free = list.filter(x => !used.has(x));
+    const p = s.parent && out.get(s.parent);
+    if (!p || !free.length) return free[0];
+    const d = x => Math.abs(x.x - p.x) + Math.abs(x.y - p.y);
+    return free.reduce((b, x) => (d(x) < d(b) ? x : b));
+  };
+  for (const s of [...room.sessions].sort((a, b) => depth(a) - depth(b))) {
     if (out.has(s.id)) continue;
-    const free = s.status === 'idle' ? LOUNGE.find(l => !usedSeats.has(l)) : DESKS.find(d => !usedDesks.has(d));
+    const free = s.status === 'idle' ? closest(LOUNGE, usedSeats, s) : closest(DESKS, usedDesks, s);
     if (!free) { extra.push(s); continue; }
     if (s.status === 'idle') { usedSeats.add(free); out.set(s.id, onSeat(free)); } else { usedDesks.add(free); out.set(s.id, atDesk(s, free)); }
   }
@@ -910,7 +920,8 @@ function onMove(e) {
   const h = hitAt(e);
   const id = h ? h.id : null;
   canvas.style.cursor = h || onCat(e) ? 'pointer' : '';
-  canvas.title = h && h.c.session ? h.c.session.title : '';
+  canvas.title = h && h.c.session ? h.c.session.title + (h.c.session.parent ? `
+${t('Aberta a partir de')}: ${h.c.session.parentTitle || t('Sessão principal')}` : '') : '';
   if (id !== hover) { hover = id; kick(); }
 }
 

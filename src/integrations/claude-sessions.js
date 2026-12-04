@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import core from '../core/claude-sessions.js';
 import codex from '../core/codex-sessions.js';
+import desktop from '../core/desktop-sessions.js';
 
 const DAY = 24 * 3600 * 1000;
 const KEEP_DAYS = 30; // sessions older than this are not read or listed
@@ -52,7 +53,7 @@ async function codexThreads(home) {
   } catch { return null; }
 }
 
-export function createClaudeSessions({ getRoot, getAreas, isEnabled, projectsDir = defaultProjectsDir(), codexHome = defaultCodexHome(), onChanged = () => {} }) {
+export function createClaudeSessions({ getRoot, getAreas, isEnabled, projectsDir = defaultProjectsDir(), codexHome = defaultCodexHome(), desktopBases = desktop.desktopBases(), onChanged = () => {} }) {
   // isEnabled(agent): each agent is turned on separately
   const on = a => !!isEnabled(a);
   const anyOn = () => AGENT_IDS.some(on);
@@ -65,6 +66,19 @@ export function createClaudeSessions({ getRoot, getAreas, isEnabled, projectsDir
   let sessions = []; // summarized, newest first
   let watchers = {}, timer = null, debounce = null, running = null, again = false, saveTimer = null;
   let lastScan = null, error = null, threads = null;
+  // the Claude desktop app's session files: which session was started from which (path → { size, mtimeMs, link })
+  let links = new Map();
+  function readDesktop() {
+    const seen = new Set();
+    for (const f of desktop.listDesktopFiles(desktopBases)) {
+      seen.add(f.path);
+      const prev = links.get(f.path);
+      if (prev && prev.size === f.size && prev.mtimeMs === f.mtimeMs) continue;
+      links.set(f.path, { size: f.size, mtimeMs: f.mtimeMs, link: desktop.readLink(f.path) });
+    }
+    for (const p of [...links.keys()]) if (!seen.has(p)) links.delete(p);
+    return desktop.desktopTree([...links.values()].map(e => e.link));
+  }
 
   // ---------- state per notes folder ----------
   const morrowDir = () => path.join(getRoot(), '.morrow');
@@ -126,6 +140,7 @@ export function createClaudeSessions({ getRoot, getAreas, isEnabled, projectsDir
     const areas = getAreas() || [];
     const known = new Set(areas.map(a => a.folder));
     const next = [];
+    const tree = on('claude') ? readDesktop() : { parent: new Map(), info: new Map() };
     for (const [p, e] of files) {
       if (e.agent === 'codex' && e.state.sub) continue; // a subagent: its parent shows the work
       const id = e.agent === 'codex' ? (e.state.sessionId || codex.idOf(path.basename(p))).toLowerCase() : path.basename(p, '.jsonl');
@@ -136,20 +151,32 @@ export function createClaudeSessions({ getRoot, getAreas, isEnabled, projectsDir
       // a compressed Codex file is a finished write: its date says when it was packed, not when Codex worked
       const s = core.summarize(id, e.state, { mtimeMs: /\.zst$/.test(p) ? 0 : e.mtimeMs, now });
       s.agent = e.agent;
-      // the area of the folder, unless this session was moved by hand (a session that works on one
-      // project from another client's folder, e.g. a Claude Desktop session started there)
       const byFolder = core.routeSession(s.cwd, st.folders);
       s.folderArea = byFolder && known.has(byFolder) ? byFolder : null;
       const own = (st.sessions || {})[s.id];
       s.ownArea = own && known.has(own) ? own : null;
-      s.area = s.ownArea || s.folderArea;
       s.note = st.notes[s.id] || null;
       next.push(s);
+    }
+    // the area: chosen by hand for this session (one that works on a project from another client's folder),
+    // else the one of the session it was started from in the Claude desktop app (shown nested under it there),
+    // else its folder's
+    const byId = new Map(next.map(s => [s.id.toLowerCase(), s]));
+    const pick = a => (a && known.has(a) ? a : null);
+    const areaOwn = id => (byId.has(id) ? byId.get(id).ownArea : pick((st.sessions || {})[id]));
+    const areaByFolder = id => (byId.has(id) ? byId.get(id).folderArea : pick(core.routeSession((tree.info.get(id) || {}).cwd || '', st.folders)));
+    for (const s of next) {
+      const id = s.id.toLowerCase();
+      const parent = s.agent === 'claude' ? tree.parent.get(id) : null;
+      s.parent = parent || null;
+      s.parentTitle = parent ? (byId.has(parent) ? byId.get(parent).title : (tree.info.get(parent) || {}).title || '') : null;
+      s.parentArea = parent ? desktop.resolveArea(parent, { parent: tree.parent, areaOwn, areaByFolder }) : null;
+      s.area = s.ownArea || s.parentArea || s.folderArea;
     }
     next.sort((a, b) => b.lastAt - a.lastAt);
     // what the window shows changed? (statuses also change with time alone: working → idle;
     // the activity time counts by the minute, so a busy session doesn't repaint the window every second)
-    const sig = x => x.map(s => `${s.id}:${s.status}:${Math.floor(s.lastAt / 60000)}:${s.area}:${s.note}:${s.title}:${s.question}`).join('|');
+    const sig = x => x.map(s => `${s.id}:${s.status}:${Math.floor(s.lastAt / 60000)}:${s.area}:${s.parent}:${s.note}:${s.title}:${s.question}`).join('|');
     const changed = sig(next) !== sig(sessions);
     sessions = next;
     lastScan = new Date().toISOString();
