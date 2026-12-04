@@ -6,6 +6,14 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.19.9 · December 3, 2026
+
+### New
+- An agent session can go to an area on its own, whatever folder it runs in. In a session's details, **Area** now changes only that session; **By folder: …** goes back to the folder's rule. Useful when a session works on one project from another client's folder. The folder rules stay in **Folders and areas**.
+
+### Novidades
+- Uma sessão de agente pode ir para uma área sozinha, seja qual for a pasta em que ela roda. Nos detalhes da sessão, **Área** agora muda só aquela sessão; **Pela pasta: …** volta à regra da pasta. Serve para quando uma sessão trabalha num projeto a partir da pasta de outro cliente. As regras de pasta continuam em **Pastas e áreas**.
+
 ## 0.19.8 · December 3, 2026
 
 ### New
