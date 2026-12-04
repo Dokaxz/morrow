@@ -6,6 +6,14 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.19.14 · December 4, 2026
+
+### New
+- A tour on the first visit: right after picking the notes folder, Morrow points at each part of the window (areas, notes and search, Today, Calendar and reminders, connections, Claude, agent sessions and the Office, the Assistant, theme and language) and explains what it is for. Back, Next and **Skip the tour**, with the step count; Esc skips and the arrow keys move between steps. To see it again: **Help › See the tour again** (the menu shows with Alt) or **See the tour** in the About window.
+
+### Novidades
+- Um tour no primeiro acesso: logo depois de escolher a pasta de notas, o Morrow aponta cada parte da janela (áreas, notas e busca, Hoje, Calendário e lembretes, conexões, Claude, sessões dos agentes e o Escritório, o Assistente, tema e idioma) e explica para que serve. Tem Voltar, Próximo e **Pular o tour**, com a contagem dos passos; Esc pula e as setas mudam de passo. Para ver de novo: **Ajuda › Ver o tour de novo** (o menu aparece com Alt) ou **Ver o tour** na janela Sobre.
+
 ## 0.19.13 · December 4, 2026
 
 ### Fixes
