@@ -6,6 +6,14 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.19.11 · December 3, 2026
+
+### New
+- **Customize** in the Office: for each area, pick how its people dress (everyday clothes, suit and tie, lab coat or uniform) and the colour of the tie, coat or uniform. The previews use the Office's own characters, and the Office changes right away, without leaving the screen. The option moved here from **Edit area**; a suit chosen in 0.19.10 stays.
+
+### Novidades
+- **Personalizar** no Escritório: para cada área, escolha como as pessoas se vestem (do dia a dia, terno e gravata, jaleco ou uniforme) e a cor da gravata, do jaleco ou do uniforme. As prévias usam os próprios bonecos do Escritório, e o Escritório muda na hora, sem sair da tela. A opção saiu do **Editar área**; o terno escolhido na 0.19.10 continua valendo.
+
 ## 0.19.10 · December 3, 2026
 
 ### New
