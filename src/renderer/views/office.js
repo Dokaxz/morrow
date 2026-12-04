@@ -11,6 +11,7 @@ import { activityText, isWaiting, pickSessions, sessionPanel, sessionsDialog, se
 import { $ } from '../lib/dom.js';
 import { svg } from '../lib/icons.js';
 import { S } from '../lib/state.js';
+import { dressDialog } from './office-dress.js';
 
 const TS = 16; // tile, in world pixels
 const RH = 8; // room floor height, in tiles
@@ -87,14 +88,38 @@ const LEGS = {
   front: { stand: ['...opppoopppo...', '...opppoopppo...', '...obbboobbbo...', '....ooo..ooo....'], step: ['...opppoopppo...', '...obbbooppPo...', '....ooo.obbbo...', '.........ooo....'] },
   side: { stand: ['....oppppppo....', '....oppppppo....', '....obbbbbbo....', '....oooooooo....'], step: ['...opppo.oppo...', '..oppo...oppo...', '..obbo...obbbo..', '..ooo.....ooo...'] },
 };
-// a suit (areas dressed for it, e.g. a law firm): dark jacket with lapels, white collar and a tie in
-// the area's colour (j jacket, J its shade, w collar, t tie, T its shade); trousers match the jacket
-const SUIT = {
-  down: ['...ojjwSSwjjo...', '.ojjjjwttwjjjjo.', '.ojjJjjttjjJjjo.', '.ojjJjjTTjjJjjo.', '.osoJjjjjjjJoso.', '...oJJJJJJJJo...', '...oppppppppo...'],
-  type: ['...ojjwSSwjjo...', '.ojjjjwttwjjjjo.', '.ojjJjjttjjJjjo.', '.osoJjjTTjjJoso.', '..oooJjjjjJooo..', '...oJJJJJJJJo...', '...oppppppppo...'],
+// How an area dresses its people (chosen in Customize the office; kept in the area as outfit: { style, color }).
+// casual: everyday shirts in random colours. suit: dark jacket with lapels, white collar and a tie in the
+// colour. coat: a white lab coat, open over a top in the colour. uniform: everyone in a shirt of the colour,
+// with a white badge. Letters: j jacket, J its shade, w white (collar, coat, badge), W its shade, t tie, T its shade.
+const OUTFITS = ['casual', 'suit', 'coat', 'uniform'];
+const DRESS_BODY = {
+  suit: {
+    down: ['...ojjwSSwjjo...', '.ojjjjwttwjjjjo.', '.ojjJjjttjjJjjo.', '.ojjJjjTTjjJjjo.', '.osoJjjjjjjJoso.', '...oJJJJJJJJo...', '...oppppppppo...'],
+    type: ['...ojjwSSwjjo...', '.ojjjjwttwjjjjo.', '.ojjJjjttjjJjjo.', '.osoJjjTTjjJoso.', '..oooJjjjjJooo..', '...oJJJJJJJJo...', '...oppppppppo...'],
+    back: r => r.replace(/c/g, 'j').replace(/C/g, 'J'),
+  },
+  coat: {
+    down: ['...owwcSScwwo...', '.owwwwccccwwwwo.', '.owwWwccccwWwwo.', '.owwWwccccwWwwo.', '.osoWwwwwwwWoso.', '...oWWWWWWWWo...', '...oppppppppo...'],
+    type: ['...owwcSScwwo...', '.owwwwccccwwwwo.', '.owwWwccccwWwwo.', '.osoWwccccwWoso.', '..oooWwwwwWooo..', '...oWWWWWWWWo...', '...oppppppppo...'],
+    back: r => r.replace(/c/g, 'w').replace(/C/g, 'W'),
+  },
+  uniform: {
+    down: ['...occcSSccco...', '.occcccccccccco.', '.occCcccccwCcco.', '.occCcccccwCcco.', '.osoCccccccCoso.', '...oCCCCCCCCo...', '...oppppppppo...'],
+    type: ['...occcSSccco...', '.occcccccccccco.', '.occCcccccwCcco.', '.osoCcccccwCoso.', '..oooCccccCooo..', '...oCCCCCCCCo...', '...oppppppppo...'],
+    back: r => r,
+  },
 };
-const suitBody = (d, pose) => (pose === 'type' ? SUIT.type : d === 'down' ? SUIT.down : BODY[d].map(r => r.replace(/c/g, 'j').replace(/C/g, 'J')));
-const SUIT_COLORS = { jacket: '#2b3040', collar: '#eeeae0' };
+const dressBody = (style, d, pose) => { const b = DRESS_BODY[style]; return pose === 'type' ? b.type : d === 'down' ? b.down : BODY[d].map(b.back); };
+const DRESS_COLORS = { jacket: '#2b3040', white: '#eeeae0' };
+const HEX = /^#[0-9a-f]{6}$/i;
+// an area's outfit, normalized (the first version kept just "suit"); null: everyday clothes
+export function dressOfArea(a) {
+  if (!a || !a.outfit) return null;
+  const o = typeof a.outfit === 'string' ? { style: a.outfit } : a.outfit;
+  if (!OUTFITS.includes(o.style) || o.style === 'casual') return null;
+  return { style: o.style, color: HEX.test(o.color || '') ? o.color : a.color };
+}
 // a cap over the hair (Codex sessions): the crown in the cap colour and a darker brim that sticks out in front
 const CAP = (rows, d) => rows.map((r, i) => {
   if (i >= 1 && i <= 3) return r.replace(/[hH]/g, 'k');
@@ -112,10 +137,16 @@ function sprite(look, dir, pose) {
   const side = dir === 'left' || dir === 'right';
   const d = side ? 'side' : dir;
   const head = look.cap ? CAP(HEAD[d], d) : HEAD[d];
-  const rows = [...head, ...(look.tie ? suitBody(d, pose) : pose === 'type' ? BODY.type : BODY[d])];
+  const dress = look.dress;
+  const rows = [...head, ...(dress ? dressBody(dress.style, d, pose) : pose === 'type' ? BODY.type : BODY[d])];
   if (pose !== 'sit' && pose !== 'type') rows.push(...LEGS[side ? 'side' : 'front'][pose === 'step' ? 'step' : 'stand']);
   const colors = { o: p.outline, h: look.hair, H: shade(look.hair, 0.72), s: look.skin, S: shade(look.skin, 0.84), e: p.outline, c: look.shirt, C: shade(look.shirt, 0.78), k: look.cap, K: look.cap && shade(look.cap, 0.74), p: p.pants, P: shade(p.pants, 0.75), b: p.shoe };
-  if (look.tie) Object.assign(colors, { j: SUIT_COLORS.jacket, J: shade(SUIT_COLORS.jacket, 0.72), w: SUIT_COLORS.collar, t: look.tie, T: shade(look.tie, 0.75), p: shade(SUIT_COLORS.jacket, 0.85), P: shade(SUIT_COLORS.jacket, 0.65) });
+  if (dress) {
+    const W = { w: DRESS_COLORS.white, W: shade(DRESS_COLORS.white, 0.82) };
+    if (dress.style === 'suit') Object.assign(colors, W, { j: DRESS_COLORS.jacket, J: shade(DRESS_COLORS.jacket, 0.72), t: dress.color, T: shade(dress.color, 0.75), p: shade(DRESS_COLORS.jacket, 0.85), P: shade(DRESS_COLORS.jacket, 0.65) });
+    if (dress.style === 'coat') Object.assign(colors, W, { c: dress.color, C: shade(dress.color, 0.78), p: shade(dress.color, 0.7), P: shade(dress.color, 0.55) });
+    if (dress.style === 'uniform') Object.assign(colors, W, { c: dress.color, C: shade(dress.color, 0.78) });
+  }
   const c = document.createElement('canvas');
   c.width = 16; c.height = rows.length;
   const x = c.getContext('2d');
@@ -126,11 +157,17 @@ function sprite(look, dir, pose) {
   spriteCache.set(key, c);
   return c;
 }
-// tie: the area's colour when the area dresses its agents in suits (null: everyday clothes)
-function lookOf(id, agent, tie = null) {
+// dress: the area's outfit (dressOfArea), null for everyday clothes
+const dressKey = d => (d ? `${d.style}${d.color}` : '');
+function lookOf(id, agent, dress = null) {
   const p = pal(), h = hash(id);
   const cap = agent === 'codex' ? p.cap : '';
-  return { key: `${h}${cap ? 'c' : ''}${tie ? 's' + tie : ''}`, cap, tie, skin: p.skin[h % p.skin.length], hair: p.hair[(h >>> 4) % p.hair.length], shirt: p.shirt[(h >>> 9) % p.shirt.length] };
+  return { key: `${h}${cap ? 'c' : ''}${dressKey(dress)}`, cap, dress, dk: dressKey(dress), skin: p.skin[h % p.skin.length], hair: p.hair[(h >>> 4) % p.hair.length], shirt: p.shirt[(h >>> 9) % p.shirt.length] };
+}
+
+// a few people dressed in an outfit, standing, for the Customize dialog: canvases at world size
+export function dressPreview(dress, n = 3) {
+  return Array.from({ length: n }, (_, i) => sprite(lookOf(`preview-${i * 7 + 3}`, null, dress), 'down', 'stand'));
 }
 
 // ---------------------------------------------------------------- the floor (static layer)
@@ -369,13 +406,13 @@ function spotsFor(room) {
   return out;
 }
 
-// the tie colour of a room whose area dresses in suits
-const tieOf = key => { const a = key ? S.areas.find(x => x.folder === key) : null; return a && a.outfit === 'suit' ? a.color : null; };
+// the outfit of a room's area
+const dressOf = key => dressOfArea(key ? S.areas.find(x => x.folder === key) : null);
 
 function syncPeople() {
   const seen = new Set();
   for (const room of layout.rooms) {
-    const tie = tieOf(room.key);
+    const dress = dressOf(room.key);
     const spots = spotsFor(room);
     for (const s of room.sessions) {
       const spot = spots.get(s.id);
@@ -384,14 +421,14 @@ function syncPeople() {
       let c = people.get(s.id);
       if (!c || c.room !== room.key) {
         const start = c ? { x: DOOR.x, y: DOOR.y } : (reduced() ? spot : { x: DOOR.x, y: DOOR.y });
-        c = { id: s.id, look: lookOf(s.id, s.agent, tie), room: room.key, tx: start.x, ty: start.y, px: 0, py: 0, path: [], dir: 'up', leaving: false };
+        c = { id: s.id, look: lookOf(s.id, s.agent, dress), room: room.key, tx: start.x, ty: start.y, px: 0, py: 0, path: [], dir: 'up', leaving: false };
         people.set(s.id, c);
         const r = room;
         c.px = tileX(r, c.tx); c.py = tileY(r, c.ty);
       }
       c.session = s;
       c.leaving = false;
-      if (c.look.tie !== tie) c.look = lookOf(s.id, s.agent, tie); // the area changed its dress code
+      if (c.look.dk !== dressKey(dress)) c.look = lookOf(s.id, s.agent, dress); // the area changed how it dresses
       if (c.goal && c.goal.x === spot.x && c.goal.y === spot.y) { c.goal = spot; continue; }
       c.goal = spot;
       if (reduced()) { c.tx = spot.x; c.ty = spot.y; c.path = []; const r = layout.rooms.find(x => x.key === c.room); c.px = tileX(r, c.tx); c.py = tileY(r, c.ty); }
@@ -688,7 +725,7 @@ function draw(now) {
     // helpers (subagents) as small characters typing beside it
     if (pose === 'type' && s.helpers) {
       [17, -9, 24].slice(0, Math.min(3, s.helpers)).forEach((dx, i) => {
-        const mini = sprite(lookOf(`${c.id}:${i}`, c.session && c.session.agent, c.look.tie), 'down', 'type');
+        const mini = sprite(lookOf(`${c.id}:${i}`, c.session && c.session.agent, c.look.dress), 'down', 'type');
         ctx.drawImage(mini, Math.round(x + dx), Math.round(c.py + 7 - (!reduced() && (tick + i) % 2 ? 1 : 0)), 8, mini.height / 2);
       });
     }
@@ -785,6 +822,7 @@ export function renderOffice() {
         <span class="grow"></span>
         <button class="icon-btn" data-zoom="-1" title="${t('Diminuir')}">${svg('<path d="M5 12h14"/>', 15)}</button>
         <button class="icon-btn" data-zoom="1" title="${t('Aumentar')}">${svg('<path d="M12 5v14M5 12h14"/>', 15)}</button>
+        <button class="btn small" data-act="dress">${t('Personalizar')}</button>
         <button class="btn small" data-act="sessions">${t('Pastas e sessões')}</button>
       </header>
       <div class="office-stage"><canvas aria-label="${t('Escritório com as sessões dos agentes')}"></canvas></div>
@@ -879,6 +917,7 @@ function onMove(e) {
 $('#office').addEventListener('click', e => {
   const z = e.target.closest('[data-zoom]');
   if (z) { zoom = Math.max(-4, Math.min(6, zoom + Number(z.dataset.zoom))); layoutNow(); return; }
+  if (e.target.closest('[data-act="dress"]')) { dressDialog(); return; }
   const a = e.target.closest('[data-act="sessions"]');
   if (a) sessionsDialog();
 });

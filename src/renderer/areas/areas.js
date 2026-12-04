@@ -107,5 +107,6 @@ export async function saveAreas(list, select) {
     updateCalBadge();
     if (S.view === 'today') renderToday();
     if (S.view === 'calendar') renderCalendar();
+    if (S.view === 'office') renderOffice();
   } catch (err) { toast(errMsg(err)); }
 }

@@ -13,6 +13,14 @@ const { t } = require('../core/i18n');
 
 const AREA_COLORS = ['#5b5bd6', '#e5484d', '#30a46c', '#f76b15', '#0090ff', '#d6409f', '#12a594', '#e2a336'];
 const areasPath = () => path.join(ctx.root, '.morrow', 'areas.json');
+// { style, color } chosen in Customize the office; 0.19.10 kept just "suit". Everyday clothes are no outfit.
+const OUTFITS = ['suit', 'coat', 'uniform'];
+function cleanOutfit(o) {
+  if (!o) return null;
+  if (typeof o === 'string') o = { style: o };
+  if (!OUTFITS.includes(o.style)) return null;
+  return /^#[0-9a-f]{6}$/i.test(o.color || '') ? { style: o.style, color: o.color } : { style: o.style };
+}
 
 function loadAreas() {
   ctx.areas = readAreas(ctx.root);
@@ -34,7 +42,8 @@ ipcMain.handle('areas:set', async (e, list) => {
     await fsp.mkdir(path.join(ctx.root, folder), { recursive: true });
     const item = { name, folder, color: AREA_COLORS.includes(a.color) ? a.color : AREA_COLORS[out.length % AREA_COLORS.length] };
     if (validIcon(a.image)) item.image = a.image;
-    if (a.outfit === 'suit') item.outfit = 'suit'; // how the area's agents dress in the Office
+    const outfit = cleanOutfit(a.outfit); // how the area's agents dress in the Office
+    if (outfit) item.outfit = outfit;
     out.push(item);
   }
   await fsp.mkdir(path.dirname(areasPath()), { recursive: true });
