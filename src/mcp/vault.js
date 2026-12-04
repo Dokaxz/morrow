@@ -1,7 +1,7 @@
 'use strict';
 // What Claude can read and change in the notes folder, through the MCP server (src/mcp/index.js).
 // Runs outside the app (works with Morrow closed). Every path is checked: inside the notes folder,
-// not hidden, a note, and in an area the person shared (config.claudeAreas, off by default).
+// not hidden, a note, and in an area the person shared (<notes folder>/.morrow/claude.json, off by default).
 // It never deletes, moves or renames anything.
 const path = require('path');
 const fs = require('fs');
@@ -9,6 +9,7 @@ const fsp = fs.promises;
 const core = require('../core/reminders/parse');
 const { t, setLang, resolveLang, locale } = require('../core/i18n');
 const { NOTE_EXT, isHidden, isNotePath, isInside, cleanName, collectFiles, readAreas, areaOfFile } = require('../core/vault-files');
+const access = require('../core/claude-access');
 
 const GERAL = '__geral__'; // notes outside every area (same key the window uses)
 const REMINDERS_FILE = 'Lembretes.md'; // data paths, the same in every language
@@ -16,7 +17,6 @@ const DIARY = 'Diário';
 const DAY = 24 * 3600e3;
 const MAX_TEXT = 60000;
 const PAGE = 30000;
-const LOG_MAX = 2 * 1024 * 1024;
 
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -47,17 +47,30 @@ function validTime(h) {
 }
 
 class Vault {
-  constructor(dataDir) { this.dataDir = dataDir; }
+  // root: the notes folder (--root). dataDir: the app's data folder (--data), only for the language and,
+  // in registrations made before --root existed, for the notes folder. A string is the old form (dataDir).
+  // Under the Store build of Claude that data folder may be a stale copy (see src/core/claude-access.js):
+  // what Claude may see does not depend on it once the notes folder has its .morrow/claude.json.
+  constructor(opts) {
+    const o = typeof opts === 'string' ? { dataDir: opts } : (opts || {});
+    this.dataDir = o.dataDir || '';
+    this.rootArg = o.root || '';
+  }
 
   // settings are read again on every call: what the person changes in Morrow is worth at once
   load() {
     let config = {};
-    try { config = JSON.parse(fs.readFileSync(path.join(this.dataDir, 'config.json'), 'utf8')) || {}; } catch { /* never opened */ }
+    if (this.dataDir) {
+      try { config = JSON.parse(fs.readFileSync(path.join(this.dataDir, 'config.json'), 'utf8')) || {}; } catch { /* never opened */ }
+    }
     setLang(resolveLang(config.lang, [Intl.DateTimeFormat().resolvedOptions().locale]));
-    if (!config.root || !fs.existsSync(config.root)) fail('Morrow has no notes folder yet. Open Morrow and choose one.');
-    this.root = fs.realpathSync.native(config.root);
+    const root = this.rootArg || config.root;
+    if (!root || !fs.existsSync(root)) {
+      fail(this.rootArg ? 'The notes folder Morrow was connected with is gone. Open Morrow: it updates the connection.' : 'Morrow has no notes folder yet. Open Morrow and choose one.');
+    }
+    this.root = fs.realpathSync.native(root);
     try { this.areas = readAreas(this.root, { strict: true }); } catch { fail('The list of areas could not be read. Try again.'); }
-    this.access = (config.claudeAreas || {})[path.resolve(config.root).toLowerCase()] || {};
+    this.access = access.readAccess(root, config);
     return this;
   }
 
@@ -207,7 +220,8 @@ class Vault {
   // ---------- writing ----------
   // several Claude sessions may write at once, each with its own server: one change at a time
   async locked(fn) {
-    const file = path.join(this.dataDir, 'claude.lock');
+    const file = access.fileIn(this.root, access.LOCK_FILE);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
     for (let i = 0; ; i++) {
       try { fs.closeSync(fs.openSync(file, 'wx')); break; } catch (err) {
         if (err.code !== 'EEXIST' && err.code !== 'EPERM') throw err;
@@ -219,13 +233,7 @@ class Vault {
     try { return await fn(); } finally { try { fs.unlinkSync(file); } catch { /* already gone */ } }
   }
   log(entry) {
-    const file = path.join(this.dataDir, 'claude-log.jsonl');
-    try {
-      if (fs.existsSync(file) && fs.statSync(file).size > LOG_MAX) {
-        fs.writeFileSync(file, fs.readFileSync(file, 'utf8').trim().split('\n').slice(-300).join('\n') + '\n');
-      }
-      fs.appendFileSync(file, JSON.stringify({ at: new Date().toISOString(), root: this.root, ...entry }) + '\n');
-    } catch { /* the change itself was already made */ }
+    try { access.appendLog(this.root, entry); } catch { /* the change itself was already made */ }
   }
   // change(text with \n) -> new text; keeps the line endings the note already uses
   async change(abs, tool, summary, change, header = '') {

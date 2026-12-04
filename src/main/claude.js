@@ -1,23 +1,25 @@
 'use strict';
 // Claude (MCP): which areas Claude can read or change, the button that adds Morrow's MCP server to
 // Claude Code, and the list of what Claude changed. The server itself is src/mcp (dist/mcp.js).
+// The areas and the list live in the notes folder (.morrow/claude.json and claude-log.jsonl), not in
+// config.json: why in src/core/claude-access.js.
 const { app, ipcMain, clipboard } = require('electron');
 const { execFile } = require('child_process');
 const os = require('os');
 const path = require('path');
 const fs = require('fs');
-const { ctx, ROOT } = require('./context');
+const { ctx, ROOT, SMOKE } = require('./context');
 const { saveConfigNow } = require('./config');
 const { t } = require('../core/i18n');
+const claudeAccess = require('../core/claude-access');
 
 const NAME = 'morrow';
-const LEVELS = ['read', 'write'];
 
-// how any MCP client starts the server: Morrow's own executable running as Node
+// how any MCP client starts the server: Morrow's own executable running as Node, told the notes folder
 function serverConfig() {
   return {
     command: process.execPath,
-    args: [path.join(ROOT, 'dist', 'mcp.js'), '--data', app.getPath('userData')],
+    args: [path.join(ROOT, 'dist', 'mcp.js'), ...(ctx.root ? ['--root', ctx.root] : []), '--data', app.getPath('userData')],
     env: { ELECTRON_RUN_AS_NODE: '1' },
   };
 }
@@ -34,15 +36,14 @@ function claudeExe() {
 }
 const claudeConfigFile = () => path.join(process.env.CLAUDE_CONFIG_DIR || os.homedir(), '.claude.json');
 
-// what Claude Code has registered: false, 'ok' or 'old' (points to another Morrow)
-function codeState() {
+// what Claude Code has registered (src/core/claude-access.js registrationState)
+function registered() {
   try {
-    const s = (JSON.parse(fs.readFileSync(claudeConfigFile(), 'utf8')).mcpServers || {})[NAME];
-    if (!s) return false;
-    const want = serverConfig();
-    return s.command === want.command && JSON.stringify(s.args) === JSON.stringify(want.args) ? 'ok' : 'old';
+    return claudeAccess.registrationState((JSON.parse(fs.readFileSync(claudeConfigFile(), 'utf8')).mcpServers || {})[NAME], serverConfig());
   } catch { return false; }
 }
+// for the window: false, 'ok' or 'old' (points to another Morrow or to another notes folder)
+const codeState = () => { const r = registered(); return r === 'folder' ? 'old' : r; };
 
 function runClaude(args) {
   const exe = claudeExe();
@@ -57,30 +58,33 @@ function runClaude(args) {
 }
 async function connectCode() {
   const c = serverConfig();
-  if (codeState()) await runClaude(['mcp', 'remove', NAME, '-s', 'user']);
+  if (registered()) await runClaude(['mcp', 'remove', NAME, '-s', 'user']);
   await runClaude(['mcp', 'add', NAME, '-s', 'user', '-e', 'ELECTRON_RUN_AS_NODE=1', '--', c.command, ...c.args]);
 }
 
 // ---------- access per area ----------
-const rootKey = () => String(ctx.root || '').toLowerCase();
-const access = () => (ctx.config.claudeAreas || {})[rootKey()] || {};
+const access = () => (ctx.root ? claudeAccess.readAccess(ctx.root, ctx.config) : {});
 function setAccess(key, level) {
   if (!ctx.root) throw new Error(t('Nenhuma pasta aberta'));
-  const cur = { ...access() };
-  if (LEVELS.includes(level)) cur[key] = level; else delete cur[key];
-  ctx.config.claudeAreas = { ...(ctx.config.claudeAreas || {}), [rootKey()]: cur };
-  saveConfigNow(); // the server reads config.json on its next call
+  claudeAccess.setLevel(ctx.root, key, level, ctx.config); // the server reads it on its next call
 }
 
 // ---------- what Claude changed ----------
-function history() {
+const history = () => (ctx.root ? claudeAccess.readLog(ctx.root, 30) : [])
+  .map(x => ({ at: x.at, tool: x.tool, summary: x.summary, before: x.before || '', file: path.join(ctx.root, x.path) }));
+
+// ---------- on opening a notes folder ----------
+// brings the areas and the list from the old place (once per folder) and, when Claude Code has this
+// Morrow registered for another folder (or in the old form, without --root), points it to this one
+let following = null;
+function followRoot() {
+  if (!ctx.root) return;
   try {
-    const lines = fs.readFileSync(path.join(app.getPath('userData'), 'claude-log.jsonl'), 'utf8').trim().split('\n').slice(-300);
-    return lines.map(l => { try { return JSON.parse(l); } catch { return null; } })
-      .filter(x => x && ctx.root && String(x.root).toLowerCase() === rootKey())
-      .reverse().slice(0, 30)
-      .map(x => ({ at: x.at, tool: x.tool, summary: x.summary, before: x.before || '', file: path.join(ctx.root, x.path) }));
-  } catch { return []; }
+    const legacy = claudeAccess.legacyLogFiles(app.getPath('userData'));
+    if (claudeAccess.migrate(ctx.root, ctx.config, legacy)) saveConfigNow();
+  } catch (e) { console.error('claude migrate', e); }
+  if (SMOKE || following || registered() !== 'folder') return;
+  following = connectCode().catch(e => console.error('claude follow folder', e)).finally(() => { following = null; });
 }
 
 const status = () => ({ code: codeState(), installed: !!claudeExe(), access: access(), history: history() });
@@ -94,3 +98,5 @@ ipcMain.handle('claude:disconnect', async () => {
   try { await runClaude(['mcp', 'remove', NAME, '-s', 'user']); return { ok: true, ...status() }; } catch (err) { return { ok: false, error: String(err.message || err) }; }
 });
 ipcMain.handle('claude:copyConfig', () => { clipboard.writeText(JSON.stringify({ mcpServers: { [NAME]: serverConfig() } }, null, 2)); });
+
+module.exports = { followRoot };

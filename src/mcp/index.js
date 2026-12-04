@@ -1,17 +1,18 @@
 // Morrow's MCP server: lets Claude (or another MCP client) read and fill in the notes.
 // Local only, over stdio: the client starts it with Morrow's own executable
-// (ELECTRON_RUN_AS_NODE=1 Morrow.exe dist/mcp.js --data <app data folder>). It opens no port and uses no network.
+// (ELECTRON_RUN_AS_NODE=1 Morrow.exe dist/mcp.js --root <notes folder> --data <app data folder>).
+// It opens no port and uses no network. Registrations from before --root pass only --data.
 // stdout belongs to the protocol: never console.log here.
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { version } from '../../package.json';
 import { Vault } from './vault.js';
+import { parseServerArgs } from '../core/claude-access.js';
 
-const arg = process.argv.indexOf('--data');
-const dataDir = arg > 0 ? process.argv[arg + 1] : '';
-if (!dataDir) {
-  process.stderr.write('usage: mcp.js --data <Morrow data folder>\n');
+const { root, data: dataDir } = parseServerArgs(process.argv);
+if (!root && !dataDir) {
+  process.stderr.write('usage: mcp.js --root <notes folder> [--data <Morrow data folder>]\n');
   process.exit(1);
 }
 
@@ -34,7 +35,7 @@ function tool(name, title, description, inputSchema, annotations, run) {
   server.registerTool(name, { title, description, inputSchema, annotations }, async input => {
     try {
       // one Vault per call: settings are read again, and calls running together don't share state
-      const vault = new Vault(dataDir).load();
+      const vault = new Vault({ root, dataDir }).load();
       return { content: [{ type: 'text', text: JSON.stringify(await run(vault, input || {}), null, 1) }] };
     } catch (err) {
       return { isError: true, content: [{ type: 'text', text: String((err && err.message) || err) }] };

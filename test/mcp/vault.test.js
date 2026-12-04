@@ -21,7 +21,7 @@ function setup(access) {
   put('Loose.md', 'loose note\n');
   const config = { root, lang: 'pt-BR', claudeAreas: { [path.resolve(root).toLowerCase()]: access || { Acme: 'write' } } };
   fs.writeFileSync(path.join(data, 'config.json'), JSON.stringify(config));
-  return { root, data, open: () => new Vault(data).load(), read: rel => fs.readFileSync(path.join(root, rel), 'utf8'), log: () => fs.readFileSync(path.join(data, 'claude-log.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l)) };
+  return { root, data, open: () => new Vault(data).load(), read: rel => fs.readFileSync(path.join(root, rel), 'utf8'), log: () => fs.readFileSync(path.join(root, '.morrow', 'claude-log.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l)) };
 }
 
 test('nothing is shared until the person turns an area on', async () => {
@@ -160,5 +160,43 @@ test('changes made at the same time are all kept', async () => {
   await Promise.all(Array.from({ length: 12 }, (_, i) => s.open().addTask({ area: 'Acme', text: `parallel ${i}` })));
   const text = s.read('Acme/Lembretes.md');
   for (let i = 0; i < 12; i++) assert.ok(text.includes(`- [ ] parallel ${i}\n`));
+  assert.ok(!fs.existsSync(path.join(s.root, '.morrow', 'claude.lock')));
   assert.ok(!fs.existsSync(path.join(s.data, 'claude.lock')));
+});
+
+// ---------- the notes folder is the meeting point (src/core/claude-access.js) ----------
+// Under the Store build of Claude the server sees its own copy of the app's data folder: here a "stale"
+// config.json that shares Beta and points to another folder. Nothing of it may count once the server
+// gets --root and the folder has .morrow/claude.json.
+test('with --root, what the notes folder says wins over a stale config.json', async () => {
+  const s = setup({ Acme: 'write' });
+  fs.writeFileSync(path.join(s.root, '.morrow', 'claude.json'), JSON.stringify({ areas: { Acme: 'read' } }));
+  const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'morrow-other-'));
+  fs.writeFileSync(path.join(s.data, 'config.json'), JSON.stringify({ root: elsewhere, lang: 'pt-BR', claudeAreas: { [path.resolve(s.root).toLowerCase()]: { Acme: 'write', Beta: 'write' } } }));
+  const open = () => new Vault({ root: s.root, dataDir: s.data }).load();
+  assert.deepEqual((await open().listAreas()).areas, [{ area: 'Ácme Corp', access: 'read only', notes: 3 }]);
+  await assert.rejects(open().readNote('Beta/Secret.md'), /shared/);
+  await assert.rejects(open().addTask({ area: 'Acme', text: 'x' }), /read-only/);
+});
+
+test('with --root alone (no data folder) the server works and logs inside the notes folder', async () => {
+  const s = setup();
+  fs.writeFileSync(path.join(s.root, '.morrow', 'claude.json'), JSON.stringify({ areas: { Acme: 'write' } }));
+  fs.rmSync(s.data, { recursive: true });
+  const r = await new Vault({ root: s.root }).load().addTask({ area: 'Acme', text: 'from root' });
+  assert.equal(r.path, 'Acme/Lembretes.md');
+  const log = s.log();
+  assert.equal(log.length, 1);
+  assert.equal(log[0].tool, 'add_task');
+  assert.equal(log[0].root, undefined);
+});
+
+test('a notes folder passed in --root that is gone says so', () => {
+  assert.throws(() => new Vault({ root: path.join(os.tmpdir(), 'morrow-gone-' + Date.now()) }).load(), /connected with is gone/);
+});
+
+test('an unreadable claude.json shares nothing, even with the old config still there', async () => {
+  const s = setup({ Acme: 'write' });
+  fs.writeFileSync(path.join(s.root, '.morrow', 'claude.json'), '{"areas": {');
+  assert.deepEqual((await s.open().listAreas()).areas, []);
 });

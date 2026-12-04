@@ -82,6 +82,7 @@ function setRoot(p) {
   require('./integrations').resetIssuesTimer();
   require('./integrations').refreshClaudeSessions();
   require('./areas').loadAreas();
+  require('./claude').followRoot();
   startWatch();
   require('./reminders').rescanReminders();
 }
