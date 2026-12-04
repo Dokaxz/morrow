@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data: https: http:; media-src 'self' file: https:; font-src 'self' data:">
+<title>Morrow</title>
+<!-- every relative URL (dist/, assets/, src/) resolves from the app folder, two levels up -->
+<base href="../../">
+<link rel="stylesheet" href="src/renderer/styles/tokens.css">
+<link rel="stylesheet" href="src/renderer/styles/app.css">
+</head>
+<body class="mode-edit no-file">
+<div id="app">
+  <nav id="rail"></nav>
+  <aside id="sidebar">
+    <header class="side-head">
+      <button id="root-name" class="root-name" title="Trocar de pasta"><span></span></button>
+      <div class="side-actions">
+        <button class="icon-btn" id="btn-new-note" title="Nova nota (Ctrl+N)"></button>
+        <button class="icon-btn" id="btn-new-folder" title="Nova pasta (Ctrl+Shift+N)"></button>
+      </div>
+    </header>
+    <button id="btn-find" class="find-btn"><span class="ico"></span><span>Abrir nota</span><kbd>Ctrl P</kbd></button>
+    <div class="nav">
+      <button class="nav-item" id="nav-today" title="Ctrl+Shift+H"><span class="ico"></span>Hoje<span class="cnt" id="cnt-today"></span></button>
+      <button class="nav-item" id="nav-cal" title="Ctrl+Shift+C"><span class="ico"></span>Calendário</button>
+      <button class="nav-item" id="nav-office" title="Ctrl+Shift+O"><span class="ico"></span>Escritório</button>
+    </div>
+    <div class="nav nav-conns">
+      <div class="nav-sec">Conexões</div>
+      <button class="nav-item" id="nav-meetings" title="Reuniões de apps como o Granola"><span class="ico"></span>Reuniões<span class="cnt" id="cnt-meetings"></span></button>
+      <button class="nav-item" id="nav-issues" title="Issues do Jira e do Linear, PRs do GitHub"><span class="ico"></span>Issues e PRs<span class="cnt" id="cnt-issues"></span></button>
+      <button class="nav-item" id="nav-alerts" title="Alertas de produção do Sentry e do Datadog"><span class="ico"></span>Produção<span class="cnt" id="cnt-alerts"></span></button>
+      <button class="nav-item" id="nav-claude" title="O Claude consulta e preenche as suas notas"><span class="ico"></span>Claude<span class="cnt" id="cnt-claude"></span></button>
+      <button class="nav-item" id="nav-skills" title="Crie skills para o Claude Code e o Codex com o seu plano do ChatGPT"><span class="ico"></span>Fábrica de skills</button>
+      <button class="nav-item" id="nav-csessions" title="O que as sessões do Claude Code e do Codex deste computador estão fazendo, por cliente"><span class="ico"></span>Sessões dos agentes<span class="cnt" id="cnt-csessions"></span></button>
+    </div>
+    <nav id="tree" tabindex="-1"></nav>
+    <button id="ai-dock" class="ai-dock" title="Assistente com o seu plano do ChatGPT">
+      <span class="ai-ring" id="ai-ring"></span>
+      <span class="ai-dock-txt"><b id="ai-dock-title">Assistente</b><span id="ai-dock-sub">Conectar o ChatGPT</span></span>
+    </button>
+    <footer class="side-foot">
+      <button class="icon-btn" id="btn-search" title="Buscar em todas as notas (Ctrl+Shift+F)"></button>
+      <button class="icon-btn" id="btn-theme" title="Tema"></button>
+      <button id="update-pill" class="update-pill" hidden></button>
+      <span id="note-count"></span>
+    </footer>
+  </aside>
+  <div id="resizer" title="Arraste para mudar a largura"></div>
+  <main id="main">
+    <header id="toolbar">
+      <button class="icon-btn" id="btn-sidebar" title="Barra lateral (Ctrl+\)"></button>
+      <div id="title-wrap" title="Clique duas vezes para renomear (F2)"><span id="crumb"></span><span id="title"></span></div>
+      <span id="status"></span>
+      <div class="seg" id="modes">
+        <button data-mode="edit" title="Editar">Editar</button>
+        <button data-mode="split" title="Lado a lado (Ctrl+Shift+E)">Lado a lado</button>
+        <button data-mode="read" title="Ler (Ctrl+E)">Ler</button>
+      </div>
+    </header>
+    <section id="panes">
+      <div id="editor"></div>
+      <article id="preview" class="md"></article>
+      <section id="calendar"></section>
+      <section id="today"></section>
+      <section id="office"></section>
+      <section id="agents"></section>
+      <section id="skills"></section>
+      <div id="empty">
+        <div class="empty-card">
+          <img class="brand-mark brand-dark" src="assets/brand/symbol-dark.png" alt="">
+          <img class="brand-mark brand-light" src="assets/brand/symbol-light.png" alt="">
+          <p class="empty-title">Nenhuma nota aberta</p>
+          <div class="empty-actions">
+            <button class="btn primary" id="empty-new">Nova nota <kbd>Ctrl N</kbd></button>
+            <button class="btn" id="empty-find">Abrir nota <kbd>Ctrl P</kbd></button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <footer id="statusbar"><span id="words"></span></footer>
+  </main>
+</div>
+
+<div id="welcome" class="hidden">
+  <div class="welcome-card">
+    <img class="brand-logo brand-dark" src="assets/brand/logo-dark.png" alt="Morrow">
+    <img class="brand-logo brand-light" src="assets/brand/logo-light.png" alt="Morrow">
+    <h1>Organize hoje. Planeje amanhã.</h1>
+    <p>Suas notas ficam numa pasta comum do computador, como arquivos <code>.md</code>. Escolha qual.</p>
+    <div class="welcome-actions">
+      <button class="btn primary" id="welcome-default">Criar a pasta “Morrow” na sua pasta de usuário</button>
+      <button class="btn" id="welcome-pick">Usar uma pasta que já existe…</button>
+    </div>
+  </div>
+</div>
+
+<div id="overlay" class="hidden"></div>
+<div id="toast"></div>
+<script src="dist/renderer.js"></script>
+</body>
+</html>

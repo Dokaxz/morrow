@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# read-only token: PRs from forks can't write anything to the repo
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # the job name "build" is the required status check on main
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Syntax of the main-process and core files (not bundled, loaded as they are)
+        shell: bash
+        run: for f in $(find src/main src/core -name '*.js'); do node --check "$f"; done
+      - name: Every UI string has an English translation, every renderer name is imported
+        run: npm run check
+      - name: Tests (src/core)
+        run: npm test

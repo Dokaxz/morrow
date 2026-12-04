@@ -1,0 +1,41 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    # only the main repository publishes releases (never a fork)
+    if: github.repository == 'lucasfbb/morrow'
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      # the tag must match package.json, or the installer would carry another version
+      - name: Tag matches package.json
+        shell: bash
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if [ "v$v" != "${GITHUB_REF_NAME}" ]; then echo "Tag ${GITHUB_REF_NAME} but package.json says $v"; exit 1; fi
+      # as notas do release saem do CHANGELOG.md; sem a seção da versão, o release não sai
+      - name: Notas do release
+        shell: bash
+        run: node scripts/release-notes.mjs "${GITHUB_REF_NAME}" > release-notes.md
+      - run: npm ci
+      - run: npm run dist -- --publish never
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/*.exe
+            release/*.exe.blockmap
+            release/latest.yml
+          body_path: release-notes.md
+          generate_release_notes: true

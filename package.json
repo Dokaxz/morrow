@@ -1,0 +1,109 @@
+{
+  "name": "morrow",
+  "productName": "Morrow",
+  "version": "0.20.0",
+  "description": "Organize today, plan tomorrow. Markdown notes, tasks and reminders separated by client, for freelance developers.",
+  "author": "lucasfbb",
+  "license": "MIT",
+  "homepage": "https://github.com/lucasfbb/morrow#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lucasfbb/morrow.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lucasfbb/morrow/issues"
+  },
+  "keywords": [
+    "markdown",
+    "notes",
+    "tasks",
+    "reminders",
+    "freelancer",
+    "electron",
+    "codemirror",
+    "obsidian-alternative"
+  ],
+  "main": "src/main/index.js",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test \"test/**/*.test.js\"",
+    "check": "node scripts/i18n-check.mjs && node scripts/check-free-names.mjs",
+    "start": "node scripts/build.mjs && electron .",
+    "icon": "electron scripts/brand-assets.js",
+    "dist": "node scripts/build.mjs && electron-builder --win",
+    "fonts": "node scripts/copy-fonts.mjs"
+  },
+  "build": {
+    "appId": "local.morrow.app",
+    "productName": "Morrow",
+    "files": [
+      "src/main/**",
+      "src/core/**",
+      "src/renderer/index.html",
+      "src/renderer/styles/**",
+      "dist/**",
+      "build/icon.png",
+      "assets/**"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Morrow",
+      "artifactName": "${productName}-Setup-${version}.${ext}",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "md",
+          "markdown"
+        ],
+        "name": "Markdown",
+        "description": "Nota em Markdown",
+        "role": "Editor"
+      }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "lucasfbb",
+        "repo": "morrow"
+      }
+    ]
+  },
+  "devDependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/language-data": "^6.5.2",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@lezer/highlight": "^1.2.5",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "dompurify": "^3.5.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "highlight.js": "^11.12.0",
+    "markdown-it": "^15.0.3"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}

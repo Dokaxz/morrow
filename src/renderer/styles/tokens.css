@@ -1,0 +1,342 @@
+/*
+  Morrow — Design System: tokens
+  Fonte de verdade das cores, tipografia, espaçamentos e movimento da interface.
+  Documentação: DESIGN.md e docs/design-system/design-tokens.md
+
+  Camadas:
+    1. Fontes locais (Inter e JetBrains Mono, sem CDN).
+    2. Primitivos: a paleta da marca e as escalas. Não use direto nos componentes.
+    3. Semânticos: o que os componentes usam (--bg, --text, --accent, --danger...).
+       Cada um tem o valor do Morrow claro e do Morrow escuro em light-dark(); o
+       tema ativo vem de color-scheme (data-theme="light" | "dark" ou o Windows).
+       As paletas de terceiros (Dracula, Nord...) sobrescrevem os semânticos de
+       superfície e texto pelo src/themes.js; status e escalas continuam daqui.
+*/
+
+/* ---------- 1. fontes locais ---------- */
+@font-face {
+  font-family: "Inter"; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url("../../../assets/fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter"; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url("../../../assets/fonts/inter-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter"; font-style: italic; font-display: swap; font-weight: 100 900;
+  src: url("../../../assets/fonts/inter-latin-wght-italic.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter"; font-style: italic; font-display: swap; font-weight: 100 900;
+  src: url("../../../assets/fonts/inter-latin-ext-wght-italic.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono"; font-style: normal; font-display: swap; font-weight: 100 800;
+  src: url("../../../assets/fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "JetBrains Mono"; font-style: normal; font-display: swap; font-weight: 100 800;
+  src: url("../../../assets/fonts/jetbrains-mono-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* ---------- 2. primitivos ---------- */
+:root {
+  /* marca (kit oficial, 05_marca/brand_tokens.css) */
+  --morrow-bg: #0D0C14;      /* Noite */
+  --morrow-cream: #FAF1E9;   /* Creme */
+  --morrow-lilac: #B190E9;   /* Lilás */
+  --morrow-purple: #895EEE;  /* Roxo */
+  --morrow-muted: #A8A3B5;   /* Cinza */
+  --morrow-border: #302B3C;
+  --morrow-font: Inter, system-ui, sans-serif;
+
+  /* Noite: superfícies escuras, do mais fundo ao mais claro */
+  --night-1000: #09080E;
+  --night-950: #0D0C14;
+  --night-900: #13111B;
+  --night-850: #1A1724;
+  --night-800: #1F1C2B;
+  --night-750: #252131;
+  --night-700: #2A2636;
+  --night-650: #302B3C;
+  --night-600: #3A3449;
+  --night-500: #5A536B;
+  --night-400: #6E687C;
+  --night-300: #8A849A;
+  --night-200: #A8A3B5;
+  --night-100: #CFCAD8;
+
+  /* Creme: superfícies claras e texto no escuro */
+  --cream-0: #FFFFFF;
+  --cream-25: #FFFDFA;
+  --cream-50: #FBF7F2;
+  --cream-100: #FAF1E9;
+  --cream-150: #F3ECE3;
+  --cream-200: #EEE6DD;
+  --cream-300: #E6DDD2;
+  --cream-400: #D3C7B9;
+  --cream-500: #988C80;
+
+  /* Tinta: texto no claro */
+  --ink-900: #1B1824;
+  --ink-700: #3D3849;
+  --ink-600: #5C5669;
+  --ink-500: #6E687C;
+
+  /* Roxo */
+  --purple-50: #F4EFFD;
+  --purple-100: #EAE1FB;
+  --purple-300: #CDB8F4;
+  --purple-400: #B190E9;
+  --purple-500: #895EEE;
+  --purple-600: #7550E0;
+  --purple-700: #6A3FD4;
+  --purple-800: #5530B0;
+
+  /* status */
+  --red-400: #FF6B70;   --red-500: #E5484D;   --red-600: #CE2C31;   --red-700: #C62A30;
+  --green-400: #4CC38A; --green-500: #30A46C; --green-700: #1C7A4C;
+  --amber-400: #F1B53D; --amber-500: #E5A33A; --amber-700: #9A5B00;
+  --blue-400: #6CB4FF;  --blue-500: #0090FF;  --blue-700: #0B6BC4;
+
+  /* cores de terceiros (só para identificar a integração) */
+  --brand-openai: #10A37F;
+  --logo-plate: #FFFFFF;    /* fundo atrás de logos de clientes e serviços, que costumam ser feitos para fundo branco */
+
+  /* tipografia */
+  --font-ui: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-prose: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Cascadia Mono", Consolas, monospace;
+  --fs-2xs: 10.5px;  /* contadores, selos */
+  --fs-xs: 11.5px;   /* metadados, rótulos de seção */
+  --fs-sm: 12.5px;   /* texto secundário, botões pequenos */
+  --fs-md: 13.5px;   /* texto da interface */
+  --fs-lg: 15px;     /* títulos de cartão e de diálogo */
+  --fs-xl: 18px;     /* títulos de seção */
+  --fs-2xl: 24px;    /* título de página */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --lh-tight: 1.25;
+  --lh-ui: 1.4;
+  --lh-prose: 1.7;
+  --tracking-caps: .07em;
+  --tracking-title: -.011em;
+
+  /* espaçamento (base 4) */
+  --sp-0: 2px;
+  --sp-1: 4px;
+  --sp-1h: 6px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* raios */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 10px;
+  --r-xl: 12px;
+  --r-pill: 999px;
+
+  /* controles e ícones */
+  --ctrl-xs: 22px;
+  --ctrl-sm: 26px;
+  --ctrl-md: 32px;
+  --ctrl-lg: 36px;
+  --icon-sm: 14px;
+  --icon-md: 16px;
+  --icon-lg: 18px;
+
+  /* dimensões da interface */
+  --rail-w: 52px;
+  --toolbar-h: 44px;
+  --statusbar-h: 24px;
+  --side-w: 260px;
+  --editor-size: 16px;
+  --content-w: 760px;
+  --tour-w: 360px;    /* balão do tour de primeiro acesso */
+
+  /* movimento */
+  --dur-1: 90ms;    /* hover, cor */
+  --dur-2: 140ms;   /* seleção, pressionar, abrir menu */
+  --dur-3: 220ms;   /* diálogos, painéis */
+  --dur-4: 420ms;   /* progresso, anéis */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in-out: cubic-bezier(.4, 0, .2, 1);
+
+  /* camadas */
+  --z-rail: 3;
+  --z-welcome: 20;
+  --z-overlay: 30;
+  --z-tour: 35;
+  --z-toast: 40;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; --dur-4: 0ms; }
+}
+
+/* ---------- 3. semânticos (Morrow claro | Morrow escuro) ---------- */
+:root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+:root {
+  /* superfícies */
+  --bg: light-dark(var(--cream-50), var(--night-900));          /* área principal e editor */
+  --side: light-dark(var(--cream-150), var(--night-950));       /* barra lateral e de áreas */
+  --panel: light-dark(var(--cream-0), var(--night-850));        /* cartões e linhas */
+  --raised: light-dark(var(--cream-0), var(--night-800));       /* diálogos, menus, paleta */
+  --sunken: light-dark(var(--cream-150), var(--night-1000));    /* campos e trilhos */
+
+  /* texto */
+  --text-strong: light-dark(var(--ink-900), var(--morrow-cream));
+  --text: light-dark(var(--ink-900), var(--cream-200));
+  --muted: light-dark(var(--ink-600), var(--night-200));
+  --faint: light-dark(var(--ink-500), var(--night-300));
+  --disabled: light-dark(var(--cream-500), var(--night-500));
+
+  /* linhas */
+  --border: light-dark(var(--cream-300), var(--night-700));
+  --border-strong: light-dark(var(--cream-400), var(--night-600));
+  --divider: light-dark(var(--cream-300), var(--night-750));
+  --control-border: light-dark(#998B7C, var(--night-400));       /* campos: contraste >= 3:1 */
+
+  /* estados */
+  --hover: light-dark(rgba(27, 24, 36, .05), rgba(250, 241, 233, .055));
+  --pressed: light-dark(rgba(27, 24, 36, .09), rgba(250, 241, 233, .09));
+  --active: light-dark(rgba(106, 63, 212, .10), rgba(137, 94, 238, .18));   /* item escolhido, fundo de destaque */
+  --selected: var(--active);
+  --selection: light-dark(rgba(106, 63, 212, .20), rgba(137, 94, 238, .34));
+
+  /* destaque (roxo com parcimônia) */
+  --accent: light-dark(var(--purple-700), var(--purple-400));             /* texto, ícone e link em destaque */
+  --accent-2: light-dark(var(--purple-500), var(--morrow-lilac));         /* traços: citação, indicador */
+  --accent-solid: light-dark(var(--purple-700), var(--purple-600));       /* botão principal, hoje */
+  --accent-solid-hover: light-dark(var(--purple-800), var(--purple-500));
+  --accent-text: #FFFFFF;                                                 /* texto sobre --accent-solid */
+  --accent-soft: var(--active);
+  --focus: light-dark(var(--purple-700), var(--purple-400));
+
+  /* status: -text para texto, -solid para fundo cheio, -soft para fundo leve */
+  --on-solid: #FFFFFF;
+  --danger: light-dark(var(--red-700), var(--red-400));
+  --danger-solid: var(--red-600);   /* branco em cima: 5,2:1 */
+  --danger-soft: light-dark(rgba(229, 72, 77, .10), rgba(229, 72, 77, .16));
+  --success: light-dark(var(--green-700), var(--green-400));
+  --success-solid: var(--green-500);
+  --success-soft: light-dark(rgba(48, 164, 108, .11), rgba(48, 164, 108, .17));
+  --warning: light-dark(var(--amber-700), var(--amber-400));
+  --warning-solid: var(--amber-500);
+  --warning-soft: light-dark(rgba(229, 163, 58, .14), rgba(229, 163, 58, .17));
+  --on-warning: #1B1824;
+  --info: light-dark(var(--blue-700), var(--blue-400));
+  --info-solid: var(--blue-500);
+  --info-soft: light-dark(rgba(0, 144, 255, .10), rgba(0, 144, 255, .17));
+  --overdue: var(--danger);
+  --overdue-soft: var(--danger-soft);
+  --highlight: light-dark(rgba(250, 204, 21, .38), rgba(250, 204, 21, .28)); /* ==marca== e busca */
+
+  /* código */
+  --code: light-dark(#A8336B, #F0A9CF);
+  --code-bg: light-dark(rgba(27, 24, 36, .055), rgba(250, 241, 233, .065));
+  --syn-keyword: light-dark(#7A3FD6, #C4A5FF);
+  --syn-string: light-dark(#1F7A4D, #8FD6A8);
+  --syn-number: light-dark(#A3540F, #F2B880);
+  --syn-func: light-dark(#1D5FC0, #8EC5FF);
+  --syn-type: light-dark(#0E7066, #6FD3C6);
+
+  /* elevação: sombras curtas; no escuro a borda faz a maior parte */
+  --shadow-1: 0 1px 2px light-dark(rgba(27, 24, 36, .08), rgba(0, 0, 0, .35));
+  --shadow-2: 0 6px 18px light-dark(rgba(27, 24, 36, .10), rgba(0, 0, 0, .40)), 0 1px 3px light-dark(rgba(27, 24, 36, .06), rgba(0, 0, 0, .30));
+  --shadow-3: 0 16px 44px light-dark(rgba(27, 24, 36, .16), rgba(0, 0, 0, .55)), 0 2px 8px light-dark(rgba(27, 24, 36, .06), rgba(0, 0, 0, .30));
+  --shadow: var(--shadow-3);
+  --overlay: light-dark(rgba(27, 24, 36, .28), rgba(5, 4, 9, .62));
+  --scrollbar: light-dark(rgba(27, 24, 36, .20), rgba(250, 241, 233, .16));
+  --scrollbar-hover: light-dark(rgba(27, 24, 36, .34), rgba(250, 241, 233, .28));
+
+  /* foco: anel duplo, visível em qualquer fundo */
+  --ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--focus);
+
+  /* aliases antigos (os componentes e src/themes.js usam estes nomes) */
+  --ui: var(--font-ui);
+  --prose: var(--font-prose);
+  --mono: var(--font-mono);
+}
+
+/* ---------- 4. pixel art (tela Escritório) ----------
+   Paleta da cena em pixel art de src/renderer/views/office.js (lida por getComputedStyle).
+   A cena é sempre noturna, nos dois temas: é uma janela para o escritório, não uma superfície
+   da interface. Hex puro (o canvas escurece e clareia as cores a partir deles). */
+:root {
+  --px-night: #0D0C14;
+  --px-outline: #1B1824;
+  --px-corridor: #2A2636;
+  --px-corridor-2: #302B3C;
+  --px-floor-a: #8A6A4E;
+  --px-floor-b: #7A5C43;
+  --px-wall: #3A3449;
+  --px-wall-top: #252131;
+  --px-wall-trim: #5A536B;
+  --px-sky: #1E2A4A;
+  --px-star: #CFCAD8;
+  --px-desk: #6B4A33;
+  --px-desk-top: #9C7552;
+  --px-desk-dark: #4A3324;
+  --px-metal: #6E687C;
+  --px-screen-off: #252131;
+  --px-screen-on: #8EC5FF;
+  --px-sofa: #7550E0;
+  --px-plant: #2F8F5B;
+  --px-plant-light: #5CC489;
+  --px-pot: #A3540F;
+  --px-machine: #A8A3B5;
+  --px-mug: #FAF1E9;
+  --px-led: #5CC489;
+  --px-alert: #FACC15;
+  --px-alert-ink: #1B1824;
+  --px-bubble: #FAF1E9;
+  --px-bubble-ink: #1B1824;
+  --px-working: #8EC5FF;
+  --px-skin-1: #F2C9A0;
+  --px-skin-2: #D9A27A;
+  --px-skin-3: #A86F4C;
+  --px-skin-4: #6E4630;
+  --px-hair-1: #2B2018;
+  --px-hair-2: #5A3A22;
+  --px-hair-3: #A8642D;
+  --px-hair-4: #E0B85A;
+  --px-hair-5: #7C7488;
+  --px-shirt-1: #895EEE;
+  --px-shirt-2: #3E8ED0;
+  --px-shirt-3: #2F9E75;
+  --px-shirt-4: #D9634C;
+  --px-shirt-5: #E3A93B;
+  --px-shirt-6: #C25B9A;
+  --px-pants: #2E3A5C;
+  --px-shoe: #1B1824;
+  --px-cap: #2BC79E; /* Codex sessions wear a cap */
+  --px-sky-day: #7FC4EE;
+  --px-sky-dusk: #E9875B;
+  --px-sun: #FFE08A;
+  --px-moon: #F4EFD8;
+  --px-cloud: #F4F7FB;
+  --px-board: #E9E6EF;
+  --px-water: #7CC6F2;
+  --px-lamp: #F6D98B;
+  --px-cat: #EE9F5A;
+  --px-cat-dark: #B1622B;
+  --agent-claude: #D97757; /* the colour of each coding agent in lists */
+  --agent-codex: #2BC79E;
+}

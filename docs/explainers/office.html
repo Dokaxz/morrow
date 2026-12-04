@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the Office works</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE everyday explainer for the person who asked for the feature: plain, concrete, a bit of play
+   IDEA the instruction booklet of a pixel-art game: the machine running on top, then how each part works
+   PICTURE a live room of the Office driven by real-shaped session records, step by step
+   COLOUR the scene's own night: deep violet ground, cream ink, purple accent, yellow for waiting, sky blue for working
+   TYPE Pixelify Sans for titles + Inter for text, JetBrains Mono for records and code
+   LAYOUT title across the top, room and record log side by side under it; phone: title, room, log, controls */
+:root{color-scheme:dark;--bg:#13111B;--panel:#1F1C2B;--line:#3A3449;--ink:#FAF1E9;--muted:#B9B3C6;--accent:#A57BF5;--wait:#FACC15;--work:#8EC5FF;--rest:#8A849A;--ok:#5CC489}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.6 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans",Inter,system-ui,sans-serif;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:12px}
+h3{font-size:20px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+code,pre{font-family:"JetBrains Mono",Consolas,monospace;font-size:13px}
+code{background:#2A2636;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{margin:0;overflow-x:auto}
+a{color:var(--accent)}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{font-size:18px;color:var(--muted);margin-top:14px;max-width:72ch}
+.lead b{color:var(--ink)}
+.stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;margin-top:24px}
+.room{background:#0D0C14;border:1px solid var(--line);border-radius:14px;position:relative;min-height:360px}
+.room canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.log{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.log h3{font-size:16px}
+.rec{background:#0D0C14;border-radius:8px;padding:10px 12px;color:#D8D2E4;white-space:pre-wrap;word-break:break-word;min-height:96px;font-size:12.5px;line-height:1.5}
+.rec .k{color:var(--accent)}.rec .s{color:#8FD6A8}
+.out{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px}
+.out dt{color:var(--muted)}.out dd{margin:0;font-family:"JetBrains Mono",monospace;font-size:13px}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-weight:600;font-family:Inter,sans-serif;font-size:13px;color:#13111B}
+.why{color:var(--muted);font-size:14.5px;margin:0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.main{background:var(--accent);border-color:var(--accent);color:#13111B}
+.dots{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.dots i{width:12px;height:12px;border-radius:3px;background:var(--line);display:block}
+.dots i.on{background:var(--accent)}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+.alt{background:#1A1724}
+.pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:18px}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;position:relative}
+.st b{display:block;font-family:"Pixelify Sans",sans-serif;font-size:19px;margin-bottom:4px}
+.st small{display:block;color:var(--muted);font-size:13px;line-height:1.45}
+.st code{font-size:12px}
+.st:not(:last-child)::after{content:"";position:absolute;right:-12px;top:50%;width:12px;height:2px;background:var(--accent)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:13px}
+td code{font-size:12.5px}
+.scroll{overflow-x:auto}
+.file{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.bar{display:flex;height:44px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:14px 0 6px;font-size:12.5px}
+.bar span{display:flex;align-items:center;justify-content:center;padding:0 6px;text-align:center;line-height:1.2}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.fig{position:relative;min-height:300px;background:#0D0C14;border:1px solid var(--line);border-radius:12px}
+.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.sprite{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
+.sprite pre{background:#0D0C14;border-radius:10px;padding:12px;line-height:1.25;font-size:13px;letter-spacing:.08em}
+.sprite canvas{width:128px;height:176px;image-rendering:pixelated;background:#0D0C14;border-radius:10px}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:4px 12px;font-size:13px;color:var(--muted);margin-top:12px}
+.keys b{font-family:"JetBrains Mono",monospace;color:var(--ink);margin-right:6px}
+ul{padding-left:20px;margin:0 0 12px}li{margin-bottom:6px;max-width:72ch}
+.big{font-family:"Pixelify Sans",sans-serif;font-size:clamp(30px,4vw,40px);line-height:1}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-top:14px}
+.nums div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.nums small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+@media(max-width:900px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.st::after{display:none}}
+@media(max-width:760px){.stage,.two{grid-template-columns:minmax(0,1fr)}.room{min-height:260px}}
+@media(max-width:600px){.sprite{grid-template-columns:minmax(0,1fr)}.pipe{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+
+<section class="band"><div class="wrap">
+  <h1>How the Office works</h1>
+  <p class="lead">Morrow reads the files Claude Code writes on your computer, sums up each session as one of three states (<b>waiting for you</b>, <b>working</b> or <b>stopped</b>) and draws that state on a pixel-art canvas. Nothing leaves the computer and no Claude file is changed. Below, a sample session moves forward one record at a time.</p>
+  <p class="note"><a href="escritorio.html">Em português</a></p>
+
+  <div class="stage">
+    <div class="room" id="room"><canvas id="cv" aria-label="Sample Office room with a character that changes with the records"></canvas></div>
+    <div class="log">
+      <h3 id="stepTitle">Record</h3>
+      <div class="rec" id="rec"></div>
+      <dl class="out">
+        <dt>state</dt><dd id="oStatus"></dd>
+        <dt>activity</dt><dd id="oAct"></dd>
+        <dt>helpers</dt><dd id="oHelp"></dd>
+      </dl>
+      <p class="why" id="why"></p>
+    </div>
+  </div>
+  <div class="ctl">
+    <button id="prev" aria-label="Previous record">Previous</button>
+    <button class="main" id="play">Pause</button>
+    <button id="next" aria-label="Next record">Next</button>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+  </div>
+  <p class="note">Sample session and records, shortened. The format is what Claude Code really writes to <code>~/.claude/projects/&lt;folder&gt;/&lt;session&gt;.jsonl</code>, one JSON line per event.</p>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>From a record to a character</h2>
+  <p>Five pieces, each in its own place in the code, following Morrow’s layout: pure, tested logic lives in <code>src/core</code>, what touches files in <code>src/integrations</code> and the window in <code>src/renderer</code>.</p>
+  <div class="pipe">
+    <div class="st"><b>1. Files</b><small>Claude Code writes each session to a <code>.jsonl</code> that only grows. Morrow only reads it.</small></div>
+    <div class="st"><b>2. Reader</b><small><code>src/core/claude-sessions.js</code>. Reads from where it stopped, folds the records and sums up the session.</small></div>
+    <div class="st"><b>3. Watcher</b><small><code>src/integrations/claude-sessions.js</code>. Notices changes in the folder, checks every minute, keeps the read position.</small></div>
+    <div class="st"><b>4. Main process</b><small><code>src/main/integrations.js</code>. Sends the summary to the window on the <code>csessions:changed</code> channel.</small></div>
+    <div class="st"><b>5. Screens</b><small>Today, the session panel and the Office (<code>views/office.js</code>) draw the same summary.</small></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <h2>How a session becomes a state</h2>
+    <p>The reader doesn’t keep the conversation. It goes through the records and keeps only the current “turn”: what was asked, the last tool used, the tools still waiting for a result and the helpers still open. At the end one function (<code>summarize</code>) decides the state, in this order:</p>
+    <div class="scroll"><table>
+      <thead><tr><th>State</th><th>When</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill" style="background:var(--wait)">waiting</span></td><td>There is an open question (<code>AskUserQuestion</code>), a plan to approve (<code>ExitPlanMode</code>) or the question in the desktop app’s next-step box (<code>wrap_up</code> with <code>ask</code>). Or the turn ended and the last paragraph of the reply ends in “?”.</td></tr>
+        <tr><td><span class="pill" style="background:var(--work)">working</span></td><td>The turn hasn’t ended and the file changed in the last 15 minutes.</td></tr>
+        <tr><td><span class="pill" style="background:var(--rest)">stopped</span></td><td>Everything else: the turn ended without a question, or went 15 minutes without news in the middle of it.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Left out: automated messages (<code>isMeta</code>), tool results, subagent records (<code>isSidechain</code>) and the compaction summary, which only fills the “summary” field.</p>
+  </div>
+  <div>
+    <h2>What the bubble says</h2>
+    <p>While it works, the session shows the last tool it called. Morrow keeps only the kind of tool and the file name, never the command or the code.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Tool</th><th>Bubble</th></tr></thead>
+      <tbody>
+        <tr><td><code>Edit</code>, <code>Write</code></td><td>Editing login.js</td></tr>
+        <tr><td><code>Read</code></td><td>Reading login.js</td></tr>
+        <tr><td><code>Grep</code>, <code>Glob</code></td><td>Searching the code</td></tr>
+        <tr><td><code>Bash</code>, <code>PowerShell</code></td><td>Running a command</td></tr>
+        <tr><td><code>WebSearch</code>, browser</td><td>Searching the web</td></tr>
+        <tr><td><code>Agent</code></td><td>With a helper / With 3 helpers</td></tr>
+        <tr><td>none yet</td><td>Thinking</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap two">
+  <div>
+    <h2>Reading without stalling</h2>
+    <p>On a machine in daily use the session files added up to about 4 GB, some of them hundreds of megabytes. Reading everything on every change would be slow, so the reader works with byte offsets into each file:</p>
+    <div class="bar" aria-hidden="true">
+      <span style="flex:6;background:#2A2636;color:var(--muted)">the start is never read again</span>
+      <span style="flex:2;background:#3E3266">last 1 MB the first time</span>
+      <span style="flex:1;background:var(--accent);color:#13111B">only what came after</span>
+    </div>
+    <div class="legend"><span><i style="background:#3E3266"></i>first read</span><span><i style="background:var(--accent)"></i>later reads, from the saved position</span></div>
+    <ul style="margin-top:14px">
+      <li>The first time it reads only the end (1 MB). If there is no title there, the window grows up to 16 MB and, last, it looks at the start of the file.</li>
+      <li>The first line cut by the window is dropped; the last one, if it is still being written, waits for the next read.</li>
+      <li>Huge lines (pasted images, over 32 MB) are skipped without being read.</li>
+      <li>Each file’s read position is kept in <code>.morrow/claude-sessions-cache.json</code>. If the file shrinks, it starts over.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Measured on a real machine</h2>
+    <div class="nums">
+      <div><span class="big">110</span><small>files changed in the last 30 days</small></div>
+      <div><span class="big">0.6 s</span><small>first read of all of them</small></div>
+      <div><span class="big">6 ms</span><small>later reads</small></div>
+    </div>
+    <p style="margin-top:16px">The watcher uses the operating system’s change notices on the folder (<code>fs.watch</code>), waits 1.5 s to group several changes and, to be safe, checks everything every minute. The window is told only when something visible changed.</p>
+    <h3 style="margin-top:18px">Privacy</h3>
+    <ul>
+      <li>Off until you turn it on; turning it off deletes the cache.</li>
+      <li>Read-only: Morrow never writes to Claude’s folder.</li>
+      <li>Passwords, tokens, keys and connection strings are replaced with “•••” before anything is shown or saved.</li>
+      <li>The “Where I left off” note has only the extracted fields, never the conversation.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <h2>The room’s floor plan</h2>
+    <p>Each room is a grid of 14 × 8 tiles of 16 pixels. Desks, sofa and door have fixed places, and each state has its spot: behind a desk when working, in front of it when waiting, on the sofa when stopped. To walk, a character looks for the shortest path over free tiles (a breadth-first search), and leaves through the door when the session goes away.</p>
+    <div class="legend" style="margin-top:12px"><span><i style="background:var(--work)"></i>working</span><span><i style="background:var(--wait)"></i>waiting</span><span><i style="background:var(--rest)"></i>stopped</span><span><i style="background:#6B4A33"></i>desk</span><span><i style="background:#7550E0"></i>sofa</span><span><i style="background:var(--ok)"></i>door and path</span></div>
+    <p class="note">Desks hold 6 sessions and the lounge 5; anything beyond that shows on the sign as “out of the room”.</p>
+  </div>
+  <div class="fig" id="plan"></div>
+</div></section>
+
+<section class="band alt"><div class="wrap two">
+  <div>
+    <h2>A character is text</h2>
+    <p>Morrow ships no image for this. Each part of a character (head, body, legs) is a list of 16-letter lines, and each letter is a colour. The first time, the code paints those letters on a small canvas and keeps the result; after that it only copies it. Facing left is mirroring the lines.</p>
+    <p>Colours come from the design system’s <code>--px-*</code> tokens. Skin, hair and shirt are picked from a hash of the session id, so the same session always looks the same.</p>
+    <div class="keys" id="keys"></div>
+  </div>
+  <div class="sprite">
+    <canvas id="spr" width="16" height="22" aria-label="The character drawn from the text beside it"></canvas>
+    <pre id="sprTxt"></pre>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <h2>Three layers, drawn at different paces</h2>
+    <ul>
+      <li><b>The set</b> (floor, walls, a rug in the client’s colour, desks, plants) is drawn once into a kept image and redone only when the size or the rooms change.</li>
+      <li><b>Characters and laptops</b> are drawn on top every frame, back to front, so whoever is lower on screen stands in front.</li>
+      <li><b>Text</b> (names, bubbles, signs) is drawn at screen resolution, not scaled up, so it stays sharp at any zoom.</li>
+    </ul>
+    <p>The size is picked so each art pixel becomes a whole number of screen pixels, taking display scaling into account. Nothing gets blurry, and two rooms fit side by side in a normal window.</p>
+  </div>
+  <div>
+    <h2>When it animates</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Situation</th><th>Pace</th></tr></thead>
+      <tbody>
+        <tr><td>Someone walking</td><td>every display frame</td></tr>
+        <tr><td>Only typing or waiting</td><td>about 8 a second</td></tr>
+        <tr><td>Everyone still</td><td>nothing, until something changes</td></tr>
+        <tr><td>Another screen open</td><td>nothing</td></tr>
+        <tr><td>Reduced motion turned on</td><td>still scene, characters already in place</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note" style="margin-top:12px">Click a character: Morrow keeps where each one was drawn and opens the panel of the session under the mouse.</p>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>What changed in the code</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>File</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>src/core/claude-sessions.js</code></td><td>Reader: reads by offsets, folds the records, decides the state, hides secrets, maps folders to clients, builds the “Where I left off” note. It also keeps the last tool and the open helpers.</td></tr>
+      <tr><td><code>src/integrations/claude-sessions.js</code></td><td>Folder watcher, a check every minute, cache and folder rules in <code>.morrow/</code>.</td></tr>
+      <tr><td><code>src/renderer/views/office.js</code></td><td>The Office: rooms, characters, paths, bubbles, clicks. New, 530 lines.</td></tr>
+      <tr><td><code>src/renderer/connections/sessions.js</code></td><td>Rows on Today, the session panel, the folders dialog and the sidebar badge.</td></tr>
+      <tr><td><code>src/renderer/styles/tokens.css</code></td><td>Section 4, the scene’s <code>--px-*</code> palette, documented in <code>design-tokens.md</code>.</td></tr>
+      <tr><td><code>view.js</code>, <code>index.html</code>, <code>toolbar.js</code>, <code>shortcuts.js</code></td><td>New <code>office</code> view, “Office” item in the sidebar, Ctrl+Shift+O shortcut.</td></tr>
+      <tr><td><code>test/core/claude-sessions.test.js</code></td><td>18 reader tests, including activity, helpers and that commands and code don’t leak.</td></tr>
+      <tr><td><code>en.js</code>, <code>CHANGELOG.md</code>, READMEs</td><td>English strings, the 0.18.0 entry and the shortcut.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="margin-top:12px">Checked: 52 tests passing, translations 690/690, build, and the app opened with real sessions and with sample data, in Portuguese and English. Shipped in 0.18.0.</p>
+</div></section>
+
+<script>
+{
+const PX = { o:'#1B1824', h:'#5A3A22', H:'#41291A', s:'#F2C9A0', S:'#CBA886', e:'#1B1824', c:'#895EEE', C:'#6B49BA', p:'#2E3A5C', P:'#222B45', b:'#1B1824' };
+const HEAD = {
+  down:['....oooooooo....','...ohhhhhhhho...','..ohhhhhhhhhho..','..ohhhhhhhhhho..','..ohhsssssshho..','..ohssssssssho..','..ohsesssseSho..','..ohsesssseSho..','..oSssssssssSo..','...oSsssssSSo...','....oooooooo....'],
+  up:['....oooooooo....','...ohhhhhhhho...','..ohhhhhhhhhho..','..ohhhhhhhhhho..','..ohhhhhhhhhho..','..ohhhhhhhhhho..','..ohHhhhhhhHho..','..ohHhhhhhhHho..','..oHhhhhhhhhHo..','...oHHhhhhHHo...','....oooooooo....'],
+  side:['.....ooooooo....','....ohhhhhhho...','...ohhhhhhhhho..','...ohhhhhhhhhho.','...ohhhhhsssso..','...ohhhhssssso..','...ohhhHsssseso.','...ohhhHsssseso.','...oHhhSsssssSo.','....oHHSsssSSo..','.....ooooooo....']};
+const BODY = {
+  down:['...occcSSccco...','.occcccccccccco.','.occCccccccCcco.','.occCccccccCcco.','.osoCccccccCoso.','...oCCCCCCCCo...','...oppppppppo...'],
+  up:['...occcccccco...','.occcccccccccco.','.occCccccccCcco.','.occCccccccCcco.','.osoCccccccCoso.','...oCCCCCCCCo...','...oppppppppo...'],
+  side:['....occcccco....','...occcccccco...','...occcCCccco...','...occcCCccco...','...occcsSccco...','...oCCCCCCCCo...','...oppppppppo...'],
+  type:['...occcSSccco...','.occcccccccccco.','.occCccccccCcco.','.osoCccccccCoso.','..oooCccccCooo..','...oCCCCCCCCo...','...oppppppppo...']};
+const LEGS = { front:{stand:['...opppoopppo...','...opppoopppo...','...obbboobbbo...','....ooo..ooo....'],step:['...opppoopppo...','...obbbooppPo...','....ooo.obbbo...','.........ooo....']},
+  side:{stand:['....oppppppo....','....oppppppo....','....obbbbbbo....','....oooooooo....'],step:['...opppo.oppo...','..oppo...oppo...','..obbo...obbbo..','..ooo.....ooo...']}};
+const shade = (hex,k) => { const n=parseInt(hex.slice(1),16); const c=[n>>16,(n>>8)&255,n&255].map(x=>Math.max(0,Math.min(255,Math.round(x*k)))); return `rgb(${c})`; };
+const cache = new Map();
+function sprite(look, dir, pose){
+  const key = look.shirt+dir+pose; if (cache.has(key)) return cache.get(key);
+  const side = dir==='left'||dir==='right', d = side?'side':dir;
+  const rows = [...HEAD[d], ...(pose==='type'?BODY.type:BODY[d])];
+  if (pose!=='type'&&pose!=='sit') rows.push(...LEGS[side?'side':'front'][pose==='step'?'step':'stand']);
+  const col = {...PX, h:look.hair, H:shade(look.hair,.72), s:look.skin, S:shade(look.skin,.84), c:look.shirt, C:shade(look.shirt,.78)};
+  const c = document.createElement('canvas'); c.width=16; c.height=rows.length;
+  const x = c.getContext('2d');
+  rows.forEach((r,y)=>{ const l = dir==='left'? [...r].reverse().join('') : r; for(let i=0;i<16;i++){ const k=l[i]; if(k!=='.'&&col[k]){ x.fillStyle=col[k]; x.fillRect(i,y,1,1);} } });
+  cache.set(key,c); return c;
+}
+const ME = {hair:'#5A3A22', skin:'#D9A27A', shirt:'#3E8ED0'};
+const HELP = [{hair:'#E0B85A',skin:'#F2C9A0',shirt:'#2F9E75'},{hair:'#2B2018',skin:'#A86F4C',shirt:'#D9634C'}];
+
+/* ---------- the scripted session ---------- */
+const STEPS = [
+ {t:'You send a request', r:'{"type":"user","cwd":"C:\\\\work\\\\acme","message":{"content":"Fix the login"}}', st:'working', act:null, h:0,
+  why:'Your request opens a turn. The session walks into the Office through the door and goes to a desk: it is working, with no tool yet.'},
+ {t:'Claude reads a file', r:'{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"C:\\\\work\\\\acme\\\\src\\\\login.js"}}]}}', st:'working', act:{k:'read',f:'login.js'}, h:0,
+  why:'The last tool becomes the bubble. From the path, Morrow keeps only the file name.'},
+ {t:'Claude edits', r:'{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Edit","input":{"file_path":"…\\\\login.js","old_string":"…"}}]}}', st:'working', act:{k:'edit',f:'login.js'}, h:0,
+  why:'The code (old_string, new_string) is ignored. Only the kind of tool and the file get through.'},
+ {t:'It opens two helpers', r:'{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Agent","id":"a1"},{"type":"tool_use","name":"Agent","id":"a2"}]}}', st:'working', act:{k:'agent'}, h:2,
+  why:'Each subagent without a result counts as a helper, drawn small beside the desk.'},
+ {t:'The helpers finish and it runs the tests', r:'{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a1"},{"type":"tool_result","tool_use_id":"a2"}]}}\n{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"npm test"}}]}}', st:'working', act:{k:'run'}, h:0,
+  why:'Each helper’s result takes it off the desk. The command itself is not kept: the bubble only says "Running a command".'},
+ {t:'It asks a question', r:'{"type":"assistant","message":{"content":[{"type":"tool_use","name":"AskUserQuestion","input":{"questions":[{"question":"Keep the old login?"}]}}]}}', st:'waiting', act:null, h:0, q:'Keep the old login?',
+  why:'An unanswered question puts the session in "waiting for you": the character stands up, moves in front of the desk and shows the "!". The sidebar badge goes up.'},
+ {t:'You answer', r:'{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"q1","content":"No, remove it"}]}}', st:'working', act:{k:'edit',f:'login.js'}, h:0,
+  why:'With the answer the pending question is gone and it goes back to the desk.'},
+ {t:'It ends the turn', r:'{"type":"assistant","message":{"stop_reason":"end_turn","content":[{"type":"text","text":"Done. I removed the old login and the tests pass."}]}}', st:'idle', act:null, h:0,
+  why:'Turn over, no question in the last paragraph: the session stopped and the character goes to the sofa. Had the reply ended in "?", it would be waiting for you.'},
+];
+const ACT = {read:f=>'Reading '+f, edit:f=>'Editing '+f, run:()=>'Running a command', agent:()=>'With 2 helpers'};
+const LABEL = {working:['working','var(--work)'], waiting:['waiting','var(--wait)'], idle:['stopped','var(--rest)']};
+
+/* ---------- the room ---------- */
+const TS=16, RW=12, RH=7, WALL=28, SIDE=4, W=RW*TS+2*SIDE, H=WALL+RH*TS+4;
+const DESKS=[{x:1,y:2},{x:6,y:2}];
+const SPOT={working:{x:2,y:1,pose:'type'}, waiting:{x:2,y:3,pose:'stand'}, idle:{x:9,y:5,pose:'sit'}, door:{x:5,y:6,pose:'stand'}};
+const tx=x=>SIDE+x*TS, ty=y=>WALL+y*TS;
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let step=0, playing=!reduce, scale=2, timer=0;
+const me={x:5,y:6,px:tx(5),py:ty(6),path:[],dir:'up',goal:SPOT.door,on:false};
+function route(a,b){ const p=[]; if(a.x!==5) p.push({x:5,y:a.y}); if(a.y!==b.y) p.push({x:5,y:b.y}); p.push({x:b.x,y:b.y}); return p; }
+function goTo(s){ const g=SPOT[s]; if(reduce){ Object.assign(me,{x:g.x,y:g.y,px:tx(g.x),py:ty(g.y),path:[]}); } else me.path=route(me,g); me.goal=g; }
+function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+function scene(){
+  for(let y=0;y<RH;y++)for(let x=0;x<RW;x++){R(tx(x),ty(y),TS,TS,y%2?'#8A6A4E':'#7A5C43');R(tx(x),ty(y)+TS-1,TS,1,'#62493A');}
+  R(tx(0)+6,ty(1)+4,RW*TS-12,4*TS-8,'#3B2E6E');
+  R(0,0,W,WALL,'#3A3449');R(0,0,W,3,'#252131');R(0,WALL-3,W,3,'#5A536B');R(0,0,SIDE,H,'#252131');R(W-SIDE,0,SIDE,H,'#252131');R(0,H-4,W,4,'#252131');R(tx(5),H-4,2*TS,4,'#7A5C43');
+  R(10,6,70,14,'#1B1824');R(11,7,68,12,'#4A4258');R(11,7,4,12,'#895EEE');
+  R(W-44,5,32,18,'#1B1824');R(W-43,6,30,16,'#1E2A4A');R(W-28,6,1,16,'#5A536B');[[4,4],[18,9],[9,12],[24,5]].forEach(([a,b])=>R(W-43+a,6+b,1,1,'#CFCAD8'));
+  for(const d of DESKS){const a=tx(d.x),b=ty(d.y);R(a,b+2,48,12,'#1B1824');R(a+1,b+3,46,6,'#9C7552');R(a+1,b+9,46,4,'#6B4A33');}
+  const sx=tx(8),sy=ty(5);R(sx,sy-4,48,8,'#1B1824');R(sx+1,sy-3,46,6,'#5E40B3');R(sx,sy+3,48,12,'#1B1824');R(sx+1,sy+4,46,10,'#7550E0');
+  const a=tx(0),b=ty(5);R(a+4,b+9,8,7,'#A3540F');R(a+3,b-1,10,10,'#2F8F5B');R(a+5,b+1,2,2,'#5CC489');
+  ctx.font='600 6px Inter,sans-serif';ctx.fillStyle='#FAF1E9';ctx.textBaseline='middle';ctx.fillText('Client A',18,13.5);
+}
+function bubble(cx,bottom,text,bg,ink){
+  ctx.font=`600 ${11}px Inter,sans-serif`;const w=Math.max(18,ctx.measureText(text).width+12),h=18;
+  ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(cx-w/2,bottom-h-5,w,h,5);ctx.fill();
+  ctx.beginPath();ctx.moveTo(cx-4,bottom-5);ctx.lineTo(cx+4,bottom-5);ctx.lineTo(cx,bottom);ctx.fill();
+  ctx.fillStyle=ink;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,cx,bottom-h/2-5);ctx.textAlign='left';
+}
+function draw(now){
+  const dpr=devicePixelRatio||1, k=scale*dpr, tick=Math.floor(now/260), S=STEPS[step];
+  ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;ctx.fillStyle='#0D0C14';ctx.fillRect(0,0,cv.width,cv.height);
+  const ox=Math.round((cv.width/dpr-W*scale)/2), oy=Math.round((cv.height/dpr-H*scale)/2);
+  ctx.setTransform(k,0,0,k,ox*dpr,oy*dpr);scene();
+  const walking=me.path.length>0, atDesk=!walking&&me.goal===SPOT.working;
+  const a=tx(1)+18,b=ty(2);R(a-1,b-3,14,9,'#1B1824');R(a,b-2,12,7,atDesk?'#8EC5FF':'#6E687C');
+  if(atDesk&&!reduce){R(a+2+(tick%4)*2,b,2,1,'#1B1824');R(a+2,b+2,4+(tick%3)*2,1,'#1B1824');}
+  R(tx(6)+18-1,b-3,14,9,'#1B1824');R(tx(6)+18,b-2,12,7,'#6E687C');
+  let headY=null;
+  if(me.on){
+    const pose=walking?(tick%2?'step':'stand'):me.goal.pose, dir=walking?me.dir:'down';
+    const spr=sprite(ME,dir,pose); let y=me.py+TS-spr.height;
+    if(pose==='type') y=me.py-6+(!reduce&&tick%2?1:0);
+    if(pose==='sit') y=me.py+2;
+    if(!walking&&me.goal===SPOT.waiting&&!reduce&&tick%4===0) y-=1;
+    if(pose==='stand'||pose==='step'){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(me.px+3,me.py+TS-2,10,2);}
+    ctx.drawImage(spr,Math.round(me.px),Math.round(y)); headY=y;
+    if(atDesk&&S.h) [17,-9].slice(0,S.h).forEach((dx,i)=>{const m=sprite(HELP[i],'down','type');ctx.drawImage(m,Math.round(me.px+dx),Math.round(me.py+7-(!reduce&&(tick+i)%2?1:0)),8,9);});
+  }
+  ctx.setTransform(dpr,0,0,dpr,ox*dpr,oy*dpr);
+  if(me.on&&!walking){
+    const cx=(me.px+8)*scale, top=headY*scale-4;
+    if(S.st==='waiting') bubble(cx,top,'!','#FACC15','#1B1824');
+    else if(S.st==='working') bubble(cx,top,S.act?ACT[S.act.k](S.act.f):'Thinking','#FAF1E9','#1B1824');
+  }
+}
+let last=0;
+function frame(now){
+  const dt=Math.min(.1,last?(now-last)/1000:0);last=now;
+  if(me.path.length){const n=me.path[0],gx=tx(n.x),gy=ty(n.y),dx=gx-me.px,dy=gy-me.py,dist=Math.hypot(dx,dy),mv=80*dt;
+    me.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+    if(dist<=mv){me.px=gx;me.py=gy;me.x=n.x;me.y=n.y;me.path.shift();}else{me.px+=dx/dist*mv;me.py+=dy/dist*mv;}}
+  draw(now); if(!reduce) requestAnimationFrame(frame);
+}
+function fit(){
+  const box=document.getElementById('room'), dpr=devicePixelRatio||1;
+  cv.width=Math.round(box.clientWidth*dpr); cv.height=Math.round(box.clientHeight*dpr);
+  scale=Math.max(1,Math.floor(Math.min(box.clientWidth*dpr/W,box.clientHeight*dpr/H)))/dpr;
+  if(reduce) draw(0);
+}
+const roomObs=new ResizeObserver(fit); roomObs.observe(document.getElementById('room'));
+
+/* ---------- the log beside it ---------- */
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const paint=s=>esc(s).replace(/"(type|name|stop_reason|tool_use_id|file_path|command|content|text|question)"/g,'"<span class="k">$1</span>"').replace(/:"([^"]{1,40})"/g,':"<span class="s">$1</span>"');
+const dots=document.getElementById('dots'); dots.innerHTML=STEPS.map(()=>'<i></i>').join('');
+function show(i){
+  step=(i+STEPS.length)%STEPS.length; const S=STEPS[step];
+  if(step===0){ me.on=true; Object.assign(me,{x:5,y:6,px:tx(5),py:ty(6),path:[],goal:SPOT.door}); }
+  goTo(S.st);
+  document.getElementById('stepTitle').textContent=`${step+1}/${STEPS.length} · ${S.t}`;
+  document.getElementById('rec').innerHTML=paint(S.r);
+  const [l,c]=LABEL[S.st]; document.getElementById('oStatus').innerHTML=`<span class="pill" style="background:${c}">${l}</span>`+(S.q?` "${esc(S.q)}"`:'');
+  document.getElementById('oAct').textContent=S.st==='working'?(S.act?`${S.act.k}${S.act.f?' · '+S.act.f:''}`:'none yet'):'—';
+  document.getElementById('oHelp').textContent=String(S.h);
+  document.getElementById('why').textContent=S.why;
+  [...dots.children].forEach((d,j)=>d.classList.toggle('on',j<=step));
+  if(reduce) draw(0);
+}
+function schedule(){ clearTimeout(timer); if(playing) timer=setTimeout(()=>{show(step+1);schedule();},4200); }
+document.getElementById('next').onclick=()=>{show(step+1);schedule();};
+document.getElementById('prev').onclick=()=>{show(step-1);schedule();};
+const pb=document.getElementById('play');
+pb.textContent=playing?'Pause':'Play';
+pb.onclick=()=>{playing=!playing;pb.textContent=playing?'Pause':'Play';schedule();};
+show(0); schedule(); if(!reduce) requestAnimationFrame(frame);
+
+/* ---------- floor plan ---------- */
+const plan=document.getElementById('plan');
+function drawPlan(){
+  const Wp=plan.clientWidth,Hp=plan.clientHeight,c=Math.floor(Math.min((Wp-24)/14,(Hp-24)/8)),x0=(Wp-14*c)/2,y0=(Hp-8*c)/2;
+  const cell=(x,y,col,w=1,h=1,extra='')=>`<rect x="${x0+x*c+1}" y="${y0+y*c+1}" width="${w*c-2}" height="${h*c-2}" rx="3" fill="${col}" ${extra}/>`;
+  let g='';
+  for(let y=0;y<8;y++)for(let x=0;x<14;x++) g+=cell(x,y,'#2A2636');
+  [0,1,2,3,4,5].forEach(i=>{const x=1+(i%3)*4,y=i<3?2:5; g+=cell(x,y,'#6B4A33',3);});
+  g+=cell(8,7,'#7550E0',3); g+=cell(5,7,'none',2,1,'stroke="#5CC489" stroke-width="2" stroke-dasharray="4 3"');
+  const path=[[5,7],[4,7],[4,6],[4,5],[4,4],[4,3],[4,2],[4,1],[3,1],[2,1]];
+  g+=`<polyline points="${path.map(([x,y])=>`${x0+(x+.5)*c},${y0+(y+.5)*c}`).join(' ')}" fill="none" stroke="#5CC489" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const dot=(x,y,col)=>`<circle cx="${x0+(x+.5)*c}" cy="${y0+(y+.5)*c}" r="${c*.32}" fill="${col}" stroke="#0D0C14" stroke-width="2"/>`;
+  [2,6,10].forEach(x=>{g+=dot(x,1,'#8EC5FF');g+=dot(x,4,'#8EC5FF');g+=dot(x,3,'#FACC15');g+=dot(x,6,'#FACC15');});
+  [[8,7],[9,7],[10,7],[12,7],[12,5]].forEach(([x,y])=>g+=dot(x,y,'#8A849A'));
+  plan.innerHTML=`<svg viewBox="0 0 ${Wp} ${Hp}" role="img" aria-label="Room floor plan: 14 by 8 tiles, six desks, a sofa at the bottom right, the door at the bottom and the path from the door to a desk">${g}</svg>`;
+}
+const planObs=new ResizeObserver(drawPlan); planObs.observe(plan);
+
+/* ---------- sprite as text ---------- */
+const rows=[...HEAD.down,...BODY.down,...LEGS.front.stand];
+document.getElementById('sprTxt').textContent=rows.join('\n');
+const sc=document.getElementById('spr').getContext('2d'); document.getElementById('spr').height=rows.length; sc.drawImage(sprite(ME,'down','stand'),0,0);
+const KEYS=[['o','outline'],['h','hair'],['H','hair shadow'],['s','skin'],['S','skin shadow'],['e','eye'],['c','shirt'],['C','shirt shadow'],['p','trousers'],['b','shoe'],['.','transparent']];
+document.getElementById('keys').innerHTML=KEYS.map(([k,v])=>`<span><b>${k}</b>${v}</span>`).join('');
+}
+</script>
+</body>

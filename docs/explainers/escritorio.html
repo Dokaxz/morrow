@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Como o Escritório funciona</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE everyday explainer for the person who asked for the feature: plain, concrete, a bit of play
+   IDEA the instruction booklet of a pixel-art game: the machine running on top, then how each part works
+   PICTURE a live room of the Office driven by real-shaped session records, step by step
+   COLOUR the scene's own night: deep violet ground, cream ink, purple accent, yellow for waiting, sky blue for working
+   TYPE Pixelify Sans for titles + Inter for text, JetBrains Mono for records and code
+   LAYOUT title across the top, room and record log side by side under it; phone: title, room, log, controls */
+:root{color-scheme:dark;--bg:#13111B;--panel:#1F1C2B;--line:#3A3449;--ink:#FAF1E9;--muted:#B9B3C6;--accent:#A57BF5;--wait:#FACC15;--work:#8EC5FF;--rest:#8A849A;--ok:#5CC489}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.6 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans",Inter,system-ui,sans-serif;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:12px}
+h3{font-size:20px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+code,pre{font-family:"JetBrains Mono",Consolas,monospace;font-size:13px}
+code{background:#2A2636;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{margin:0;overflow-x:auto}
+a{color:var(--accent)}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{font-size:18px;color:var(--muted);margin-top:14px;max-width:72ch}
+.lead b{color:var(--ink)}
+.stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;margin-top:24px}
+.room{background:#0D0C14;border:1px solid var(--line);border-radius:14px;position:relative;min-height:360px}
+.room canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.log{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.log h3{font-size:16px}
+.rec{background:#0D0C14;border-radius:8px;padding:10px 12px;color:#D8D2E4;white-space:pre-wrap;word-break:break-word;min-height:96px;font-size:12.5px;line-height:1.5}
+.rec .k{color:var(--accent)}.rec .s{color:#8FD6A8}
+.out{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px}
+.out dt{color:var(--muted)}.out dd{margin:0;font-family:"JetBrains Mono",monospace;font-size:13px}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-weight:600;font-family:Inter,sans-serif;font-size:13px;color:#13111B}
+.why{color:var(--muted);font-size:14.5px;margin:0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.main{background:var(--accent);border-color:var(--accent);color:#13111B}
+.dots{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.dots i{width:12px;height:12px;border-radius:3px;background:var(--line);display:block}
+.dots i.on{background:var(--accent)}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+.alt{background:#1A1724}
+.pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:18px}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;position:relative}
+.st b{display:block;font-family:"Pixelify Sans",sans-serif;font-size:19px;margin-bottom:4px}
+.st small{display:block;color:var(--muted);font-size:13px;line-height:1.45}
+.st code{font-size:12px}
+.st:not(:last-child)::after{content:"";position:absolute;right:-12px;top:50%;width:12px;height:2px;background:var(--accent)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:13px}
+td code{font-size:12.5px}
+.scroll{overflow-x:auto}
+.file{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.bar{display:flex;height:44px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:14px 0 6px;font-size:12.5px}
+.bar span{display:flex;align-items:center;justify-content:center;padding:0 6px;text-align:center;line-height:1.2}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.fig{position:relative;min-height:300px;background:#0D0C14;border:1px solid var(--line);border-radius:12px}
+.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.sprite{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
+.sprite pre{background:#0D0C14;border-radius:10px;padding:12px;line-height:1.25;font-size:13px;letter-spacing:.08em}
+.sprite canvas{width:128px;height:176px;image-rendering:pixelated;background:#0D0C14;border-radius:10px}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:4px 12px;font-size:13px;color:var(--muted);margin-top:12px}
+.keys b{font-family:"JetBrains Mono",monospace;color:var(--ink);margin-right:6px}
+ul{padding-left:20px;margin:0 0 12px}li{margin-bottom:6px;max-width:72ch}
+.big{font-family:"Pixelify Sans",sans-serif;font-size:clamp(30px,4vw,40px);line-height:1}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-top:14px}
+.nums div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.nums small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+@media(max-width:900px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.st::after{display:none}}
+@media(max-width:760px){.stage,.two{grid-template-columns:minmax(0,1fr)}.room{min-height:260px}}
+@media(max-width:600px){.sprite{grid-template-columns:minmax(0,1fr)}.pipe{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+
+<section class="band"><div class="wrap">
+  <h1>Como o Escritório funciona</h1>
+  <p class="lead">O Morrow lê os arquivos que o Claude Code grava no seu computador, resume cada sessão em um de três estados (<b>esperando você</b>, <b>trabalhando</b> ou <b>parada</b>) e desenha esse estado num canvas em pixel art. Nada sai do computador e nenhum arquivo do Claude é alterado. Abaixo, uma sessão de exemplo andando registro por registro.</p>
+  <p class="note"><a href="office.html">In English</a></p>
+
+  <div class="stage">
+    <div class="room" id="room"><canvas id="cv" aria-label="Sala de exemplo do Escritório com um boneco que muda conforme os registros"></canvas></div>
+    <div class="log">
+      <h3 id="stepTitle">Registro</h3>
+      <div class="rec" id="rec"></div>
+      <dl class="out">
+        <dt>estado</dt><dd id="oStatus"></dd>
+        <dt>atividade</dt><dd id="oAct"></dd>
+        <dt>ajudantes</dt><dd id="oHelp"></dd>
+      </dl>
+      <p class="why" id="why"></p>
+    </div>
+  </div>
+  <div class="ctl">
+    <button id="prev" aria-label="Registro anterior">Anterior</button>
+    <button class="main" id="play">Pausar</button>
+    <button id="next" aria-label="Próximo registro">Próximo</button>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+  </div>
+  <p class="note">Sessão e registros de exemplo, encurtados. O formato é o que o Claude Code grava de verdade em <code>~/.claude/projects/&lt;pasta&gt;/&lt;sessão&gt;.jsonl</code>, uma linha JSON por evento.</p>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>O caminho de um registro até o boneco</h2>
+  <p>São cinco peças, cada uma num lugar do código, seguindo o padrão do Morrow: a lógica pura e testada fica em <code>src/core</code>, o que mexe em arquivos fica em <code>src/integrations</code> e a tela em <code>src/renderer</code>.</p>
+  <div class="pipe">
+    <div class="st"><b>1. Arquivos</b><small>O Claude Code grava cada sessão em um <code>.jsonl</code> que só cresce. O Morrow só lê.</small></div>
+    <div class="st"><b>2. Leitor</b><small><code>src/core/claude-sessions.js</code>. Lê do ponto em que parou, junta os registros e resume a sessão.</small></div>
+    <div class="st"><b>3. Vigia</b><small><code>src/integrations/claude-sessions.js</code>. Percebe mudança na pasta, confere a cada minuto, guarda o ponto de leitura.</small></div>
+    <div class="st"><b>4. Janela</b><small><code>src/main/integrations.js</code>. Manda o resumo para a tela pelo canal <code>csessions:changed</code>.</small></div>
+    <div class="st"><b>5. Telas</b><small>Hoje, o painel da sessão e o Escritório (<code>views/office.js</code>) desenham o mesmo resumo.</small></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <h2>Como uma sessão vira um estado</h2>
+    <p>O leitor não guarda a conversa. Ele passa pelos registros e mantém só o "turno" atual: o que foi pedido, a última ferramenta usada, as ferramentas ainda sem resposta e os ajudantes abertos. No fim, uma função (<code>summarize</code>) decide o estado nesta ordem:</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Estado</th><th>Quando</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill" style="background:var(--wait)">esperando</span></td><td>Tem uma pergunta aberta (<code>AskUserQuestion</code>), um plano para aprovar (<code>ExitPlanMode</code>) ou a pergunta da caixa de próximo passo do app (<code>wrap_up</code> com <code>ask</code>). Ou o turno acabou e o último parágrafo da resposta termina em "?".</td></tr>
+        <tr><td><span class="pill" style="background:var(--work)">trabalhando</span></td><td>O turno não acabou e o arquivo mudou nos últimos 15 minutos.</td></tr>
+        <tr><td><span class="pill" style="background:var(--rest)">parada</span></td><td>Todo o resto: o turno acabou sem pergunta, ou ficou 15 minutos sem novidade no meio dele.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Ficam de fora: mensagens automáticas (<code>isMeta</code>), respostas de ferramentas, registros de subagentes (<code>isSidechain</code>) e o resumo de compactação, que vira só o campo "resumo".</p>
+  </div>
+  <div>
+    <h2>O que aparece no balão</h2>
+    <p>Enquanto trabalha, a sessão mostra a última ferramenta que chamou. O Morrow guarda só o tipo e o nome do arquivo, nunca o comando nem o código.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Ferramenta</th><th>Balão</th></tr></thead>
+      <tbody>
+        <tr><td><code>Edit</code>, <code>Write</code></td><td>Editando login.js</td></tr>
+        <tr><td><code>Read</code></td><td>Lendo login.js</td></tr>
+        <tr><td><code>Grep</code>, <code>Glob</code></td><td>Procurando no código</td></tr>
+        <tr><td><code>Bash</code>, <code>PowerShell</code></td><td>Rodando um comando</td></tr>
+        <tr><td><code>WebSearch</code>, navegador</td><td>Pesquisando na web</td></tr>
+        <tr><td><code>Agent</code></td><td>Com um ajudante / Com 3 ajudantes</td></tr>
+        <tr><td>nenhuma ainda</td><td>Pensando</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap two">
+  <div>
+    <h2>Ler sem travar</h2>
+    <p>Numa máquina de uso diário, os arquivos de sessão somavam uns 4 GB, e alguns tinham centenas de megas. Ler tudo a cada mudança seria lento, então o leitor trabalha com posições (offsets) dentro do arquivo:</p>
+    <div class="bar" aria-hidden="true">
+      <span style="flex:6;background:#2A2636;color:var(--muted)">o começo nunca é lido de novo</span>
+      <span style="flex:2;background:#3E3266">últimos 1 MB na primeira vez</span>
+      <span style="flex:1;background:var(--accent);color:#13111B">só o que entrou depois</span>
+    </div>
+    <div class="legend"><span><i style="background:#3E3266"></i>primeira leitura</span><span><i style="background:var(--accent)"></i>leituras seguintes, a partir do ponto guardado</span></div>
+    <ul style="margin-top:14px">
+      <li>Na primeira vez lê só o fim (1 MB). Se ali não tiver título, a janela cresce até 16 MB e, por último, olha o começo do arquivo.</li>
+      <li>A primeira linha cortada pela janela é descartada; a última, se ainda está sendo escrita, fica para a próxima leitura.</li>
+      <li>Linhas gigantes (imagens coladas, acima de 32 MB) são puladas sem ler.</li>
+      <li>O ponto de leitura de cada arquivo fica em <code>.morrow/claude-sessions-cache.json</code>. Se o arquivo encolher, ele recomeça do zero.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Medido numa máquina real</h2>
+    <div class="nums">
+      <div><span class="big">110</span><small>arquivos mexidos nos últimos 30 dias</small></div>
+      <div><span class="big">0,6 s</span><small>primeira leitura de todos</small></div>
+      <div><span class="big">6 ms</span><small>leituras seguintes</small></div>
+    </div>
+    <p style="margin-top:16px">O vigia usa o aviso de mudança do Windows na pasta (<code>fs.watch</code>), espera 1,5 s para juntar várias mudanças e, por garantia, confere tudo a cada minuto. A tela só é avisada quando algo visível mudou.</p>
+    <h3 style="margin-top:18px">Privacidade</h3>
+    <ul>
+      <li>Desligado até você ligar; desligar apaga o cache.</li>
+      <li>Só leitura: o Morrow nunca escreve na pasta do Claude.</li>
+      <li>Senhas, tokens, chaves e strings de conexão são trocados por "•••" antes de qualquer coisa ser mostrada ou salva.</li>
+      <li>A nota "Onde parei" tem só os campos extraídos, nunca a conversa.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <h2>A planta da sala</h2>
+    <p>Cada sala é uma grade de 14 × 8 blocos de 16 pixels. As mesas, o sofá e a porta têm lugar fixo, e cada estado tem o seu ponto: atrás da mesa para quem trabalha, na frente dela para quem espera, no sofá para quem parou. Para andar, o boneco procura o caminho mais curto pelos blocos livres (uma busca em largura) e sai pela porta quando a sessão some.</p>
+    <div class="legend" style="margin-top:12px"><span><i style="background:var(--work)"></i>trabalhando</span><span><i style="background:var(--wait)"></i>esperando</span><span><i style="background:var(--rest)"></i>parada</span><span><i style="background:#6B4A33"></i>mesa</span><span><i style="background:#7550E0"></i>sofá</span><span><i style="background:var(--ok)"></i>porta e caminho</span></div>
+    <p class="note">Cabem 6 sessões nas mesas e 5 no descanso; o que passar disso aparece na placa como "fora da sala".</p>
+  </div>
+  <div class="fig" id="plan"></div>
+</div></section>
+
+<section class="band alt"><div class="wrap two">
+  <div>
+    <h2>Um boneco é um texto</h2>
+    <p>Não tem imagem nenhuma no Morrow para isso. Cada parte do boneco (cabeça, corpo, pernas) é uma lista de linhas de 16 letras, e cada letra é uma cor. Na primeira vez, o código pinta essas letras num canvas pequeno e guarda o resultado; depois só copia. Virar para a esquerda é espelhar as linhas.</p>
+    <p>As cores vêm dos tokens <code>--px-*</code> do design system. Pele, cabelo e camisa saem de um sorteio pelo id da sessão, então a mesma sessão tem sempre a mesma cara.</p>
+    <div class="keys" id="keys"></div>
+  </div>
+  <div class="sprite">
+    <canvas id="spr" width="16" height="22" aria-label="O boneco desenhado a partir do texto ao lado"></canvas>
+    <pre id="sprTxt"></pre>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <h2>Três camadas, desenhadas em ritmos diferentes</h2>
+    <ul>
+      <li><b>O cenário</b> (piso, paredes, tapete na cor do cliente, mesas, plantas) é desenhado uma vez numa imagem guardada e só refeito quando muda o tamanho ou as salas.</li>
+      <li><b>Os bonecos e os notebooks</b> são redesenhados por cima a cada quadro, de trás para frente, para quem está mais embaixo ficar na frente.</li>
+      <li><b>Os textos</b> (nomes, balões, placas) são desenhados na resolução da tela, não ampliados, por isso ficam nítidos em qualquer zoom.</li>
+    </ul>
+    <p>O tamanho é escolhido para cada pixel da arte virar um número inteiro de pixels do monitor, levando em conta a escala do Windows. Assim nada fica borrado, e cabem duas salas lado a lado numa janela comum.</p>
+  </div>
+  <div>
+    <h2>Quando anima</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Situação</th><th>Ritmo</th></tr></thead>
+      <tbody>
+        <tr><td>Alguém andando</td><td>todo quadro do monitor</td></tr>
+        <tr><td>Só digitando ou esperando</td><td>cerca de 8 por segundo</td></tr>
+        <tr><td>Todo mundo parado</td><td>nada, até mudar algo</td></tr>
+        <tr><td>Outra tela aberta</td><td>nada</td></tr>
+        <tr><td>Redução de movimento do Windows</td><td>cena parada, bonecos já no lugar</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note" style="margin-top:12px">Clique num boneco: o Morrow guarda onde cada um foi desenhado e abre o painel da sessão que estiver sob o mouse.</p>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>O que mudou no código</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Arquivo</th><th>O que faz</th></tr></thead>
+    <tbody>
+      <tr><td><code>src/core/claude-sessions.js</code></td><td>Leitor: lê por offsets, junta os registros, decide o estado, esconde segredos, liga pasta a cliente, monta a nota "Onde parei". Agora também guarda a última ferramenta e os ajudantes abertos.</td></tr>
+      <tr><td><code>src/integrations/claude-sessions.js</code></td><td>Vigia da pasta, conferência a cada minuto, cache e regras de pasta em <code>.morrow/</code>.</td></tr>
+      <tr><td><code>src/renderer/views/office.js</code></td><td>O Escritório: salas, bonecos, caminho, balões, clique. Novo, 530 linhas.</td></tr>
+      <tr><td><code>src/renderer/connections/sessions.js</code></td><td>Linhas da tela Hoje, painel da sessão, diálogo de pastas e o número na barra lateral.</td></tr>
+      <tr><td><code>src/renderer/styles/tokens.css</code></td><td>Seção 4, paleta <code>--px-*</code> da cena, documentada em <code>design-tokens.md</code>.</td></tr>
+      <tr><td><code>view.js</code>, <code>index.html</code>, <code>toolbar.js</code>, <code>shortcuts.js</code></td><td>Nova tela <code>office</code>, item "Escritório" no menu, atalho Ctrl+Shift+O.</td></tr>
+      <tr><td><code>test/core/claude-sessions.test.js</code></td><td>18 testes do leitor, incluindo atividade, ajudantes e que comando e código não vazam.</td></tr>
+      <tr><td><code>en.js</code>, <code>CHANGELOG.md</code>, READMEs</td><td>Textos em inglês, entrada na 0.18.0 e o atalho.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="margin-top:12px">Verificado: 52 testes passando, traduções 690/690, build, e o app aberto com sessões reais e com dados de exemplo, em português e inglês. Entrou na versão 0.18.0.</p>
+</div></section>
+
+<script>
+{
+const PX = { o:'#1B1824', h:'#5A3A22', H:'#41291A', s:'#F2C9A0', S:'#CBA886', e:'#1B1824', c:'#895EEE', C:'#6B49BA', p:'#2E3A5C', P:'#222B45', b:'#1B1824' };
+const HEAD = {
+  down:['....oooooooo....','...ohhhhhhhho...','..ohhhhhhhhhho..','..ohhhhhhhhhho..','..ohhsssssshho..','..ohssssssssho..','..ohsesssseSho..','..ohsesssseSho..','..oSssssssssSo..','...oSsssssSSo...','....oooooooo....'],
+  up:['....oooooooo....','...ohhhhhhhho...','..ohhhhhhhhhho..','..ohhhhhhhhhho..','..ohhhhhhhhhho..','..ohhhhhhhhhho..','..ohHhhhhhhHho..','..ohHhhhhhhHho..','..oHhhhhhhhhHo..','...oHHhhhhHHo...','....oooooooo....'],
+  side:['.....ooooooo....','....ohhhhhhho...','...ohhhhhhhhho..','...ohhhhhhhhhho.','...ohhhhhsssso..','...ohhhhssssso..','...ohhhHsssseso.','...ohhhHsssseso.','...oHhhSsssssSo.','....oHHSsssSSo..','.....ooooooo....']};
+const BODY = {
+  down:['...occcSSccco...','.occcccccccccco.','.occCccccccCcco.','.occCccccccCcco.','.osoCccccccCoso.','...oCCCCCCCCo...','...oppppppppo...'],
+  up:['...occcccccco...','.occcccccccccco.','.occCccccccCcco.','.occCccccccCcco.','.osoCccccccCoso.','...oCCCCCCCCo...','...oppppppppo...'],
+  side:['....occcccco....','...occcccccco...','...occcCCccco...','...occcCCccco...','...occcsSccco...','...oCCCCCCCCo...','...oppppppppo...'],
+  type:['...occcSSccco...','.occcccccccccco.','.occCccccccCcco.','.osoCccccccCoso.','..oooCccccCooo..','...oCCCCCCCCo...','...oppppppppo...']};
+const LEGS = { front:{stand:['...opppoopppo...','...opppoopppo...','...obbboobbbo...','....ooo..ooo....'],step:['...opppoopppo...','...obbbooppPo...','....ooo.obbbo...','.........ooo....']},
+  side:{stand:['....oppppppo....','....oppppppo....','....obbbbbbo....','....oooooooo....'],step:['...opppo.oppo...','..oppo...oppo...','..obbo...obbbo..','..ooo.....ooo...']}};
+const shade = (hex,k) => { const n=parseInt(hex.slice(1),16); const c=[n>>16,(n>>8)&255,n&255].map(x=>Math.max(0,Math.min(255,Math.round(x*k)))); return `rgb(${c})`; };
+const cache = new Map();
+function sprite(look, dir, pose){
+  const key = look.shirt+dir+pose; if (cache.has(key)) return cache.get(key);
+  const side = dir==='left'||dir==='right', d = side?'side':dir;
+  const rows = [...HEAD[d], ...(pose==='type'?BODY.type:BODY[d])];
+  if (pose!=='type'&&pose!=='sit') rows.push(...LEGS[side?'side':'front'][pose==='step'?'step':'stand']);
+  const col = {...PX, h:look.hair, H:shade(look.hair,.72), s:look.skin, S:shade(look.skin,.84), c:look.shirt, C:shade(look.shirt,.78)};
+  const c = document.createElement('canvas'); c.width=16; c.height=rows.length;
+  const x = c.getContext('2d');
+  rows.forEach((r,y)=>{ const l = dir==='left'? [...r].reverse().join('') : r; for(let i=0;i<16;i++){ const k=l[i]; if(k!=='.'&&col[k]){ x.fillStyle=col[k]; x.fillRect(i,y,1,1);} } });
+  cache.set(key,c); return c;
+}
+const ME = {hair:'#5A3A22', skin:'#D9A27A', shirt:'#3E8ED0'};
+const HELP = [{hair:'#E0B85A',skin:'#F2C9A0',shirt:'#2F9E75'},{hair:'#2B2018',skin:'#A86F4C',shirt:'#D9634C'}];
+
+/* ---------- the scripted session ---------- */
+const STEPS = [
+ {t:'Você manda o pedido', r:'{"type":"user","cwd":"C:\\\\work\\\\acme","message":{"content":"Arruma o login"}}', st:'working', act:null, h:0,
+  why:'Um pedido seu abre um turno. A sessão entra no Escritório pela porta e vai para a mesa: está trabalhando, ainda sem ferramenta.'},
+ {t:'O Claude lê um arquivo', r:'{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"C:\\\\work\\\\acme\\\\src\\\\login.js"}}]}}', st:'working', act:{k:'read',f:'login.js'}, h:0,
+  why:'A última ferramenta vira o balão. Do caminho, o Morrow guarda só o nome do arquivo.'},
+ {t:'O Claude edita', r:'{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Edit","input":{"file_path":"…\\\\login.js","old_string":"…"}}]}}', st:'working', act:{k:'edit',f:'login.js'}, h:0,
+  why:'O trecho de código (old_string, new_string) é ignorado. Só o tipo da ferramenta e o arquivo passam.'},
+ {t:'Abre dois ajudantes', r:'{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Agent","id":"a1"},{"type":"tool_use","name":"Agent","id":"a2"}]}}', st:'working', act:{k:'agent'}, h:2,
+  why:'Cada subagente sem resposta conta como um ajudante, desenhado pequeno ao lado da mesa.'},
+ {t:'Os ajudantes terminam e roda os testes', r:'{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a1"},{"type":"tool_result","tool_use_id":"a2"}]}}\n{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"npm test"}}]}}', st:'working', act:{k:'run'}, h:0,
+  why:'A resposta de cada ajudante tira ele da mesa. O comando em si não é guardado: o balão diz só "Rodando um comando".'},
+ {t:'Faz uma pergunta', r:'{"type":"assistant","message":{"content":[{"type":"tool_use","name":"AskUserQuestion","input":{"questions":[{"question":"Mantenho o login antigo?"}]}}]}}', st:'waiting', act:null, h:0, q:'Mantenho o login antigo?',
+  why:'Uma pergunta sem resposta põe a sessão em "esperando você": o boneco levanta, vai para a frente da mesa e mostra o "!". Na barra lateral, o número sobe.'},
+ {t:'Você responde', r:'{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"q1","content":"Não, pode tirar"}]}}', st:'working', act:{k:'edit',f:'login.js'}, h:0,
+  why:'Com a resposta, a pendência some e ele volta para a mesa.'},
+ {t:'Termina o turno', r:'{"type":"assistant","message":{"stop_reason":"end_turn","content":[{"type":"text","text":"Pronto. Tirei o login antigo e os testes passam."}]}}', st:'idle', act:null, h:0,
+  why:'Turno acabado, sem pergunta no último parágrafo: a sessão parou e o boneco vai para o sofá. Se a resposta terminasse em "?", ficaria esperando você.'},
+];
+const ACT = {read:f=>'Lendo '+f, edit:f=>'Editando '+f, run:()=>'Rodando um comando', agent:()=>'Com 2 ajudantes'};
+const LABEL = {working:['trabalhando','var(--work)'], waiting:['esperando','var(--wait)'], idle:['parada','var(--rest)']};
+
+/* ---------- the room ---------- */
+const TS=16, RW=12, RH=7, WALL=28, SIDE=4, W=RW*TS+2*SIDE, H=WALL+RH*TS+4;
+const DESKS=[{x:1,y:2},{x:6,y:2}];
+const SPOT={working:{x:2,y:1,pose:'type'}, waiting:{x:2,y:3,pose:'stand'}, idle:{x:9,y:5,pose:'sit'}, door:{x:5,y:6,pose:'stand'}};
+const tx=x=>SIDE+x*TS, ty=y=>WALL+y*TS;
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let step=0, playing=!reduce, scale=2, timer=0;
+const me={x:5,y:6,px:tx(5),py:ty(6),path:[],dir:'up',goal:SPOT.door,on:false};
+function route(a,b){ const p=[]; if(a.x!==5) p.push({x:5,y:a.y}); if(a.y!==b.y) p.push({x:5,y:b.y}); p.push({x:b.x,y:b.y}); return p; }
+function goTo(s){ const g=SPOT[s]; if(reduce){ Object.assign(me,{x:g.x,y:g.y,px:tx(g.x),py:ty(g.y),path:[]}); } else me.path=route(me,g); me.goal=g; }
+function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+function scene(){
+  for(let y=0;y<RH;y++)for(let x=0;x<RW;x++){R(tx(x),ty(y),TS,TS,y%2?'#8A6A4E':'#7A5C43');R(tx(x),ty(y)+TS-1,TS,1,'#62493A');}
+  R(tx(0)+6,ty(1)+4,RW*TS-12,4*TS-8,'#3B2E6E');
+  R(0,0,W,WALL,'#3A3449');R(0,0,W,3,'#252131');R(0,WALL-3,W,3,'#5A536B');R(0,0,SIDE,H,'#252131');R(W-SIDE,0,SIDE,H,'#252131');R(0,H-4,W,4,'#252131');R(tx(5),H-4,2*TS,4,'#7A5C43');
+  R(10,6,70,14,'#1B1824');R(11,7,68,12,'#4A4258');R(11,7,4,12,'#895EEE');
+  R(W-44,5,32,18,'#1B1824');R(W-43,6,30,16,'#1E2A4A');R(W-28,6,1,16,'#5A536B');[[4,4],[18,9],[9,12],[24,5]].forEach(([a,b])=>R(W-43+a,6+b,1,1,'#CFCAD8'));
+  for(const d of DESKS){const a=tx(d.x),b=ty(d.y);R(a,b+2,48,12,'#1B1824');R(a+1,b+3,46,6,'#9C7552');R(a+1,b+9,46,4,'#6B4A33');}
+  const sx=tx(8),sy=ty(5);R(sx,sy-4,48,8,'#1B1824');R(sx+1,sy-3,46,6,'#5E40B3');R(sx,sy+3,48,12,'#1B1824');R(sx+1,sy+4,46,10,'#7550E0');
+  const a=tx(0),b=ty(5);R(a+4,b+9,8,7,'#A3540F');R(a+3,b-1,10,10,'#2F8F5B');R(a+5,b+1,2,2,'#5CC489');
+  ctx.font='600 6px Inter,sans-serif';ctx.fillStyle='#FAF1E9';ctx.textBaseline='middle';ctx.fillText('Cliente A',18,13.5);
+}
+function bubble(cx,bottom,text,bg,ink){
+  ctx.font=`600 ${11}px Inter,sans-serif`;const w=Math.max(18,ctx.measureText(text).width+12),h=18;
+  ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(cx-w/2,bottom-h-5,w,h,5);ctx.fill();
+  ctx.beginPath();ctx.moveTo(cx-4,bottom-5);ctx.lineTo(cx+4,bottom-5);ctx.lineTo(cx,bottom);ctx.fill();
+  ctx.fillStyle=ink;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,cx,bottom-h/2-5);ctx.textAlign='left';
+}
+function draw(now){
+  const dpr=devicePixelRatio||1, k=scale*dpr, tick=Math.floor(now/260), S=STEPS[step];
+  ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;ctx.fillStyle='#0D0C14';ctx.fillRect(0,0,cv.width,cv.height);
+  const ox=Math.round((cv.width/dpr-W*scale)/2), oy=Math.round((cv.height/dpr-H*scale)/2);
+  ctx.setTransform(k,0,0,k,ox*dpr,oy*dpr);scene();
+  const walking=me.path.length>0, atDesk=!walking&&me.goal===SPOT.working;
+  const a=tx(1)+18,b=ty(2);R(a-1,b-3,14,9,'#1B1824');R(a,b-2,12,7,atDesk?'#8EC5FF':'#6E687C');
+  if(atDesk&&!reduce){R(a+2+(tick%4)*2,b,2,1,'#1B1824');R(a+2,b+2,4+(tick%3)*2,1,'#1B1824');}
+  R(tx(6)+18-1,b-3,14,9,'#1B1824');R(tx(6)+18,b-2,12,7,'#6E687C');
+  let headY=null;
+  if(me.on){
+    const pose=walking?(tick%2?'step':'stand'):me.goal.pose, dir=walking?me.dir:'down';
+    const spr=sprite(ME,dir,pose); let y=me.py+TS-spr.height;
+    if(pose==='type') y=me.py-6+(!reduce&&tick%2?1:0);
+    if(pose==='sit') y=me.py+2;
+    if(!walking&&me.goal===SPOT.waiting&&!reduce&&tick%4===0) y-=1;
+    if(pose==='stand'||pose==='step'){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(me.px+3,me.py+TS-2,10,2);}
+    ctx.drawImage(spr,Math.round(me.px),Math.round(y)); headY=y;
+    if(atDesk&&S.h) [17,-9].slice(0,S.h).forEach((dx,i)=>{const m=sprite(HELP[i],'down','type');ctx.drawImage(m,Math.round(me.px+dx),Math.round(me.py+7-(!reduce&&(tick+i)%2?1:0)),8,9);});
+  }
+  ctx.setTransform(dpr,0,0,dpr,ox*dpr,oy*dpr);
+  if(me.on&&!walking){
+    const cx=(me.px+8)*scale, top=headY*scale-4;
+    if(S.st==='waiting') bubble(cx,top,'!','#FACC15','#1B1824');
+    else if(S.st==='working') bubble(cx,top,S.act?ACT[S.act.k](S.act.f):'Pensando','#FAF1E9','#1B1824');
+  }
+}
+let last=0;
+function frame(now){
+  const dt=Math.min(.1,last?(now-last)/1000:0);last=now;
+  if(me.path.length){const n=me.path[0],gx=tx(n.x),gy=ty(n.y),dx=gx-me.px,dy=gy-me.py,dist=Math.hypot(dx,dy),mv=80*dt;
+    me.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+    if(dist<=mv){me.px=gx;me.py=gy;me.x=n.x;me.y=n.y;me.path.shift();}else{me.px+=dx/dist*mv;me.py+=dy/dist*mv;}}
+  draw(now); if(!reduce) requestAnimationFrame(frame);
+}
+function fit(){
+  const box=document.getElementById('room'), dpr=devicePixelRatio||1;
+  cv.width=Math.round(box.clientWidth*dpr); cv.height=Math.round(box.clientHeight*dpr);
+  scale=Math.max(1,Math.floor(Math.min(box.clientWidth*dpr/W,box.clientHeight*dpr/H)))/dpr;
+  if(reduce) draw(0);
+}
+const roomObs=new ResizeObserver(fit); roomObs.observe(document.getElementById('room'));
+
+/* ---------- the log beside it ---------- */
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const paint=s=>esc(s).replace(/"(type|name|stop_reason|tool_use_id|file_path|command|content|text|question)"/g,'"<span class="k">$1</span>"').replace(/:"([^"]{1,40})"/g,':"<span class="s">$1</span>"');
+const dots=document.getElementById('dots'); dots.innerHTML=STEPS.map(()=>'<i></i>').join('');
+function show(i){
+  step=(i+STEPS.length)%STEPS.length; const S=STEPS[step];
+  if(step===0){ me.on=true; Object.assign(me,{x:5,y:6,px:tx(5),py:ty(6),path:[],goal:SPOT.door}); }
+  goTo(S.st);
+  document.getElementById('stepTitle').textContent=`${step+1}/${STEPS.length} · ${S.t}`;
+  document.getElementById('rec').innerHTML=paint(S.r);
+  const [l,c]=LABEL[S.st]; document.getElementById('oStatus').innerHTML=`<span class="pill" style="background:${c}">${l}</span>`+(S.q?` "${esc(S.q)}"`:'');
+  document.getElementById('oAct').textContent=S.st==='working'?(S.act?`${S.act.k}${S.act.f?' · '+S.act.f:''}`:'nenhuma ainda'):'—';
+  document.getElementById('oHelp').textContent=String(S.h);
+  document.getElementById('why').textContent=S.why;
+  [...dots.children].forEach((d,j)=>d.classList.toggle('on',j<=step));
+  if(reduce) draw(0);
+}
+function schedule(){ clearTimeout(timer); if(playing) timer=setTimeout(()=>{show(step+1);schedule();},4200); }
+document.getElementById('next').onclick=()=>{show(step+1);schedule();};
+document.getElementById('prev').onclick=()=>{show(step-1);schedule();};
+const pb=document.getElementById('play');
+pb.textContent=playing?'Pausar':'Tocar';
+pb.onclick=()=>{playing=!playing;pb.textContent=playing?'Pausar':'Tocar';schedule();};
+show(0); schedule(); if(!reduce) requestAnimationFrame(frame);
+
+/* ---------- floor plan ---------- */
+const plan=document.getElementById('plan');
+function drawPlan(){
+  const Wp=plan.clientWidth,Hp=plan.clientHeight,c=Math.floor(Math.min((Wp-24)/14,(Hp-24)/8)),x0=(Wp-14*c)/2,y0=(Hp-8*c)/2;
+  const cell=(x,y,col,w=1,h=1,extra='')=>`<rect x="${x0+x*c+1}" y="${y0+y*c+1}" width="${w*c-2}" height="${h*c-2}" rx="3" fill="${col}" ${extra}/>`;
+  let g='';
+  for(let y=0;y<8;y++)for(let x=0;x<14;x++) g+=cell(x,y,'#2A2636');
+  [0,1,2,3,4,5].forEach(i=>{const x=1+(i%3)*4,y=i<3?2:5; g+=cell(x,y,'#6B4A33',3);});
+  g+=cell(8,7,'#7550E0',3); g+=cell(5,7,'none',2,1,'stroke="#5CC489" stroke-width="2" stroke-dasharray="4 3"');
+  const path=[[5,7],[4,7],[4,6],[4,5],[4,4],[4,3],[4,2],[4,1],[3,1],[2,1]];
+  g+=`<polyline points="${path.map(([x,y])=>`${x0+(x+.5)*c},${y0+(y+.5)*c}`).join(' ')}" fill="none" stroke="#5CC489" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const dot=(x,y,col)=>`<circle cx="${x0+(x+.5)*c}" cy="${y0+(y+.5)*c}" r="${c*.32}" fill="${col}" stroke="#0D0C14" stroke-width="2"/>`;
+  [2,6,10].forEach(x=>{g+=dot(x,1,'#8EC5FF');g+=dot(x,4,'#8EC5FF');g+=dot(x,3,'#FACC15');g+=dot(x,6,'#FACC15');});
+  [[8,7],[9,7],[10,7],[12,7],[12,5]].forEach(([x,y])=>g+=dot(x,y,'#8A849A'));
+  plan.innerHTML=`<svg viewBox="0 0 ${Wp} ${Hp}" role="img" aria-label="Planta da sala: 14 por 8 blocos, seis mesas, sofá embaixo à direita, porta embaixo e o caminho da porta até uma mesa">${g}</svg>`;
+}
+const planObs=new ResizeObserver(drawPlan); planObs.observe(plan);
+
+/* ---------- sprite as text ---------- */
+const rows=[...HEAD.down,...BODY.down,...LEGS.front.stand];
+document.getElementById('sprTxt').textContent=rows.join('\n');
+const sc=document.getElementById('spr').getContext('2d'); document.getElementById('spr').height=rows.length; sc.drawImage(sprite(ME,'down','stand'),0,0);
+const KEYS=[['o','contorno'],['h','cabelo'],['H','sombra do cabelo'],['s','pele'],['S','sombra da pele'],['e','olho'],['c','camisa'],['C','sombra da camisa'],['p','calça'],['b','sapato'],['.','transparente']];
+document.getElementById('keys').innerHTML=KEYS.map(([k,v])=>`<span><b>${k}</b>${v}</span>`).join('');
+}
+</script>
+</body>

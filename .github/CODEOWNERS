@@ -1,0 +1,11 @@
+# Every change is reviewed by the maintainer.
+*                    @lucasfbb
+
+# Release, update and security-sensitive paths (listed so the review is never skipped by mistake).
+/.github/            @lucasfbb
+/package.json        @lucasfbb
+/package-lock.json   @lucasfbb
+/CHANGELOG.md        @lucasfbb
+/scripts/            @lucasfbb
+/src/main/           @lucasfbb
+/src/integrations/   @lucasfbb
