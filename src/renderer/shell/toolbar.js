@@ -14,6 +14,7 @@ import { S } from '../lib/state.js';
 import { newFolder, newNote, renamePath, targetDir } from '../notes/actions.js';
 import { toggleSidebar } from './layout.js';
 import { cal } from '../views/calendar.js';
+import { ICO_SKILL } from '../views/skills.js';
 import { setView } from '../views/view.js';
 
 for (const b of document.querySelectorAll('#modes button')) {
@@ -53,6 +54,8 @@ $('#nav-claude .ico').innerHTML = svg(ICO_CLAUDE, 15);
 $('#nav-claude').onclick = () => claudeDialog();
 $('#nav-csessions .ico').innerHTML = svg(ICO_SESSION, 15);
 $('#nav-csessions').onclick = () => sessionsDialog();
+$('#nav-skills .ico').innerHTML = svg(ICO_SKILL, 15);
+$('#nav-skills').onclick = () => { if (S.root) setView('skills'); };
 $('#ai-dock').onclick = () => aiDialog();
 
 api.aiStatus().then(st => { S.ai = st; renderAiNav(); }).catch(() => {});
