@@ -43,7 +43,7 @@ export function aiDialog() {
     const plan = a.usage && a.usage.plan;
     const head = `<div class="ai-head"><div class="ai-logo">${svg(ICO_AI, 22)}</div><div class="ai-who"><b>ChatGPT</b><span class="${a.connected ? 'ok' : ''}">${a.connected ? esc(a.email || t('Conectado')) : t('Não conectado')}</span></div>${a.connected ? `<button class="linkish" data-ai-act="disconnect">${t('Desconectar')}</button>` : ''}</div>`;
     let secs;
-    if (a.busy === 'login') secs = `<div class="ai-sec"><div class="g-wait"><div class="spin"></div><div>${t('Abrimos o ChatGPT no navegador. Entre na sua conta e autorize o Morrow a usar o seu plano; depois é só voltar para cá.')}</div></div></div>`;
+    if (a.busy === 'login') secs = `<div class="ai-sec"><div class="g-wait"><div class="spin"></div><div>${t('Abrimos o ChatGPT no navegador. Entre na sua conta e autorize o Morrow a usar o seu plano; depois é só voltar para cá.')}</div><button class="btn small" data-ai-act="cancel">${t('Cancelar')}</button></div></div>`;
     else if (!a.connected) secs = `<div class="ai-sec"><p class="ai-muted">${t('Sem chave de API: o Morrow usa o seu plano do ChatGPT (Plus ou Pro), pelo login oficial da OpenAI para apps de código aberto. Nada é enviado sem você pedir, e cada área precisa ser liberada uma a uma.')}</p><div><button class="btn primary" data-ai-act="connect">${t('Continuar com o ChatGPT')}</button></div></div>`;
     else if (!a.plan) secs = `<div class="ai-sec"><p class="ai-muted">${t('O Morrow precisa da sua permissão para usar o plano do ChatGPT.')}</p><div><button class="btn primary" data-ai-act="connect">${t('Autorizar o uso do plano')}</button></div></div>`;
     else secs = `
@@ -78,9 +78,11 @@ export function aiDialog() {
     const act = b.dataset.aiAct;
     if (act === 'close') close();
     else if (act === 'usage') api.aiUsage();
+    else if (act === 'cancel') { S.ai = await api.aiCancel(); renderAiNav(); paint(); }
     else if (act === 'models') { modelsError = ''; paint(); loadModels(); }
     else if (act === 'connect') {
       const r = await api.aiConnect();
+      if (r.cancelled) return;
       if (!r.ok) { toast(r.error); return; }
       S.ai = r;
       if (r.plan && !r.welcomed) { close(); aiWelcome(); return; }

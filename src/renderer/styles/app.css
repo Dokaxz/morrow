@@ -537,6 +537,8 @@ img.mark.card { width: 22px; height: 22px; border-radius: 6px; margin-right: 8px
 .granola-dialog .btn[disabled] { opacity: .55; cursor: default; }
 .g-wait { display: flex; gap: 14px; align-items: center; margin: 14px 16px 18px; line-height: 1.5; color: var(--muted); }
 .g-wait b { color: var(--text); }
+.g-wait > div:not(.spin) { flex: 1; min-width: 0; }
+.g-wait > .btn { flex: none; }
 .spin { width: 26px; height: 26px; flex: none; border-radius: 50%; border: 3px solid var(--active); border-top-color: var(--accent); animation: spin .9s linear infinite; }
 
 /* ---------- Reuniões: fontes (Granola e futuras) ---------- */

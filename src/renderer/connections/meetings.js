@@ -39,6 +39,7 @@ export const MEETING_SOURCES = [
     logo: 'assets/integrations/granola.png',
     state: () => S.granola,
     connect: () => api.granolaConnect(),
+    cancel: () => api.granolaCancel(),
     sync: () => api.granolaSync(),
     disconnect: () => api.granolaDisconnect(),
     planNote: g => (g.plan === 'free' ? t('No plano gratuito do Granola, chegam as reuniões dos últimos 30 dias, sem a transcrição.') : ''),
@@ -51,7 +52,7 @@ export function sourceCard(src) {
   let line, btns = '', details = '';
   if (waiting) {
     line = t('Esperando o login no navegador…');
-    details = `<div class="g-wait"><div class="spin"></div><div>${t('Abrimos o {service} no seu navegador. Entre na sua conta e autorize o Morrow; depois é só voltar para cá.', { service: esc(src.name) })}</div></div>`;
+    details = `<div class="g-wait"><div class="spin"></div><div>${t('Abrimos o {service} no seu navegador. Entre na sua conta e autorize o Morrow; depois é só voltar para cá.', { service: esc(src.name) })}</div><button class="btn small" data-act="cancel">${t('Cancelar')}</button></div>`;
   } else if (!g.connected) {
     line = t('Não conectado');
     btns = `<button class="btn primary small" data-act="connect">${t('Conectar')}</button>`;
@@ -103,7 +104,10 @@ export function meetingsDialog() {
     if (act === 'connect') {
       S.granola = { ...S.granola, busy: true, step: 'login', error: null }; paint(); renderGranolaNav();
       const r = await src.connect();
-      if (!r.ok) { S.granola = { ...S.granola, busy: false, step: null, error: r.error }; paint(); renderGranolaNav(); }
+      if (!r.ok && !r.cancelled) { S.granola = { ...S.granola, busy: false, step: null, error: r.error }; paint(); renderGranolaNav(); }
+    } else if (act === 'cancel') {
+      S.granola = { ...S.granola, busy: false, step: null, error: null }; paint(); renderGranolaNav();
+      await src.cancel();
     } else if (act === 'sync') {
       const r = await src.sync();
       if (r.ok) toast(r.added ? granolaImportedText(r) : t('Nenhuma reunião nova no {service}', { service: src.name }));

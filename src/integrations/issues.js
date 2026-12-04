@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import core from '../core/issues.js';
-import { createMcpConnection, secretStore, friendly } from './mcp-connection.js';
+import { createMcpConnection, secretStore, friendly, cancelledError, isCancelled } from './mcp-connection.js';
 import gh from '../core/github.js';
 import { createGithubConnection, GITHUB_CLIENT_ID } from './github.js';
 import al from '../core/alerts.js';
@@ -306,6 +306,8 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
         const client = await conn.login();
         try { await whoAndSites(rec, conn, client); } finally { await client.close().catch(() => {}); }
       }
+      // cancelled (the card is gone) while the sign-in was finishing: drop what arrived
+      if (!loadList().some(x => x.id === rec.id)) throw cancelledError();
       updateRec(rec);
       setLive(rec.id, { busy: false, step: null, error: null });
       const needsSite = (rec.service === 'jira' || rec.service === 'sentry') && !rec.site;
@@ -313,11 +315,13 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
       return { ok: true, id: rec.id, needsSite, sites: rec.sites || [] };
     } catch (e) {
       // login não concluído: some da lista
+      const cancelled = isCancelled(e) || !loadList().some(x => x.id === rec.id);
       saveList(loadList().filter(x => x.id !== rec.id));
       conn.forget();
-      conns.delete(rec.id);
+      if (conns.get(rec.id) === conn) conns.delete(rec.id);
       delete live[rec.id];
       emit();
+      if (cancelled) return { ok: false, cancelled: true };
       throw new Error(friendly(e, SERVICES[service].name));
     }
   }
@@ -335,9 +339,10 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
     return status();
   }
 
+  // also the Cancel button of a sign-in under way: it stops the sign-in and nothing of it is kept
   function disconnect(id) {
     const rec = loadList().find(x => x.id === id);
-    if (rec) { const c = connFor(rec); if (c.cancel) c.cancel(); c.forget(); }
+    if (rec) connFor(rec).forget();
     conns.delete(id);
     delete live[id];
     saveList(loadList().filter(x => x.id !== id));
