@@ -21,6 +21,14 @@ const PULLS_VARS = {
   review: 'is:pr is:open review-requested:@me archived:false sort:updated-desc',
 };
 
+// As organizações do usuário, numa chamada à parte (se ela falhar, os PRs vêm do mesmo jeito).
+// Uma organização que restringe apps OAuth e não liberou o Morrow some da busca de PRs sem erro
+// nenhum; é por esta lista que dá para avisar. "private" conta os repositórios privados que o token
+// enxerga (zero numa organização que bloqueou o Morrow).
+const ORGS_QUERY = `query {
+  viewer { organizations(first: 50) { nodes { login private: repositories(first: 0, privacy: PRIVATE) { totalCount } } } }
+}`;
+
 const CI = { SUCCESS: 'ok', FAILURE: 'fail', ERROR: 'fail', PENDING: 'running', EXPECTED: 'running' };
 
 function toItem(pr, kind) {
@@ -47,7 +55,7 @@ function toItem(pr, kind) {
   };
 }
 
-// { login, items, owners, warning }
+// { login, items, owners, blocked, warning }
 function parsePulls(json) {
   const data = (json && json.data) || {};
   const seen = new Set();
@@ -65,13 +73,80 @@ function parsePulls(json) {
   for (const it of items) it.status = statusText(it);
   const owners = [...new Set(items.map(i => i.owner).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const errs = (json && json.errors) || [];
-  const sso = errs.find(e => /saml|sso/i.test(e.message || '') || e.type === 'FORBIDDEN');
+  const blocked = new Set();
+  let sso = null;
+  for (const e of errs) {
+    const org = oauthBlockedOrg(e, []);
+    if (org) blocked.add(org);
+    else if (!sso && (/saml|sso/i.test(e.message || '') || e.type === 'FORBIDDEN')) sso = e;
+  }
   return {
     login: (data.viewer || {}).login || null,
     items,
     owners,
+    blocked: [...blocked].sort((a, b) => a.localeCompare(b)),
     warning: sso ? t('Uma organização usa SSO e não liberou o Morrow: os PRs dela não aparecem. Autorize o app “Morrow” na página da organização no GitHub.') : null,
   };
+}
+
+// { orgs, noPrivate, blocked }: organizações do usuário, as em que o token não vê nenhum repositório
+// privado (bloqueadas ou só com repositórios públicos) e as que o GitHub disse que bloqueiam o Morrow
+function parseOrgs(json) {
+  const nodes = ((((json && json.data) || {}).viewer || {}).organizations || {}).nodes || [];
+  const blocked = new Set();
+  for (const e of (json && json.errors) || []) { const org = oauthBlockedOrg(e, nodes); if (org) blocked.add(org); }
+  const byName = (a, b) => a.localeCompare(b);
+  return {
+    orgs: [...new Set(nodes.map(o => o && o.login).filter(Boolean))].sort(byName),
+    noPrivate: nodes.filter(o => o && o.login && !((o.private || {}).totalCount > 0)).map(o => o.login).sort(byName),
+    blocked: [...blocked].sort(byName),
+  };
+}
+
+// Erro de uma organização que restringe apps OAuth e não liberou o Morrow. O GitHub diz
+// "the `ACME` organization has enabled OAuth App access restrictions"; sem o nome na mensagem,
+// vale o caminho do erro dentro de viewer.organizations. SAML/SSO fica de fora (tem aviso próprio).
+function oauthBlockedOrg(e, orgNodes) {
+  const msg = String((e && e.message) || '');
+  if (/oauth app access restrictions/i.test(msg)) {
+    const m = msg.match(/the `([^`]+)` organization/i) || msg.match(/`([^`]+)`/);
+    if (m) return m[1];
+  } else if (/saml|sso/i.test(msg)) return null;
+  const p = (e && e.path) || [];
+  if (p[0] === 'viewer' && p[1] === 'organizations' && p[2] === 'nodes' && Number.isInteger(p[3]) && (e.type === 'FORBIDDEN' || /oauth/i.test(msg))) {
+    const node = orgNodes[p[3]];
+    if (node && node.login) return node.login;
+  }
+  return null;
+}
+
+// Organizações cujos PRs provavelmente faltam porque não liberaram o Morrow:
+// - as que o GitHub disse que restringem apps OAuth (certeza);
+// - as marcadas para a área que não trouxeram nenhum PR e em que o token não vê nenhum repositório
+//   privado (é o que sobra quando o acesso é negado em silêncio).
+// Com organizações marcadas, só interessam as da área.
+function blockedOwners(pulls, orgs, chosen = []) {
+  const low = s => String(s || '').toLowerCase();
+  const pick = new Set((chosen || []).map(low));
+  const withPrs = new Set(((pulls || {}).items || []).map(i => low(i.owner)));
+  const noPriv = new Set(((orgs || {}).noPrivate || []).map(low));
+  const out = new Map();
+  for (const o of [...((pulls || {}).blocked || []), ...((orgs || {}).blocked || [])]) if (!pick.size || pick.has(low(o))) out.set(low(o), o);
+  for (const o of chosen || []) {
+    const k = low(o);
+    if (!out.has(k) && !withPrs.has(k) && noPriv.has(k)) out.set(k, o);
+  }
+  return [...out.values()].sort((a, b) => a.localeCompare(b));
+}
+
+// página do GitHub em que o usuário pede (ou, se for dono, concede) o acesso da organização ao Morrow
+const accessUrl = clientId => `https://github.com/settings/connections/applications/${encodeURIComponent(clientId)}`;
+
+function accessWarning(orgs) {
+  if (!orgs || !orgs.length) return null;
+  return orgs.length === 1
+    ? t('A organização {orgs} não liberou o Morrow: os PRs dela não aparecem.', { orgs: orgs[0] })
+    : t('As organizações {orgs} não liberaram o Morrow: os PRs delas não aparecem.', { orgs: orgs.join(', ') });
 }
 
 // o que mais importa no PR, numa frase curta (kept in Portuguese as data; the screen shows t(status))
@@ -109,4 +184,4 @@ function suggestOwners(owners, areaName) {
   return owners.filter(o => { const n = norm(o).replace(/[^a-z0-9]/g, ''); return words.some(w => n.includes(w) || (n.length >= 3 && w.includes(n))); });
 }
 
-module.exports = { PULLS_QUERY, PULLS_VARS, parsePulls, statusText, sortPulls, prRank, issueKeyOf, suggestOwners };
+module.exports = { PULLS_QUERY, PULLS_VARS, ORGS_QUERY, parsePulls, parseOrgs, statusText, sortPulls, prRank, issueKeyOf, suggestOwners, blockedOwners, accessUrl, accessWarning };

@@ -46,3 +46,62 @@ test('issueKeyOf finds the issue key in the branch or title', () => {
 test('suggestOwners matches organizations by the area name', () => {
   assert.deepEqual(gh.suggestOwners(['boltenergy', 'lucasfbb'], 'Bolt'), ['boltenergy']);
 });
+
+// ---------- organizations that restrict OAuth apps and haven't approved Morrow ----------
+const OAUTH_MSG = org => `Although you appear to have the correct authorization credentials, the \`${org}\` organization has enabled OAuth App access restrictions, meaning that data access to third-parties is limited.`;
+const orgsJson = (nodes, errors) => ({ data: { viewer: { organizations: { nodes } } }, ...(errors ? { errors } : {}) });
+
+test('parseOrgs lists the organizations and the ones where no private repo is visible', () => {
+  const r = gh.parseOrgs(orgsJson([
+    { login: 'acme', private: { totalCount: 4 } },
+    { login: 'L-IA-TAX', private: { totalCount: 0 } },
+    { login: 'public-club', private: { totalCount: 0 } },
+    null,
+  ]));
+  assert.deepEqual(r.orgs, ['acme', 'L-IA-TAX', 'public-club']);
+  assert.deepEqual(r.noPrivate, ['L-IA-TAX', 'public-club']);
+  assert.deepEqual(r.blocked, []);
+});
+
+test('parseOrgs reads the OAuth restriction error by name or by path, and leaves SSO alone', () => {
+  const nodes = [{ login: 'acme', private: { totalCount: 1 } }, { login: 'beta', private: null }, null];
+  const r = gh.parseOrgs(orgsJson(nodes, [
+    { type: 'FORBIDDEN', path: ['viewer', 'organizations', 'nodes', 2], message: OAUTH_MSG('L-IA-TAX') },
+    { type: 'FORBIDDEN', path: ['viewer', 'organizations', 'nodes', 1, 'private'], message: 'Forbidden' },
+    { type: 'FORBIDDEN', path: ['viewer', 'organizations', 'nodes', 0], message: 'Resource protected by organization SAML enforcement.' },
+  ]));
+  assert.deepEqual(r.blocked, ['beta', 'L-IA-TAX']);
+});
+
+test('parsePulls tells an OAuth restriction apart from SSO', () => {
+  const blocked = gh.parsePulls({ data: { mine: { nodes: [] } }, errors: [{ type: 'FORBIDDEN', message: OAUTH_MSG('Bolt-Energy') }] });
+  assert.deepEqual(blocked.blocked, ['Bolt-Energy']);
+  assert.equal(blocked.warning, null);
+  const sso = gh.parsePulls({ data: { mine: { nodes: [null] } }, errors: [{ type: 'FORBIDDEN', message: 'Resource protected by organization SAML enforcement.' }] });
+  assert.deepEqual(sso.blocked, []);
+  assert.match(sso.warning, /SSO/);
+});
+
+test('blockedOwners: what GitHub reported, plus ticked organizations with no PR and no private repo', () => {
+  const pulls = gh.parsePulls({ data: { mine: { nodes: [pr()] } } }); // a PR from acme
+  const orgs = gh.parseOrgs(orgsJson([
+    { login: 'acme', private: { totalCount: 0 } },
+    { login: 'L-IA-TAX', private: { totalCount: 0 } },
+    { login: 'public-club', private: { totalCount: 0 } },
+    { login: 'vexa', private: { totalCount: 3 } },
+  ]));
+  // nothing ticked: only what GitHub reported (no guessing across every organization)
+  assert.deepEqual(gh.blockedOwners(pulls, orgs, []), []);
+  assert.deepEqual(gh.blockedOwners(pulls, { ...orgs, blocked: ['Bolt-Energy'] }, []), ['Bolt-Energy']);
+  // ticked for the area: no PR and no private repo visible -> blocked; acme has a PR, vexa has private repos
+  assert.deepEqual(gh.blockedOwners(pulls, orgs, ['acme', 'l-ia-tax', 'vexa']), ['l-ia-tax']);
+  // ticked organizations hide what GitHub reported for other areas
+  assert.deepEqual(gh.blockedOwners(pulls, { ...orgs, blocked: ['Bolt-Energy'] }, ['vexa']), []);
+});
+
+test('accessUrl and accessWarning point to the Morrow app page on GitHub', () => {
+  assert.equal(gh.accessUrl('Ov23lio2wPqExblivbF3'), 'https://github.com/settings/connections/applications/Ov23lio2wPqExblivbF3');
+  assert.equal(gh.accessWarning([]), null);
+  assert.match(gh.accessWarning(['L-IA-TAX']), /L-IA-TAX/);
+  assert.match(gh.accessWarning(['a', 'b']), /a, b/);
+});

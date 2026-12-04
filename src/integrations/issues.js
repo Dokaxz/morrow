@@ -89,7 +89,7 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
           id: rec.id, service: rec.service, name: SERVICES[rec.service].name, label: rec.label || '', area: rec.area || null, areaName: area ? area.name : null,
           site: rec.site || null, sites: rec.sites || [], needsSite: (rec.service === 'jira' || rec.service === 'sentry') && !rec.site && (rec.sites || []).length > 1,
           alerts: isAlert(rec.service), region: rec.region || null, filter: rec.filter || '',
-          owners: rec.owners || [], ownersSeen: rec.ownersSeen || [], warning: c.warning || null,
+          owners: rec.owners || [], ownersSeen: rec.ownersSeen || [], warning: c.warning || null, access: c.access || null,
           connected: connFor(rec).hasTokens(), lastSync: c.lastSync || null, count: (c.items || []).length, ...(live[rec.id] || {}),
         };
       }),
@@ -210,8 +210,12 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
   // PRs abertos seus e os que pedem o seu review; filtra pelas organizações escolhidas para a área
   async function fetchGithub(rec, conn) {
     const r = gh.parsePulls(await conn.graphql(gh.PULLS_QUERY, gh.PULLS_VARS));
+    // organizações do usuário: entram na lista para marcar mesmo sem PR visível (a que bloqueou o
+    // Morrow não traz PR nenhum). Se a consulta falhar, os PRs seguem sem esse aviso.
+    let orgs = { orgs: [], noPrivate: [], blocked: [] };
+    try { orgs = gh.parseOrgs(await conn.graphql(gh.ORGS_QUERY, {})); } catch (e) { if (e && e.needsLogin) throw e; }
     if (r.login) rec.label = r.login;
-    rec.ownersSeen = [...new Set([...(rec.ownersSeen || []), ...r.owners])].sort((a, b) => a.localeCompare(b));
+    rec.ownersSeen = [...new Set([...(rec.ownersSeen || []), ...r.owners, ...orgs.orgs, ...orgs.blocked, ...r.blocked])].sort((a, b) => a.localeCompare(b));
     if (!rec.owners) {
       // primeira vez: escolhe sozinho as organizações com o nome da área (Bolt -> boltenergy)
       const area = getAreas().find(a => a.folder === rec.area);
@@ -220,7 +224,9 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
     }
     updateRec(rec);
     const owners = rec.owners && rec.owners.length ? new Set(rec.owners.map(o => o.toLowerCase())) : null;
-    return { items: gh.sortPulls(r.items.filter(i => !owners || owners.has(i.owner.toLowerCase()))), warning: r.warning };
+    const blocked = gh.blockedOwners(r, orgs, rec.owners || []);
+    const access = blocked.length ? { orgs: blocked, text: gh.accessWarning(blocked), url: gh.accessUrl(GITHUB_CLIENT_ID) } : null;
+    return { items: gh.sortPulls(r.items.filter(i => !owners || owners.has(i.owner.toLowerCase()))), warning: r.warning, access };
   }
 
   async function syncOne(rec) {
@@ -229,8 +235,8 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
     setLive(rec.id, { busy: true, error: null, step: 'sync' });
     let client;
     try {
-      let items, warning = null;
-      if (rec.service === 'github') ({ items, warning } = await fetchGithub(rec, conn));
+      let items, warning = null, access = null;
+      if (rec.service === 'github') ({ items, warning, access } = await fetchGithub(rec, conn));
       else {
         client = await conn.client();
         if ((rec.service === 'jira' || rec.service === 'sentry') && !rec.sites) { await whoAndSites(rec, conn, client); updateRec(rec); }
@@ -242,7 +248,7 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
       const cache = loadCache();
       const prev = cache.byConn[rec.id] || {};
       const before = new Set((prev.items || []).map(i => i.key));
-      cache.byConn[rec.id] = { items, warning, lastSync: new Date().toISOString() };
+      cache.byConn[rec.id] = { items, warning, access, lastSync: new Date().toISOString() };
       saveCache(cache);
       setLive(rec.id, { busy: false, step: null, error: null });
       const fresh = items.filter(i => !before.has(i.key));

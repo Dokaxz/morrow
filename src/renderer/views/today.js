@@ -5,7 +5,7 @@ import { areaMark, areaOf, inArea, setArea } from '../areas/areas.js';
 import { askDialog } from '../assistant/ask.js';
 import { dailyDialog } from '../assistant/daily.js';
 import { agentOf, mixedAgents, pickSessions, sessionClick, sessionRow, sessionsDialog, sessionsFor } from '../connections/sessions.js';
-import { alertRow, alertsDialog, areaByFolder, isAlertItem, isPR, issueClick, issueInArea, issueRow, issuesDialog, prRow, sortedIssues } from '../connections/issues.js';
+import { accessNote, alertRow, alertsDialog, areaByFolder, isAlertItem, isPR, issueClick, issueInArea, issueRow, issuesDialog, prRow, sortedIssues } from '../connections/issues.js';
 import { areaDialog } from '../dialogs/area.js';
 import { overlay } from '../dialogs/overlay.js';
 import { reminderDialog } from '../dialogs/reminder.js';
@@ -64,6 +64,8 @@ export function renderToday() {
     const iss = sortedIssues(S.issues.filter(i => !isPR(i) && !isAlertItem(i) && inCard(i)));
     const prs = S.issues.filter(i => isPR(i) && inCard(i));
     const alerts = S.issues.filter(i => isAlertItem(i) && inCard(i));
+    // GitHub connections of this card with an organization that hasn't approved Morrow (its PRs are missing)
+    const ghBlocked = (S.issuesStatus.connections || []).filter(c => c.service === 'github' && c.access && (S.area ? c.area === S.area.folder : (g ? c.area === g.folder : !areaByFolder(c.area))));
     // Claude Code and Codex sessions: the card without an area only gets the ones that need you or are running
     const cs = pickSessions(sessionsFor(g), { recent: !!g || !S.areas.length || !!S.area });
     const csWaiting = cs.filter(s => s.status === 'waiting').length;
@@ -75,7 +77,7 @@ export function renderToday() {
     total.today += today.length;
     total.late += late.length;
     total.tasks += tasks.length;
-    if (!g && !S.area && !late.length && !today.length && !next.length && !tasks.length && !recent.length && !iss.length && !prs.length && !alerts.length && !cs.length) return '';
+    if (!g && !S.area && !late.length && !today.length && !next.length && !tasks.length && !recent.length && !iss.length && !prs.length && !alerts.length && !cs.length && !ghBlocked.length) return '';
     const name = g ? g.name : (S.areas.length ? t('Geral') : t('Tudo'));
     const color = g ? g.color : 'var(--faint)';
     const empty = !late.length && !today.length && !tasks.length && !iss.length && !prs.length && !alerts.length && !csLive;
@@ -105,10 +107,11 @@ export function renderToday() {
       html += `<div class="sec">${t('Issues')}</div>${shown.map(issueRow).join('')}`;
       if (iss.length > shown.length) html += `<p class="more-line"><a data-act="issues">${t('e mais {n}', { n: iss.length - shown.length })}</a></p>`;
     }
-    if (prs.length) {
+    if (prs.length || ghBlocked.length) {
       const shown = prs.slice(0, 5);
       html += `<div class="sec">${t('Pull requests')}</div>${shown.map(prRow).join('')}`;
       if (prs.length > shown.length) html += `<p class="more-line"><a data-act="issues">${t('e mais {n}', { n: prs.length - shown.length })}</a></p>`;
+      html += ghBlocked.map(c => accessNote(c, 'more-line')).join('');
     }
     if (tasks.length) {
       const shown = tasks.slice(0, 8);
@@ -175,6 +178,7 @@ $('#today').addEventListener('click', async e => {
   else if (a === 'issues') issuesDialog();
   else if (a === 'alerts') alertsDialog();
   else if (a === 'sessions') sessionsDialog();
+  else if (a === 'gh-access' && act.dataset.url) api.openLink(act.dataset.url);
 });
 
 // abre a tela Hoje na primeira vez do dia que o app aparece

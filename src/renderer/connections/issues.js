@@ -131,6 +131,11 @@ export function renderAlertsNav() {
   });
 }
 
+// aviso de organização que não liberou o app OAuth do Morrow, com o link para pedir ou conceder acesso
+export const accessNote = (c, cls = 'g-note') => (c && c.access && c.access.orgs && c.access.orgs.length
+  ? `<p class="${cls} gh-access">${esc(c.access.text || '')} <a data-act="gh-access" data-url="${esc(c.access.url || '')}">${t('Pedir ou conceder acesso')}</a></p>`
+  : '');
+
 export let issuesBox = null;
 export let issuesPick = null; // serviço escolhendo a área antes do login
 
@@ -174,6 +179,7 @@ export function connRow(c) {
     ${filter ? `<div class="conn-fields">${filter}</div>` : ''}
     ${owners}
     ${c.warning ? `<p class="g-note">${esc(c.warning)}</p>` : ''}
+    ${accessNote(c)}
     ${c.error ? `<p class="g-error">${esc(c.error)}</p>` : ''}
   </div>`;
 }
@@ -285,6 +291,7 @@ export function issuesDialog(cfg = ISSUES_DIALOG) {
       if (ok) { await api.issuesDisconnect(c.id); loadReminders(); }
     } else if (act === 'copy-code' && c) { navigator.clipboard.writeText(c.userCode || '').then(() => toast(t('Código copiado')), () => {}); }
     else if (act === 'open-code' && c) api.openLink(c.verifyUrl || 'https://github.com/login/device');
+    else if (act === 'gh-access' && b.dataset.url) api.openLink(b.dataset.url);
     else if (act === 'remove-now' && c) { await api.issuesDisconnect(c.id); loadReminders(); }
     else if (act === 'reconnect' && c) {
       const r = await connectIssues(c.service, c.area, c.region ? { region: c.region } : {});
