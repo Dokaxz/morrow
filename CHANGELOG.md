@@ -6,6 +6,14 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.19.8 · December 3, 2026
+
+### New
+- With an area picked on the left, the Office shows only that area's room, filling the screen, and the count at the top covers only its sessions. Switching areas redraws it right away; **All areas** shows every room, as before.
+
+### Novidades
+- Com uma área escolhida à esquerda, o Escritório mostra só a sala dela, ocupando a tela, e a contagem no topo considera só as sessões dela. Ao trocar de área ele se redesenha na hora; **Todas as áreas** mostra todas as salas, como antes.
+
 ## 0.19.7 · December 3, 2026
 
 ### New
