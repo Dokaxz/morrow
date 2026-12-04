@@ -6,16 +6,18 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
-## Unreleased
+## 0.19.5 · December 3, 2026
 
 ### New
 - A **Cancel** button while Morrow waits for you to sign in in the browser: Jira, Linear and GitHub (Issues and PRs), Sentry and Datadog (Production), Granola (Meetings) and ChatGPT (Assistant). It stops the sign-in right away and keeps nothing of it; if you finish in the browser afterwards, Morrow ignores it. You can connect again at once.
+- On Today, **and N more** under issues, pull requests, production alerts, agent sessions and open tasks now opens the rest of the list right in the card, with **show less** to fold it back. It used to open the Issues and PRs dialog (or another one) instead.
 
 ### Fixes
 - Long dialogs (Issues and PRs, Production, Meetings, Claude, Assistant, Theme and language, an agent session) no longer cut their content off against the footer. Only the middle scrolls, with room after the last item, and a line over the footer shows there is more below; it goes away at the end. Dialogs also stop short of the bottom of the window, and a session's details keep the Close button in view.
 
 ### Novidades
 - Um botão **Cancelar** enquanto o Morrow espera o seu login no navegador: Jira, Linear e GitHub (Issues e PRs), Sentry e Datadog (Produção), Granola (Reuniões) e ChatGPT (Assistente). Ele para o login na hora e não guarda nada dele; se você terminar no navegador depois, o Morrow ignora. Dá para conectar de novo em seguida.
+- No Hoje, o **e mais N** embaixo de issues, pull requests, alertas de produção, sessões dos agentes e tarefas abertas agora abre o resto da lista no próprio card, com **mostrar menos** para recolher. Antes ele abria o diálogo de Issues e PRs (ou outro).
 
 ### Correções
 - Os diálogos longos (Issues e PRs, Produção, Reuniões, Claude, Assistente, Tema e idioma, a sessão de um agente) não cortam mais o conteúdo rente ao rodapé. Só o meio rola, com espaço depois do último item, e uma linha sobre o rodapé mostra que há mais embaixo; ela some no fim. Os diálogos também param antes da borda de baixo da janela, e os detalhes de uma sessão mantêm o botão Fechar à vista.
