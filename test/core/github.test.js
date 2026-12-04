@@ -105,3 +105,12 @@ test('accessUrl and accessWarning point to the Morrow app page on GitHub', () =>
   assert.match(gh.accessWarning(['L-IA-TAX']), /L-IA-TAX/);
   assert.match(gh.accessWarning(['a', 'b']), /a, b/);
 });
+
+test('oauthRestricted: the REST 403 an organization gives when it has not approved Morrow', () => {
+  const msg = 'Although you appear to have the correct authorization credentials, the `L-IA-TAX` organization has enabled OAuth App access restrictions, meaning that data access to third-parties is limited.';
+  assert.equal(gh.oauthRestricted({ status: 403, json: { message: msg } }), true);
+  assert.equal(gh.oauthRestricted({ status: 403, json: { message: 'Resource not accessible by integration' } }), false);
+  assert.equal(gh.oauthRestricted({ status: 404, json: { message: 'Not Found' } }), false);
+  assert.equal(gh.oauthRestricted({ status: 200, json: { state: 'active' } }), false);
+  assert.equal(gh.oauthRestricted(null), false);
+});

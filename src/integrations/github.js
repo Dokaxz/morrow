@@ -76,12 +76,20 @@ export function createGithubConnection({ store, openExternal, version = '0' }) {
     return json; // pode vir com "errors" parciais (organização com SSO)
   }
 
+  // GET na API REST: { status, json }, sem lançar erro por status (quem chama decide)
+  async function rest(p) {
+    if (!auth.token) throw Object.assign(new Error(t('Conecte o GitHub primeiro')), { needsLogin: true });
+    const res = await fetch(`${API}${p}`, { headers: headers({ Authorization: `Bearer ${auth.token}`, Accept: 'application/vnd.github+json' }) });
+    return { status: res.status, json: await res.json().catch(() => null) };
+  }
+
   return {
     get auth() { return auth; },
     save,
     hasTokens: () => !!auth.token,
     login,
     graphql,
+    rest,
     cancel() { cancelled = true; },
     forget() { cancelled = true; auth = {}; store.remove(); },
   };

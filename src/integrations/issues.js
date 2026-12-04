@@ -225,6 +225,15 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
     updateRec(rec);
     const owners = rec.owners && rec.owners.length ? new Set(rec.owners.map(o => o.toLowerCase())) : null;
     const blocked = gh.blockedOwners(r, orgs, rec.owners || []);
+    // A lista de organizações acima pede read:org, que o login do Morrow não tem: sem ela, as
+    // organizações marcadas para a área que não trouxeram PR são conferidas uma a uma pela API REST.
+    const low = s => String(s || '').toLowerCase();
+    const withPrs = new Set(r.items.map(i => low(i.owner)));
+    const toCheck = (rec.owners || []).filter(o => low(o) !== low(r.login) && !withPrs.has(low(o)) && !blocked.some(b => low(b) === low(o))).slice(0, 10);
+    for (const o of toCheck) {
+      try { if (gh.oauthRestricted(await conn.rest(`/user/memberships/orgs/${encodeURIComponent(o)}`))) blocked.push(o); } catch (e) { if (e && e.needsLogin) throw e; }
+    }
+    blocked.sort((a, b) => a.localeCompare(b));
     const access = blocked.length ? { orgs: blocked, text: gh.accessWarning(blocked), url: gh.accessUrl(GITHUB_CLIENT_ID) } : null;
     return { items: gh.sortPulls(r.items.filter(i => !owners || owners.has(i.owner.toLowerCase()))), warning: r.warning, access };
   }

@@ -139,6 +139,12 @@ function blockedOwners(pulls, orgs, chosen = []) {
   return [...out.values()].sort((a, b) => a.localeCompare(b));
 }
 
+// resposta REST de uma organização que restringe apps OAuth e não liberou o Morrow (403 com essa frase).
+// Serve sem a permissão read:org, que o login do Morrow não pede.
+function oauthRestricted(res) {
+  return !!res && res.status === 403 && /oauth app access restrictions/i.test(String((res.json || {}).message || ''));
+}
+
 // página do GitHub em que o usuário pede (ou, se for dono, concede) o acesso da organização ao Morrow
 const accessUrl = clientId => `https://github.com/settings/connections/applications/${encodeURIComponent(clientId)}`;
 
@@ -184,4 +190,4 @@ function suggestOwners(owners, areaName) {
   return owners.filter(o => { const n = norm(o).replace(/[^a-z0-9]/g, ''); return words.some(w => n.includes(w) || (n.length >= 3 && w.includes(n))); });
 }
 
-module.exports = { PULLS_QUERY, PULLS_VARS, ORGS_QUERY, parsePulls, parseOrgs, statusText, sortPulls, prRank, issueKeyOf, suggestOwners, blockedOwners, accessUrl, accessWarning };
+module.exports = { PULLS_QUERY, PULLS_VARS, ORGS_QUERY, parsePulls, parseOrgs, statusText, sortPulls, prRank, issueKeyOf, suggestOwners, blockedOwners, oauthRestricted, accessUrl, accessWarning };
