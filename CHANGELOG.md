@@ -6,6 +6,14 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.19.13 · December 4, 2026
+
+### Fixes
+- Jira: when Atlassian turned the access down inside a search reply, Morrow didn't renew it and the card showed the raw error (`{"error":true,"message":"Authentication failed..."}`). Now it renews the access in the background and searches again; if that isn't possible, the card says the access expired and offers **Connect again**.
+
+### Correções
+- Jira: quando a Atlassian recusava o acesso dentro da resposta da busca, o Morrow não renovava e o cartão mostrava o erro cru (`{"error":true,"message":"Authentication failed..."}`). Agora ele renova o acesso em segundo plano e busca de novo; se não der, o cartão avisa que o acesso expirou e oferece **Conectar de novo**.
+
 ## 0.19.12 · December 4, 2026
 
 ### New
