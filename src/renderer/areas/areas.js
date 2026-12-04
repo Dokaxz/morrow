@@ -8,6 +8,7 @@ import { S } from '../lib/state.js';
 import { closeFile, openFile } from '../notes/open.js';
 import { updateCalBadge } from '../reminders/data.js';
 import { renderCalendar } from '../views/calendar.js';
+import { renderOffice } from '../views/office.js';
 import { renderRail } from '../views/rail.js';
 import { renderToday } from '../views/today.js';
 import { flatFiles, refreshTree, renderTree } from '../views/tree.js';
@@ -90,6 +91,7 @@ export async function setArea(a, { open = true } = {}) {
   renderTree();
   if (S.view === 'calendar') renderCalendar();
   if (S.view === 'today') renderToday();
+  if (S.view === 'office') renderOffice();
 }
 
 export async function saveAreas(list, select) {

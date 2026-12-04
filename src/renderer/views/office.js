@@ -130,7 +130,9 @@ let staticLayer = null;
 function roomsNow() {
   const rooms = [];
   const vis = g => pickSessions(sessionsFor(g), { recent: true });
-  if (!S.areas.length) rooms.push({ key: '', name: t('Tudo'), color: null, sessions: vis(null) });
+  // an area picked in the rail: only its room
+  if (S.area) rooms.push({ key: S.area.folder, name: S.area.name, color: S.area.color, sessions: vis(S.area) });
+  else if (!S.areas.length) rooms.push({ key: '', name: t('Tudo'), color: null, sessions: vis(null) });
   else {
     for (const a of S.areas) rooms.push({ key: a.folder, name: a.name, color: a.color, sessions: vis(a) });
     const loose = vis(null);
@@ -743,7 +745,7 @@ function bubble(cx, bottom, text, bg, ink, maxW) {
 
 // ---------------------------------------------------------------- the view
 function counts() {
-  const all = S.csess.enabled ? S.csess.sessions : [];
+  const all = S.area ? sessionsFor(S.area) : S.csess.enabled ? S.csess.sessions : [];
   return { waiting: all.filter(isWaiting).length, working: all.filter(s => s.status === 'working').length };
 }
 
