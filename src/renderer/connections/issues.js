@@ -48,12 +48,13 @@ export function prsOfIssue(issue) {
 }
 // keys are the Portuguese status values from github-core.js (data); the screen shows tv(status)
 export const PR_TONE = { 'pede o seu review': 'ask', conflito: 'bad', 'CI falhou': 'bad', 'pediram mudanças': 'bad', aprovado: 'good', 'aprovado, CI rodando': 'good', rascunho: 'mute' };
-export function prRow(p) {
+// short: inside a repository group the repository name is already in the heading, so only "#743"
+export function prRow(p, { short = false } = {}) {
   const issue = S.issues.find(i => !isPR(i) && i.area === p.area && prsOfIssue(i).includes(p));
   return `<div class="rem issue pr" data-issue="${esc(p.conn)}|${esc(p.key)}">
     <img class="iss-logo" src="${issueLogo('github')}" alt="" title="GitHub">
     <div class="rem-body">
-      <div class="rem-title"><a class="iss-key" data-act="iss-open" title="${t('Abrir no {service}', { service: 'GitHub' })}">${esc(p.key)}</a> ${esc(p.title)}</div>
+      <div class="rem-title"><a class="iss-key" data-act="iss-open" title="${t('Abrir no {service}', { service: 'GitHub' })}">${esc(short ? p.key.slice(p.key.lastIndexOf('#')) : p.key)}</a> ${esc(p.title)}</div>
       <div class="rem-meta"><span class="iss-st pr-${PR_TONE[p.status] || 'wait'}">${esc(tv(p.status))}</span>${p.comments ? ` · ${tn(p.comments, '{n} comentário', '{n} comentários')}` : ''}${issue ? ` · ${esc(issue.key)}` : ''}</div>
     </div>
   </div>`;

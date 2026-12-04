@@ -52,6 +52,23 @@ function slice(list, key, limit) {
   return { shown, more };
 }
 
+// PRs of several repositories: one small group per repository, in the order of the most urgent PR
+// of each (the PRs keep their priority order inside the group). One repository: the plain list.
+function prGroups(shown, all) {
+  const name = p => p.repo || p.key.slice(0, p.key.lastIndexOf('#'));
+  if (new Set(all.map(name)).size < 2) return shown.map(p => prRow(p)).join('');
+  const groups = new Map();
+  for (const p of shown) { const k = name(p); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); }
+  // the short name (b2b) unless two organizations have a repository with the same name
+  const shortOf = k => k.slice(k.indexOf('/') + 1);
+  const clash = new Set([...new Set(all.map(name))].map(shortOf).filter((s, i, a) => a.indexOf(s) !== i));
+  return [...groups].map(([k, list]) => {
+    const total = all.filter(p => name(p) === k).length;
+    const label = clash.has(shortOf(k)) ? k : shortOf(k);
+    return `<div class="pr-repo"><span>${esc(label)}</span><em>${total}</em></div>${list.map(p => prRow(p, { short: true })).join('')}`;
+  }).join('');
+}
+
 export function renderToday() {
   const el = $('#today');
   if (!S.root) { el.innerHTML = ''; return; }
@@ -120,7 +137,7 @@ export function renderToday() {
     }
     if (prs.length || ghBlocked.length) {
       const { shown, more } = slice(prs, gk + '|prs', 5);
-      html += `<div class="sec">${t('Pull requests')}</div>${shown.map(prRow).join('')}${more}`;
+      html += `<div class="sec">${t('Pull requests')}</div>${prGroups(shown, prs)}${more}`;
       html += ghBlocked.map(c => accessNote(c, 'more-line')).join('');
     }
     if (tasks.length) {

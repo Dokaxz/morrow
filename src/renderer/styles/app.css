@@ -367,6 +367,8 @@ body.view-calendar #btn-calendar { color: var(--accent); background: var(--activ
 .day-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
 .sec { font-size: var(--fs-2xs); font-weight: var(--fw-bold); color: var(--faint); text-transform: uppercase; letter-spacing: var(--tracking-caps); margin: 16px 0 6px; }
 .sec.late { color: var(--overdue); }
+.pr-repo { display: flex; align-items: baseline; gap: 6px; margin: 10px 0 4px 2px; font-family: var(--mono); font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--accent); }
+.pr-repo em { font-style: normal; font-weight: normal; color: var(--faint); }
 .cal-day .none { color: var(--faint); line-height: 1.5; margin: 6px 0; }
 .cal-day .tip { color: var(--faint); font-size: var(--fs-xs); line-height: 1.5; margin-top: 22px; }
 .cal-day .tip code { font-family: var(--mono); font-size: var(--fs-2xs); background: var(--code-bg); padding: 1px 4px; border-radius: var(--r-xs); color: var(--text); }
