@@ -6,6 +6,20 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.19.4 · December 3, 2026
+
+### New
+- When a GitHub organization hasn't approved Morrow, its pull requests don't show up. GitHub gives no error for this, so they used to just go missing. Now the GitHub connection and the Today card say which organization it is, with a link to request or grant access.
+
+### Fixes
+- With the Microsoft Store version of Claude, Claude could still see areas you had turned off in Connections > Claude, or miss ones you had turned on, and what it changed didn't show up in Morrow. The areas shared with Claude and the list of what it changed now live in your notes folder (in `.morrow`), and Morrow points Claude Code to the folder you have open by itself. After updating, check the areas in Connections > Claude.
+
+### Novidades
+- Quando uma organização do GitHub não liberou o Morrow, os pull requests dela não aparecem. O GitHub não avisa nenhum erro nesse caso, então eles simplesmente sumiam. Agora a conexão do GitHub e o card do Hoje mostram qual é a organização, com um link para pedir ou conceder o acesso.
+
+### Correções
+- Com o Claude da Microsoft Store, o Claude ainda podia ver áreas que você tinha desligado em Conexões > Claude, ou não ver as que você tinha liberado, e o que ele mudava não aparecia no Morrow. As áreas liberadas para o Claude e a lista do que ele mudou agora ficam na sua pasta de notas (em `.morrow`), e o Morrow aponta o Claude Code para a pasta que está aberta sozinho. Depois de atualizar, confira as áreas em Conexões > Claude.
+
 ## 0.19.3 · December 3, 2026
 
 ### New
