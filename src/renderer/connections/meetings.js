@@ -39,6 +39,7 @@ export const MEETING_SOURCES = [
     logo: 'assets/integrations/granola.png',
     state: () => S.granola,
     connect: () => api.granolaConnect(),
+    cancel: () => api.granolaCancel(),
     sync: () => api.granolaSync(),
     disconnect: () => api.granolaDisconnect(),
     planNote: g => (g.plan === 'free' ? t('No plano gratuito do Granola, chegam as reuniões dos últimos 30 dias, sem a transcrição.') : ''),
@@ -51,7 +52,7 @@ export function sourceCard(src) {
   let line, btns = '', details = '';
   if (waiting) {
     line = t('Esperando o login no navegador…');
-    details = `<div class="g-wait"><div class="spin"></div><div>${t('Abrimos o {service} no seu navegador. Entre na sua conta e autorize o Morrow; depois é só voltar para cá.', { service: esc(src.name) })}</div></div>`;
+    details = `<div class="g-wait"><div class="spin"></div><div>${t('Abrimos o {service} no seu navegador. Entre na sua conta e autorize o Morrow; depois é só voltar para cá.', { service: esc(src.name) })}</div><button class="btn small" data-act="cancel">${t('Cancelar')}</button></div>`;
   } else if (!g.connected) {
     line = t('Não conectado');
     btns = `<button class="btn primary small" data-act="connect">${t('Conectar')}</button>`;
@@ -85,7 +86,7 @@ export function meetingsDialog() {
   const paint = () => {
     box.innerHTML = `<h2>${svg('<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/>', 18)} ${t('Reuniões')}</h2>
       <p class="g-lead">${t('Traga as reuniões do app que você usa para anotar. Elas chegam como notas na pasta do cliente certo, com o resumo e os próximos passos como tarefas.')}</p>
-      <div class="src-list">${MEETING_SOURCES.map(sourceCard).join('')}</div>
+      <div class="src-list dialog-body">${MEETING_SOURCES.map(sourceCard).join('')}</div>
       <div class="actions"><span class="src-legal">${t('Os nomes e logos identificam as integrações; o Morrow não tem vínculo com esses apps.')}</span><button class="btn" data-act="close">${t('Fechar')}</button></div>`;
   };
   paint();
@@ -103,7 +104,10 @@ export function meetingsDialog() {
     if (act === 'connect') {
       S.granola = { ...S.granola, busy: true, step: 'login', error: null }; paint(); renderGranolaNav();
       const r = await src.connect();
-      if (!r.ok) { S.granola = { ...S.granola, busy: false, step: null, error: r.error }; paint(); renderGranolaNav(); }
+      if (!r.ok && !r.cancelled) { S.granola = { ...S.granola, busy: false, step: null, error: r.error }; paint(); renderGranolaNav(); }
+    } else if (act === 'cancel') {
+      S.granola = { ...S.granola, busy: false, step: null, error: null }; paint(); renderGranolaNav();
+      await src.cancel();
     } else if (act === 'sync') {
       const r = await src.sync();
       if (r.ok) toast(r.added ? granolaImportedText(r) : t('Nenhuma reunião nova no {service}', { service: src.name }));

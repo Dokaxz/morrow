@@ -12,6 +12,10 @@ import { t, getLang } from '../core/i18n/index.js';
 
 export const PORTS = [47823, 47824, 47825, 47826];
 
+// A sign-in the person gave up on (the Cancel button): callers drop it quietly, with no error on screen.
+export const cancelledError = () => Object.assign(new Error(t('Login cancelado')), { cancelled: true });
+export const isCancelled = e => !!(e && e.cancelled);
+
 export function secretStore(file, safeStorage) {
   return {
     load() {
@@ -84,7 +88,9 @@ function listen(expectedState, service) {
       server.listen(PORTS[i], '127.0.0.1', () => {
         const timer = setTimeout(() => done.rej(new Error(t('O login demorou demais. Tente de novo.'))), 5 * 60 * 1000);
         const close = () => { clearTimeout(timer); server.close(); };
-        resolve({ port: PORTS[i], code: codePromise.finally(close), close });
+        const code = codePromise.finally(close);
+        code.catch(() => {}); // a cancel before anyone waits for the code is not an unhandled rejection
+        resolve({ port: PORTS[i], code, close, cancel: () => done.rej(cancelledError()) });
       });
     };
     tryPort(0);
@@ -101,8 +107,11 @@ export function createMcpConnection({ service, servers, store, openExternal, ver
   let auth = testAuth || store.load();
   const save = () => { if (!testAuth) store.save(auth); };
   const serverUrl = () => new URL(auth.server || servers[0]);
+  let attempt = null; // the sign-in under way: { cancelled, srv, before }
 
-  function provider(port, expectedState) {
+  // run: the sign-in this provider belongs to; once it is cancelled, nothing it receives is kept
+  function provider(port, expectedState, run = null) {
+    const live = () => !(run && run.cancelled);
     const redirectUrl = `http://localhost:${port}/callback`;
     return {
       get redirectUrl() { return redirectUrl; },
@@ -111,13 +120,14 @@ export function createMcpConnection({ service, servers, store, openExternal, ver
       },
       state: () => expectedState,
       clientInformation: () => (auth.client && (auth.client.redirect_uris || []).includes(redirectUrl) ? auth.client : undefined),
-      saveClientInformation: info => { auth.client = { ...info, redirect_uris: info.redirect_uris || [redirectUrl] }; save(); },
+      saveClientInformation: info => { if (!live()) return; auth.client = { ...info, redirect_uris: info.redirect_uris || [redirectUrl] }; save(); },
       tokens: () => auth.tokens,
-      saveTokens: tokens => { auth.tokens = tokens; save(); },
-      redirectToAuthorization: url => openExternal(url.toString()),
-      saveCodeVerifier: v => { auth.verifier = v; save(); },
+      saveTokens: tokens => { if (!live()) return; auth.tokens = tokens; save(); },
+      redirectToAuthorization: url => { if (live()) openExternal(url.toString()); },
+      saveCodeVerifier: v => { if (!live()) return; auth.verifier = v; save(); },
       codeVerifier: () => auth.verifier,
       invalidateCredentials: scope => {
+        if (!live()) return;
         if (scope === 'all' || scope === 'tokens') delete auth.tokens;
         if (scope === 'all' || scope === 'client') delete auth.client;
         if (scope === 'all' || scope === 'verifier') delete auth.verifier;
@@ -126,19 +136,24 @@ export function createMcpConnection({ service, servers, store, openExternal, ver
     };
   }
 
-  const transportFor = (url, port, state) => new StreamableHTTPClientTransport(url, { authProvider: provider(port, state), fetch: scopedFetch(scopes) });
+  const transportFor = (url, port, state, run) => new StreamableHTTPClientTransport(url, { authProvider: provider(port, state, run), fetch: scopedFetch(scopes) });
 
-  async function openClient(url, port, state) {
+  async function openClient(url, port, state, run) {
     const client = new Client({ name: 'Morrow', version });
-    await client.connect(transportFor(url, port, state));
+    await client.connect(transportFor(url, port, state, run));
     return client;
   }
 
   // login no navegador; devolve um cliente pronto
   async function login() {
     const expectedState = crypto.randomBytes(16).toString('hex');
-    const srv = await listen(expectedState, service);
+    const run = { cancelled: false, srv: null, before: JSON.stringify(auth) };
+    attempt = run;
+    const stop = () => { if (run.cancelled) throw cancelledError(); };
+    let srv;
     try {
+      srv = run.srv = await listen(expectedState, service);
+      stop();
       let lastErr;
       for (const s of auth.server ? [auth.server, ...servers.filter(x => x !== auth.server)] : servers) {
         const url = new URL(s);
@@ -146,28 +161,51 @@ export function createMcpConnection({ service, servers, store, openExternal, ver
         try {
           let client;
           try {
-            client = await openClient(url, srv.port, expectedState);
+            client = await openClient(url, srv.port, expectedState, run);
           } catch (e) {
+            stop();
             if (!(e instanceof UnauthorizedError)) throw e;
             // o navegador abriu na tela de login; espera o retorno
             const code = await srv.code;
-            await transportFor(url, srv.port, expectedState).finishAuth(code);
-            client = await openClient(url, srv.port, expectedState);
+            stop();
+            await transportFor(url, srv.port, expectedState, run).finishAuth(code);
+            stop();
+            client = await openClient(url, srv.port, expectedState, run);
           }
+          if (run.cancelled) { await client.close().catch(() => {}); stop(); }
           auth.server = s;
           if (!auth.tokens) auth.open = true; // servidor sem login (só nos testes locais)
           save();
           return client;
         } catch (e) {
           lastErr = e;
+          stop();
           // só tenta o próximo endereço se este não existe; erro de login para aqui
           if (!/\b(404|405|410)\b|not found|gone/i.test(String(e && e.message))) throw e;
         }
       }
       throw lastErr || new Error(t('Não consegui falar com o {service}', { service }));
+    } catch (e) {
+      if (!run.cancelled) throw e;
+      // cancelled: back to what was saved before this sign-in, with nothing half-done left behind
+      if (!testAuth) {
+        auth = JSON.parse(run.before);
+        if (Object.keys(auth).length) store.save(auth); else store.remove();
+      }
+      throw cancelledError();
     } finally {
-      srv.close();
+      if (srv) srv.close();
+      if (attempt === run) attempt = null;
     }
+  }
+
+  // Cancel button: stops the sign-in under way (closes the local callback server); a result that
+  // still arrives afterwards is dropped
+  function cancel() {
+    if (!attempt) return false;
+    attempt.cancelled = true;
+    if (attempt.srv) attempt.srv.cancel();
+    return true;
   }
 
   // cliente já autorizado (para sincronizar); renova o token sozinho quando preciso
@@ -198,10 +236,12 @@ export function createMcpConnection({ service, servers, store, openExternal, ver
     save,
     hasTokens: () => !!(auth && (auth.tokens || auth.open)),
     login,
+    cancel,
     client,
     call,
     callFull,
-    forget() { auth = {}; if (!testAuth) store.remove(); },
+    // also during a sign-in: that one then leaves nothing behind, not even what was saved before it
+    forget() { if (attempt) attempt.before = '{}'; cancel(); auth = {}; if (!testAuth) store.remove(); },
   };
 }
 

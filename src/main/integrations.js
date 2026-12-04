@@ -70,8 +70,9 @@ function syncGranola() {
 }
 ipcMain.handle('granola:status', () => (ctx.granola ? ctx.granola.status() : { connected: false }));
 ipcMain.handle('granola:connect', async () => {
-  try { await ctx.granola.connect(); return { ok: true }; } catch (e) { return { ok: false, error: String(e.message || e) }; }
+  try { await ctx.granola.connect(); return { ok: true }; } catch (e) { return { ok: false, cancelled: !!e.cancelled, error: String(e.message || e) }; }
 });
+ipcMain.handle('granola:cancel', () => ctx.granola.cancel());
 ipcMain.handle('granola:sync', async () => {
   try { const r = await ctx.granola.sync(); return { ok: true, ...r }; } catch (e) { return { ok: false, error: String(e.message || e) }; }
 });
@@ -120,7 +121,8 @@ ipcMain.handle('issues:note', (e, id, key) => ctx.issues.note(id, key));
 // ---------- IA opcional com o plano do ChatGPT ("Continuar com o ChatGPT") ----------
 const aiErr = err => ({ ok: false, error: String(err.message || err), code: err.code || null, limit: !!err.limit, morrowLimit: err.morrowLimit || null, partial: err.partial || '' });
 ipcMain.handle('ai:status', () => (ctx.ai ? ctx.ai.status() : { connected: false }));
-ipcMain.handle('ai:connect', async () => { try { return { ok: true, ...(await ctx.ai.connect()) }; } catch (err) { return aiErr(err); } });
+ipcMain.handle('ai:connect', async () => { try { return { ok: true, ...(await ctx.ai.connect()) }; } catch (err) { return { ...aiErr(err), cancelled: !!err.cancelled }; } });
+ipcMain.handle('ai:cancel', () => ctx.ai.cancelLogin());
 ipcMain.handle('ai:disconnect', async () => { try { return { ok: true, ...(await ctx.ai.disconnect()) }; } catch (err) { return aiErr(err); } });
 ipcMain.handle('ai:models', async () => { try { return { ok: true, models: await ctx.ai.models() }; } catch (err) { return aiErr(err); } });
 ipcMain.handle('ai:setModel', (e, slug) => ctx.ai.setModel(slug));

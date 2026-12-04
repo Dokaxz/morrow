@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import core from '../core/granola.js';
-import { createMcpConnection, secretStore, friendly } from './mcp-connection.js';
+import { createMcpConnection, secretStore, friendly, cancelledError } from './mcp-connection.js';
 import { t } from '../core/i18n/index.js';
 
 // MORROW_GRANOLA_MCP só é usado nos testes locais (servidor falso)
@@ -52,19 +52,36 @@ export function createGranola({ userData, getRoot, getAreas, safeStorage, openEx
     } catch { /* informativo */ }
   }
 
+  let loginRun = 0; // a cancel moves it on, so a sign-in that finishes later is dropped
   async function connect() {
     if (status.busy) return status;
+    const run = ++loginRun;
     emit({ busy: true, error: null, step: 'login' });
     try {
       const client = await conn.login();
-      await refreshAccount(client);
+      if (run === loginRun) await refreshAccount(client);
       await client.close().catch(() => {});
+      if (run !== loginRun) {
+        // cancelled just as the sign-in finished: forget it, unless a new sign-in has started since
+        if (status.step !== 'login') conn.forget();
+        throw cancelledError();
+      }
       emit({ connected: true, busy: false, step: null, email: conn.auth.email, plan: conn.auth.plan });
       sync({ reason: 'primeira' }).catch(() => {});
     } catch (e) {
+      if (run !== loginRun) throw e.cancelled ? e : cancelledError();
       emit({ busy: false, step: null, error: friendly(e, 'Granola') });
       throw e;
     }
+    return status;
+  }
+
+  // Cancel button while the browser sign-in is open
+  function cancel() {
+    if (status.step !== 'login') return status;
+    loginRun++;
+    conn.cancel();
+    emit({ busy: false, step: null, error: null });
     return status;
   }
 
@@ -202,6 +219,7 @@ export function createGranola({ userData, getRoot, getAreas, safeStorage, openEx
   return {
     status: () => ({ ...status, ...vaultInfo() }),
     connect,
+    cancel,
     disconnect,
     sync,
     learnFromMove,

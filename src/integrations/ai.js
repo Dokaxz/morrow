@@ -27,11 +27,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // erro com código para a tela decidir o que mostrar
 const fail = (code, message, extra = {}) => Object.assign(new Error(message), { code, ...extra });
+const cancelled = () => fail('cancelled', t('Login cancelado'), { cancelled: true });
 
 export function createAI({ userData, safeStorage, openExternal, onStatus = () => {}, version = '0' }) {
   const store = secretStore(path.join(userData, 'ai-chatgpt.bin'), safeStorage);
   let auth = store.load(); // { client_id, email, sub, id_token, access_token, refresh_token, expires_at, scopes, model }
   let busy = null;
+  let attempt = null; // the sign-in under way: { cancelled, srv }
   let refreshing = null;
   const save = () => store.save(auth);
 
@@ -180,7 +182,9 @@ export function createAI({ userData, safeStorage, openExternal, onStatus = () =>
         server.listen(PORTS[i], '127.0.0.1', () => {
           const timer = setTimeout(() => done.rej(fail('timeout', t('O login demorou demais. Tente de novo.'))), 5 * 60 * 1000);
           const close = () => { clearTimeout(timer); server.close(); };
-          resolve({ port: PORTS[i], result: result.finally(close), close });
+          const out = result.finally(close);
+          out.catch(() => {}); // a cancel before anyone waits is not an unhandled rejection
+          resolve({ port: PORTS[i], result: out, close, cancel: () => done.rej(cancelled()) });
         });
       };
       tryPort(0);
@@ -226,9 +230,13 @@ export function createAI({ userData, safeStorage, openExternal, onStatus = () =>
     emit({ busy: 'login' });
     const state = rand(), nonce = rand(), verifier = rand();
     const challenge = b64url(crypto.createHash('sha256').update(verifier).digest());
+    const run = { cancelled: false, srv: null };
+    attempt = run;
+    const stop = () => { if (run.cancelled) throw cancelled(); };
     let srv;
     try {
-      srv = await listen(state);
+      srv = run.srv = await listen(state);
+      stop();
       const redirect = `http://127.0.0.1:${srv.port}/auth/callback`;
       const firstTime = !auth.client_id;
       const q = new URLSearchParams({
@@ -247,6 +255,7 @@ export function createAI({ userData, safeStorage, openExternal, onStatus = () =>
       if (auth.email) q.set('login_hint', auth.email);
       openExternal(`${AUTH}/api/accounts/authorize?${q.toString()}`);
       const { code, clientId: issued } = await srv.result;
+      stop();
       let clientId = auth.client_id;
       if (firstTime) {
         if (!issued || issued === 'dynamic_agent_client') throw fail('registration', t('O ChatGPT não concluiu o registro do Morrow. Tente de novo.'));
@@ -256,7 +265,9 @@ export function createAI({ userData, safeStorage, openExternal, onStatus = () =>
       }
       const tok = await postForm(`${AUTH}/api/accounts/oauth/token`, { grant_type: 'authorization_code', client_id: clientId, code, code_verifier: verifier, redirect_uri: redirect, resource: RESOURCE });
       if (!tok.ok || !tok.json.access_token) throw fail(tok.json.error || 'token', tok.json.error_description || t('O ChatGPT recusou o login. Tente de novo.'));
+      stop();
       const claims = await verifyIdToken(tok.json.id_token, clientId, nonce);
+      stop(); // cancelled while the tokens were on their way: none of it is kept
       if (auth.sub && auth.client_id === clientId && claims.sub !== auth.sub) throw fail('account', t('Você entrou com outra conta do ChatGPT. Saia do ChatGPT no navegador e tente de novo.'));
       auth = {
         ...auth,
@@ -275,11 +286,23 @@ export function createAI({ userData, safeStorage, openExternal, onStatus = () =>
       emit({ busy: null });
       return status();
     } catch (e) {
-      emit({ busy: null });
-      throw e;
+      if (attempt === run) emit({ busy: null });
+      throw run.cancelled ? cancelled() : e;
     } finally {
       if (srv) srv.close();
+      if (attempt === run) attempt = null;
     }
+  }
+
+  // Cancel button while the browser sign-in is open: closes the local callback server at once
+  function cancelLogin() {
+    if (attempt) {
+      attempt.cancelled = true;
+      if (attempt.srv) attempt.srv.cancel();
+      attempt = null;
+    }
+    emit({ busy: null });
+    return status();
   }
 
   // renova o acesso perto do fim (o acesso dura 1 h; a renovação, 30 dias e se renova junto)
@@ -399,5 +422,5 @@ export function createAI({ userData, safeStorage, openExternal, onStatus = () =>
     return text;
   }
 
-  return { status, connect, disconnect, models, setModel, setWelcomed, setLimits, refreshPlan, ask, usageUrl: USAGE_URL };
+  return { status, connect, cancelLogin, disconnect, models, setModel, setWelcomed, setLimits, refreshPlan, ask, usageUrl: USAGE_URL };
 }

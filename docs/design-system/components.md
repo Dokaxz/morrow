@@ -37,6 +37,8 @@ const close = overlay(box, onClose);
 - `h2` header (15 px, 600). An icon in the title uses `--accent`.
 - Supporting text: `.g-lead`. Note: `.g-note`/`.g-foot` (`--faint`). Error: `.g-error` (`--danger`).
 - Actions: `.actions`, aligned right; legal text or a hint on the left in `.src-legal`.
+- Long content goes in a `.dialog-body` between the header and `.actions` (it can carry its own class too, as in `src-list dialog-body`). The title and the footer stay put and only the body scrolls, with a stable scrollbar gutter and room below the last item. A dialog without a `.dialog-body` scrolls as a whole, with `.actions` pinned at the bottom. Nothing is ever cut off: dialogs stop `--sp-6` above the bottom of the window.
+- Scroll edges: `overlay()` watches the scrolling and turns them into `--divider` lines: `.more-below` on the dialog while content continues under the footer, `.more-above` on a body scrolled away from the top. At the end of the scroll the footer line goes away.
 
 ## Lists and rows
 

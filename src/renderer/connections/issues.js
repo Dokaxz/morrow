@@ -147,7 +147,7 @@ export function connRow(c) {
     </div></div>`;
   }
   if (c.busy && c.step === 'login') {
-    return `<div class="conn" data-id="${c.id}"><div class="g-wait"><div class="spin"></div><div>${c.areaName ? t('Abrimos o {service} no seu navegador. Entre na conta da <b>{area}</b> e autorize o Morrow; depois é só voltar para cá.', { service: esc(c.name), area: esc(c.areaName) }) : t('Abrimos o {service} no seu navegador. Entre na conta e autorize o Morrow; depois é só voltar para cá.', { service: esc(c.name) })}</div></div></div>`;
+    return `<div class="conn" data-id="${c.id}"><div class="g-wait"><div class="spin"></div><div>${c.areaName ? t('Abrimos o {service} no seu navegador. Entre na conta da <b>{area}</b> e autorize o Morrow; depois é só voltar para cá.', { service: esc(c.name), area: esc(c.areaName) }) : t('Abrimos o {service} no seu navegador. Entre na conta e autorize o Morrow; depois é só voltar para cá.', { service: esc(c.name) })}</div><button class="btn small" data-act="remove-now">${t('Cancelar')}</button></div></div>`;
   }
   const line = !c.connected ? t('O acesso expirou')
     : c.busy ? t('Sincronizando…')
@@ -211,6 +211,7 @@ export function issueSourceCard(src) {
 export async function connectIssues(service, area, opts) {
   const r = await api.issuesConnect(service, area, opts);
   const alerts = service === 'sentry' || service === 'datadog';
+  if (r.cancelled) return r;
   if (!r.ok) toast(r.error || t('Não deu para conectar'));
   else if (r.needsSite) toast(service === 'sentry' ? t('Escolha qual organização do Sentry é desta empresa') : t('Escolha qual site do Jira é desta empresa'));
   else toast(alerts ? t('Conectado! Os alertas aparecem na tela Hoje') : t('Conectado! As issues aparecem na tela Hoje'));
@@ -240,7 +241,7 @@ export function issuesDialog(cfg = ISSUES_DIALOG) {
     const cs = (S.issuesStatus.connections || []).filter(c => ids.includes(c.service));
     box.innerHTML = `<h2>${svg(cfg.icon, 18)} ${esc(cfg.title)}</h2>
       <p class="g-lead">${esc(cfg.lead)}</p>
-      <div class="src-list">${cfg.sources().map(issueSourceCard).join('')}</div>
+      <div class="src-list dialog-body">${cfg.sources().map(issueSourceCard).join('')}</div>
       <div class="actions"><span class="src-legal">${esc(cfg.legal)}</span>${cs.length ? `<button class="btn" data-act="sync">${t('Sincronizar')}</button>` : ''}<button class="btn" data-act="close">${t('Fechar')}</button></div>`;
   };
   paint();

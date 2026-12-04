@@ -4,6 +4,7 @@
 // O token fica criptografado pelo Windows (safeStorage), como os outros.
 
 import { t } from '../core/i18n/index.js';
+import { cancelledError } from './mcp-connection.js';
 
 // MORROW_GITHUB_* só são usados nos testes locais (servidor falso)
 const LOGIN = process.env.MORROW_GITHUB_LOGIN || 'https://github.com';
@@ -36,6 +37,7 @@ export function createGithubConnection({ store, openExternal, version = '0' }) {
     if (!GITHUB_CLIENT_ID) throw new Error(t('Esta versão do Morrow ainda não tem o app do GitHub configurado.'));
     cancelled = false;
     const d = await post(`${LOGIN}/login/device/code`, { client_id: GITHUB_CLIENT_ID, scope: SCOPE });
+    if (cancelled) throw cancelledError();
     if (d.error) throw new Error(d.error === 'device_flow_disabled' ? t('O login por código está desligado no app do GitHub.') : d.error_description || d.error);
     onCode({ userCode: d.user_code, url: d.verification_uri });
     openExternal(d.verification_uri);
@@ -43,8 +45,10 @@ export function createGithubConnection({ store, openExternal, version = '0' }) {
     const end = Date.now() + (d.expires_in || 900) * 1000;
     while (Date.now() < end) {
       await sleep(wait);
-      if (cancelled) throw new Error(t('Login cancelado'));
+      if (cancelled) throw cancelledError();
       const r = await post(`${LOGIN}/login/oauth/access_token`, { client_id: GITHUB_CLIENT_ID, device_code: d.device_code, grant_type: 'urn:ietf:params:oauth:grant-type:device_code' });
+      // cancelled while GitHub was answering: the token is not kept
+      if (cancelled) throw cancelledError();
       if (r.access_token) {
         auth = { token: r.access_token, scope: r.scope || '' };
         save();
