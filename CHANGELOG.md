@@ -6,6 +6,14 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.20.0 · December 4, 2026
+
+### New
+- **Skill factory** (in the sidebar, below Claude): say what a skill should do and pick the context (an area's notes, its open items, pasted text). ChatGPT writes the skill with your plan, you review it or ask for changes ("make it shorter"), and Morrow installs it in **Claude Code** (`~/.claude/skills`), **Codex** (`~/.agents/skills`) or both. The text is checked as you edit (name, description) and a skill with a password, token or key in it is not installed. Below, the skills already installed for each agent, with how many tokens their descriptions keep loaded in every conversation; open, show the folder or remove them (to the trash). Areas with the AI turned off send nothing to ChatGPT.
+
+### Novidades
+- **Fábrica de skills** (na barra lateral, abaixo de Claude): diga o que a skill deve fazer e escolha o contexto (notas de uma área, as pendências dela, um texto colado). O ChatGPT escreve a skill com o seu plano, você revisa ou pede um ajuste ("deixe mais curta") e o Morrow instala no **Claude Code** (`~/.claude/skills`), no **Codex** (`~/.agents/skills`) ou nos dois. O texto é conferido enquanto você edita (nome, descrição) e uma skill com senha, token ou chave não é instalada. Embaixo, as skills já instaladas em cada agente, com quantos tokens as descrições deixam carregados em toda conversa; dá para abrir, mostrar a pasta ou remover (vai para a lixeira). Áreas com a IA desligada não mandam nada ao ChatGPT.
+
 ## 0.19.16 · December 4, 2026
 
 ### Fixes
