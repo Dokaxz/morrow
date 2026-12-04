@@ -42,9 +42,12 @@ const close = overlay(box, onClose);
 
 ## First-run tour
 
-`src/renderer/shell/tour.js`: a `.tour` layer (`--z-tour`, above dialogs, below the toast) with a `.tour-spot` around the part of the window being explained (`--focus` outline, the rest dimmed with `--overlay`) and a `.tour-pop` balloon (`--tour-w`, same surface as a dialog) with an arrow pointing at it. Each step lists the selectors to highlight; the balloon goes to the right of them, else left, below or above (`placeBalloon()` in `src/core/tour.js`), and is centered when there is nothing to point at.
+`src/renderer/shell/tour.js`: each step opens a screen (Today, Calendar, a note, Agent sessions, Office) or a dialog (new area, reminder, Open note, Meetings, Issues and PRs, Production, Claude, Assistant, Theme and language) and explains it. A `.tour` layer (`--z-tour`, above dialogs, below the toast) dims the window with `--overlay` through an SVG mask, leaving holes over the parts of the step (usually the sidebar item and the screen or dialog it opens), each with a `--focus` ring. The `.tour-pop` balloon (`--tour-w`, same surface as a dialog) points at one of them: to its right, else left, below or above, never covering another lit part; with no room, it goes to the window corner that hides the least (`placeBalloon()` in `src/core/tour.js`), and it is centered when nothing is lit.
 
-- Footer: "Skip the tour" (`.linkish`) on the left, progress dots, Back and the primary Next / Finish. "Step n of N" on top, as text.
+- While touring (`body.touring`) dialogs sit at the right of the window, so the balloon fits beside them, and `#overlay` does not dim on its own.
+- The tour only looks: what it opens is closed unchanged, and at the end (or on Esc) the window goes back to the note or screen that was open before.
+
+- Footer: "Skip the tour" (`.linkish`) on the left, a progress bar, Back and the primary Next / Finish. "Step n of N" on top, as text.
 - Keyboard: Esc skips, ← and → move, Tab stays inside the balloon, and app shortcuts wait until the tour closes.
 - Shown once, after the notes folder is chosen (`onboardingDone` in `config.json`; people who used Morrow before the tour existed don't get it on their own). Help › See the tour again and the About dialog replay it.
 

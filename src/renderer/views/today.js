@@ -211,7 +211,7 @@ $('#today').addEventListener('click', async e => {
 
 // abre a tela Hoje na primeira vez do dia que o app aparece
 export function maybeShowToday() {
-  if (!S.root || !$('#overlay').classList.contains('hidden')) return;
+  if (!S.root || !$('#overlay').classList.contains('hidden') || document.body.classList.contains('touring')) return;
   const d = core.ymd(new Date());
   if (S.config.lastTodayDate === d) return;
   S.config.lastTodayDate = d;

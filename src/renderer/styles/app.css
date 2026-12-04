@@ -1031,13 +1031,12 @@ body.view-office #office { display: block; }
 
 /* ---------- first-run tour (shell/tour.js): spotlight on a part of the window + balloon ---------- */
 .tour { position: fixed; inset: 0; z-index: var(--z-tour); }
-.tour.no-spot { background: var(--overlay); animation: fade-in var(--dur-2) var(--ease-out); }
-.tour-spot {
-  position: fixed; border-radius: var(--r-lg); pointer-events: none;
-  box-shadow: 0 0 0 200vmax var(--overlay); outline: 2px solid var(--focus); outline-offset: 0;
-  transition: left var(--dur-3) var(--ease-out), top var(--dur-3) var(--ease-out), width var(--dur-3) var(--ease-out), height var(--dur-3) var(--ease-out);
-}
-.tour.no-spot .tour-spot { display: none; }
+/* the dim around the lit parts: an SVG mask, so a step can light several of them */
+.tour-shade { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; animation: fade-in var(--dur-2) var(--ease-out); }
+.tour-dim { fill: var(--overlay); }
+.tour-rings i { position: fixed; border-radius: var(--r-lg); outline: 2px solid var(--focus); pointer-events: none; }
+/* while touring, dialogs keep to the right so the balloon fits beside them, and the tour does the dimming */
+body.touring #overlay { background: transparent; justify-content: flex-end; padding-right: var(--sp-6); animation: none; }
 .tour-pop {
   position: fixed; width: min(var(--tour-w), calc(100vw - 2 * var(--sp-3))); max-height: calc(100vh - 2 * var(--sp-3));
   display: flex; flex-direction: column; background: var(--raised); color: var(--text);
@@ -1055,13 +1054,11 @@ body.view-office #office { display: block; }
 .tour-foot .linkish { margin: 0; }
 .tour-foot [hidden] { display: none; }
 .tour-foot .btn { padding: 0 var(--sp-3); }
-.tour-dots { flex: 1; display: flex; justify-content: center; gap: var(--sp-1); min-width: 0; }
-.tour-dots i { width: var(--sp-1h); height: var(--sp-1h); border-radius: var(--r-pill); background: var(--border-strong); transition: background var(--dur-2) var(--ease-out), width var(--dur-2) var(--ease-out); }
-.tour-dots i.past { background: var(--faint); }
-.tour-dots i.on { width: var(--sp-4); background: var(--accent-2); }
+.tour-bar { flex: 1; min-width: var(--sp-8); height: var(--sp-1); border-radius: var(--r-pill); background: var(--border-strong); overflow: hidden; }
+.tour-bar i { display: block; height: 100%; border-radius: var(--r-pill); background: var(--accent-2); transition: width var(--dur-3) var(--ease-out); }
 /* the arrow sits on the edge that faces the highlighted element */
 .tour-arrow { position: absolute; width: var(--sp-3); height: var(--sp-3); background: var(--raised); border: 1px solid var(--border); transform: rotate(45deg); pointer-events: none; }
-.tour-pop[data-side="center"] .tour-arrow { display: none; }
+.tour-pop[data-side="center"] .tour-arrow, .tour-pop[data-side="corner"] .tour-arrow { display: none; }
 .tour-pop[data-side="right"] .tour-arrow { left: calc(var(--sp-1h) * -1 - 1px); margin-top: calc(var(--sp-1h) * -1); border-top-color: transparent; border-right-color: transparent; }
 .tour-pop[data-side="left"] .tour-arrow { right: calc(var(--sp-1h) * -1 - 1px); margin-top: calc(var(--sp-1h) * -1); border-bottom-color: transparent; border-left-color: transparent; }
 .tour-pop[data-side="bottom"] .tour-arrow { top: calc(var(--sp-1h) * -1 - 1px); margin-left: calc(var(--sp-1h) * -1); border-bottom-color: transparent; border-right-color: transparent; }

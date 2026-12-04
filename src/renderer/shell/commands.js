@@ -14,7 +14,7 @@ import { setView } from '../views/view.js';
 api.onRemindersChanged(() => loadReminders());
 api.onReminderFired(it => {
   loadReminders();
-  if (document.hasFocus() && $('#overlay').classList.contains('hidden')) reminderAlert(it);
+  if (document.hasFocus() && $('#overlay').classList.contains('hidden') && !document.body.classList.contains('touring')) reminderAlert(it);
 });
 api.onReminderAdvance((it, raw) => editLine(it.file, it.line, it.raw, raw).then(() => loadReminders()));
 api.onCommand((name, payload) => {
