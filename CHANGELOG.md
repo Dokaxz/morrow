@@ -6,6 +6,14 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.19.15 · December 4, 2026
+
+### New
+- The first-visit tour now opens each screen it explains (areas, Today, Calendar, reminders, notes, Meetings, Issues and PRs, Production, Claude, agent sessions, the Office, the Assistant, theme and language) instead of only pointing at the sidebar. People who already use Morrow don't get it on their own: **Help › See the tour again** (the menu shows with Alt) or **See the tour** in About.
+
+### Novidades
+- O tour do primeiro acesso agora abre cada tela que explica (áreas, Hoje, Calendário, lembretes, notas, Reuniões, Issues e PRs, Produção, Claude, sessões dos agentes, Escritório, Assistente, tema e idioma), em vez de só apontar a barra lateral. Quem já usa o Morrow não recebe o tour sozinho: **Ajuda › Ver o tour de novo** (o menu aparece com Alt) ou **Ver o tour** em Sobre.
+
 ## 0.19.14 · December 4, 2026
 
 ### New
