@@ -6,6 +6,14 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.19.6 · December 3, 2026
+
+### Fixes
+- The warning about a GitHub organization that hasn't approved Morrow (added in 0.19.4) didn't show up, so the area's card just said 0 PRs. The check needed a GitHub permission Morrow's sign-in doesn't ask for. Now the organizations ticked for the area that bring no PR are checked one by one in a way that works with the sign-in you already have, and the card says which organization is blocking Morrow, with the link to grant access.
+
+### Correções
+- O aviso de organização do GitHub que não liberou o Morrow (da 0.19.4) não aparecia, e o card da área só dizia 0 PRs. A checagem precisava de uma permissão do GitHub que o login do Morrow não pede. Agora as organizações marcadas para a área que não trazem PR são conferidas uma a uma de um jeito que funciona com o login que você já tem, e o card diz qual organização está bloqueando o Morrow, com o link para liberar.
+
 ## 0.19.5 · December 3, 2026
 
 ### New
