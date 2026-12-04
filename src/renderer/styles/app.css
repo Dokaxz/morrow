@@ -259,7 +259,7 @@ body.no-file #statusbar span { display: none; }
 .welcome-actions .btn { justify-content: center; min-height: var(--ctrl-lg); }
 
 /* ---------- paleta e caixas ---------- */
-#overlay { position: fixed; inset: 0; z-index: var(--z-overlay); background: var(--overlay); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; animation: fade-in var(--dur-2) var(--ease-out); }
+#overlay { position: fixed; inset: 0; z-index: var(--z-overlay); background: var(--overlay); display: flex; justify-content: center; align-items: flex-start; padding: 12vh 0 var(--sp-6); animation: fade-in var(--dur-2) var(--ease-out); }
 #overlay > * { animation: pop-in var(--dur-3) var(--ease-out); }
 .palette, .dialog {
   width: min(640px, calc(100vw - 32px));
@@ -299,6 +299,16 @@ body.no-file #statusbar span { display: none; }
 .dialog input:where(:not([type="checkbox"], [type="radio"])) { border: 1px solid var(--control-border); border-radius: var(--r-md); background: var(--bg); margin: 10px 16px 0; width: calc(100% - 32px); height: var(--ctrl-lg); padding: 0 11px; font-size: 14px; transition: border-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out); }
 .dialog input:where(:not([type="checkbox"], [type="radio"])):focus { border-color: var(--focus); box-shadow: 0 0 0 3px var(--active); }
 .dialog .actions { display: flex; justify-content: flex-end; gap: 8px; padding: 16px; }
+/* Tall dialogs: the title and the footer stay put and only the body scrolls. A dialog with no .dialog-body
+   scrolls as a whole, with the footer pinned. overlay() adds .more-below while content continues under the
+   footer (a divider on it) and .more-above to a scrolled body (a divider under the header). */
+.dialog { overflow: hidden auto; }
+.dialog > h2, .dialog > .actions { flex: none; }
+.dialog > .actions { position: sticky; bottom: 0; z-index: 1; background: var(--raised); border-top: 1px solid transparent; transition: border-color var(--dur-1) var(--ease-out); }
+.dialog.more-below > .actions { border-top-color: var(--divider); }
+.dialog-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; margin-top: var(--sp-2); padding: var(--sp-1) var(--sp-1h) var(--sp-3) var(--sp-4); border-top: 1px solid transparent; transition: border-color var(--dur-1) var(--ease-out); }
+.dialog-body.more-above { border-top-color: var(--divider); }
+.meetings-dialog, .theme-dialog, .ses-panel { max-height: 100%; }
 .dialog .btn { padding: 0 14px; }
 
 #toast {
@@ -533,7 +543,7 @@ img.mark.card { width: 22px; height: 22px; border-radius: 6px; margin-right: 8px
 .meetings-dialog { width: min(560px, calc(100vw - 32px)); }
 .meetings-dialog h2 { display: flex; align-items: center; gap: 8px; }
 .meetings-dialog h2 svg { color: var(--accent); }
-.src-list { display: flex; flex-direction: column; gap: 10px; margin: 14px 16px 0; }
+.src-list { display: flex; flex-direction: column; gap: 10px; }
 .src-card { border: 1px solid var(--border); border-radius: var(--r-xl); background: var(--bg); padding: 12px 14px; }
 .src-card.on { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
 .src-card header { display: flex; align-items: center; gap: 12px; }
@@ -581,9 +591,6 @@ img.mark.card { width: 22px; height: 22px; border-radius: 6px; margin-right: 8px
 .rem.issue .rem-meta { color: var(--faint); }
 .more-line a { cursor: pointer; color: var(--accent); }
 .chip.issue b { font-family: var(--mono); font-size: 10.5px; }
-.meetings-dialog { max-height: 88vh; display: flex; flex-direction: column; }
-.meetings-dialog .src-list { overflow: auto; min-height: 0; flex: 1 1 auto; padding-bottom: 2px; }
-.meetings-dialog > h2, .meetings-dialog > .g-lead, .meetings-dialog > .actions { flex: none; }
 
 /* ---------- GitHub (PRs) ---------- */
 .gh-code { display: flex; flex-direction: column; gap: 10px; padding: 2px 0; }
@@ -686,7 +693,7 @@ img.mark.card { width: 22px; height: 22px; border-radius: 6px; margin-right: 8px
 .ai-usage { flex-wrap: wrap; row-gap: 4px; }
 
 /* Assistente: painel em seções */
-.ai-panel { margin: 16px 16px 0; border: 1px solid var(--border); border-radius: var(--r-xl); background: var(--bg); overflow: hidden; min-height: 0; overflow-y: auto; }
+.ai-panel { border: 1px solid var(--border); border-radius: var(--r-xl); background: var(--bg); overflow: hidden; }
 .ai-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; }
 .ai-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ai-who b { font-size: var(--fs-lg); color: var(--text-strong); }
@@ -765,10 +772,10 @@ img.mark.card { width: 22px; height: 22px; border-radius: 6px; margin-right: 8px
 @media (prefers-reduced-motion: reduce) { .ring-bar { transition: none; } .ai-dock.busy .ring { animation: none; } }
 
 /* ---------- escolha de tema ---------- */
-.theme-dialog { width: min(820px, calc(100vw - 32px)); max-height: 88vh; }
+.theme-dialog { width: min(820px, calc(100vw - 32px)); }
 .theme-dialog h2 { display: flex; align-items: center; gap: 8px; }
 .theme-dialog h2 svg { color: var(--accent); }
-.theme-list { overflow: auto; min-height: 0; padding: 4px 16px 6px; display: grid; gap: 16px; margin-top: 10px; }
+.theme-list { display: grid; gap: 16px; }
 .theme-group-t { font-size: var(--fs-2xs); font-weight: var(--fw-bold); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--faint); margin-bottom: 8px; }
 .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
 .theme-card { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: var(--r-xl); border: 1px solid var(--border); background: var(--bg); cursor: pointer; text-align: left; transition: border-color var(--dur-1) var(--ease-out), transform var(--dur-2) var(--ease-out); }
@@ -863,7 +870,7 @@ img.mark.card { width: 22px; height: 22px; border-radius: 6px; margin-right: 8px
 .iss-st.ses-st-waiting { background: var(--active); color: var(--accent); font-weight: var(--fw-semibold); }
 .iss-st.ses-st-working { background: var(--info-soft); color: var(--info); }
 .sec.ses-sec-wait { color: var(--accent); }
-.ses-panel { width: min(560px, calc(100vw - 32px)); max-height: 88vh; display: flex; flex-direction: column; overflow: auto; }
+.ses-panel { width: min(560px, calc(100vw - 32px)); }
 .ses-panel h2 { display: flex; align-items: flex-start; gap: var(--sp-2); }
 .ses-panel h2 svg { flex: none; margin-top: 2px; color: var(--accent); }
 .ses-line { margin: var(--sp-1h) var(--sp-4) 0; color: var(--faint); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }

@@ -240,7 +240,7 @@ export function issuesDialog(cfg = ISSUES_DIALOG) {
     const cs = (S.issuesStatus.connections || []).filter(c => ids.includes(c.service));
     box.innerHTML = `<h2>${svg(cfg.icon, 18)} ${esc(cfg.title)}</h2>
       <p class="g-lead">${esc(cfg.lead)}</p>
-      <div class="src-list">${cfg.sources().map(issueSourceCard).join('')}</div>
+      <div class="src-list dialog-body">${cfg.sources().map(issueSourceCard).join('')}</div>
       <div class="actions"><span class="src-legal">${esc(cfg.legal)}</span>${cs.length ? `<button class="btn" data-act="sync">${t('Sincronizar')}</button>` : ''}<button class="btn" data-act="close">${t('Fechar')}</button></div>`;
   };
   paint();

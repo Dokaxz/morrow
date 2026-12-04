@@ -52,7 +52,7 @@ export function claudeDialog() {
     const levels = [['off', t('Desligada')], ['read', t('Só ler')], ['write', t('Ler e escrever')]];
     box.innerHTML = `<h2>${svg(ICO_CLAUDE, 18)} Claude</h2>
       <p class="g-lead">${t('O seu Claude consulta as notas e preenche tarefas, lembretes e notas sozinho, nas áreas que você liberar. Funciona mesmo com o Morrow fechado.')}</p>
-      <div class="src-list">
+      <div class="src-list dialog-body">
         <section class="src-card${on ? ' on' : ''}">
           <header><div class="src-id"><b>Claude Code</b><span class="${on ? 'ok' : ''}">${line}</span></div><div class="src-btns">${btn}</div></header>
           <p class="src-foot">${on ? t('Vale para as próximas conversas do Claude Code. As que já estão abertas precisam ser reiniciadas.') : t('Para o Claude Desktop, o Cursor e outros apps, copie a configuração e cole no arquivo de servidores MCP do app.')}</p>

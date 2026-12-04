@@ -54,7 +54,7 @@ export function themeDialog() {
     box.innerHTML = `<h2>${svg('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>', 18)} ${t('Tema e idioma')}</h2>
       <div class="fields one theme-lang"><label>${t('Idioma')}<select data-lang>${langOpts.map(([v, label]) => `<option value="${v}"${v === langPref ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select></label></div>
       <p class="g-lead">${t('Passe o mouse para ver o tema no app; clique para usar. Os temas seguem as paletas oficiais de cada projeto.')}</p>
-      <div class="theme-list">${groups.map(g => `<div class="theme-group"><div class="theme-group-t">${esc(t(g))}</div><div class="theme-grid">${THEME_LIST.filter(th => th.group === g).map(th => `
+      <div class="theme-list dialog-body">${groups.map(g => `<div class="theme-group"><div class="theme-group-t">${esc(t(g))}</div><div class="theme-grid">${THEME_LIST.filter(th => th.group === g).map(th => `
         <button class="theme-card${th.id === current ? ' on' : ''}" data-theme-id="${th.id}">${themeThumb(th)}<span class="theme-name"><b>${esc(t(th.name))}</b><em>${esc(th.note ? t(th.note) : th.by || (th.type === 'dark' ? t('Escuro') : t('Claro')))}</em></span></button>`).join('')}</div></div>`).join('')}</div>
       <div class="actions"><span class="src-legal">${t('Nomes e paletas pertencem aos seus autores; o Morrow só usa as cores publicadas.')}</span><button class="btn primary" data-act="close">${t('Pronto')}</button></div>`;
   };

@@ -52,7 +52,7 @@ export function aiDialog() {
       <div class="ai-sec"><div class="ai-sec-t">${t('Áreas que a IA pode ler')}</div><div class="ai-chips">${groups.map(g => `<label class="own"><input type="checkbox" data-ai-area="${esc(aiKey(g))}"${aiAllowed(g) ? ' checked' : ''}>${g ? areaMark(g, 'mark conn-mark') : ''}${esc(areaName(g))}</label>`).join('')}</div><p class="ai-muted">${t('Todas começam desligadas. Só o que é de uma área liberada vai para o ChatGPT, e só quando você pede. Confira o contrato de cada cliente (NDA) antes.')}</p></div>`;
     box.innerHTML = `<h2>${svg(ICO_AI, 18)} ${t('Assistente')}</h2>
       <p class="g-lead">${t('Escreva a daily de cada cliente e pergunte sobre as notas, atas e pendências de uma área. Sem conectar, o Morrow continua montando a daily por regras.')}</p>
-      <div class="ai-panel">${head}${secs}</div>
+      <div class="dialog-body"><div class="ai-panel">${head}${secs}</div></div>
       <div class="actions"><span class="src-legal">${t('Usa o login oficial da OpenAI. O Morrow não tem vínculo com a OpenAI.')}</span><button class="btn" data-ai-act="close">${t('Fechar')}</button></div>`;
   };
   paint();

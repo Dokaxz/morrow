@@ -85,7 +85,7 @@ export function meetingsDialog() {
   const paint = () => {
     box.innerHTML = `<h2>${svg('<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/>', 18)} ${t('Reuniões')}</h2>
       <p class="g-lead">${t('Traga as reuniões do app que você usa para anotar. Elas chegam como notas na pasta do cliente certo, com o resumo e os próximos passos como tarefas.')}</p>
-      <div class="src-list">${MEETING_SOURCES.map(sourceCard).join('')}</div>
+      <div class="src-list dialog-body">${MEETING_SOURCES.map(sourceCard).join('')}</div>
       <div class="actions"><span class="src-legal">${t('Os nomes e logos identificam as integrações; o Morrow não tem vínculo com esses apps.')}</span><button class="btn" data-act="close">${t('Fechar')}</button></div>`;
   };
   paint();
