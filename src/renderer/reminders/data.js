@@ -9,6 +9,7 @@ import { S } from '../lib/state.js';
 import { renderCalendar } from '../views/calendar.js';
 import { renderRail } from '../views/rail.js';
 import { renderToday } from '../views/today.js';
+import { renderBoard } from '../views/board.js';
 
 // ---------------------------------------------------------------- lembretes e calendário
 export const DAY = 24 * 3600 * 1000;
@@ -49,6 +50,7 @@ export async function loadReminders() {
   renderIssuesNav();
   if (S.view === 'calendar') renderCalendar();
   if (S.view === 'today') renderToday();
+  if (S.view === 'board') renderBoard();
 }
 
 // pendentes até o fim de hoje (inclui atrasados), por área

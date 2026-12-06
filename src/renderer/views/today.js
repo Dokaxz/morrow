@@ -9,6 +9,7 @@ import { accessNote, alertRow, alertsDialog, areaByFolder, isAlertItem, isPR, is
 import { areaDialog } from '../dialogs/area.js';
 import { kindOf, platformIcon, PLATFORMS } from '../areas/kinds.js';
 import { byDate, newPieceDialog, pieceChange, pieceLate, pieceRow } from '../content/pieces.js';
+import { ICO_BOARD } from './board.js';
 import { overlay } from '../dialogs/overlay.js';
 import { reminderDialog } from '../dialogs/reminder.js';
 import { $, api, esc } from '../lib/dom.js';
@@ -141,6 +142,7 @@ export function renderToday() {
     let html = `<section class="day-card" style="--c:${color}">
       <header>${g ? areaMark(g, 'mark card') : '<i class="dot"></i>'}<h3>${esc(name)}</h3>${isContent && g.platform ? `<span class="plat-pill">${platformIcon(g.platform, 12)} ${esc(PLATFORMS[g.platform].name)}</span>` : ''}
         <span class="counts">${[today.length && t('{n} hoje', { n: today.length }), late.length && tn(late.length, '{n} atrasado', '{n} atrasados'), tasks.length && tn(tasks.length, '{n} tarefa', '{n} tarefas'), iss.length && tn(iss.length, '{n} issue', '{n} issues'), prs.length && tn(prs.length, '{n} PR', '{n} PRs'), alerts.length && tn(alerts.length, '{n} alerta', '{n} alertas'), csWaiting && t('{n} esperando você', { n: csWaiting }), publish.length && t('{n} para publicar', { n: publish.length }), making.length && t('{n} em produção', { n: making.length }), ideas.length && tn(ideas.length, '{n} ideia', '{n} ideias')].filter(Boolean).join(' · ') || t('tudo em dia')}</span>
+        ${isContent ? `<button class="icon-btn" data-board="${esc(g.folder)}" title="${t('Abrir o quadro de produção')}">${svg(ICO_BOARD, 15)}</button>` : ''}
         ${isContent ? `<button class="icon-btn" data-piece-new="${esc(g.folder)}" title="${t('Nova peça (vídeo, post...)')}">${svg('<path d="M12 5v14M5 12h14"/>', 15)}</button>` : ''}
         <button class="icon-btn" data-ai="daily" data-ai-g="${g ? esc(g.folder) : ''}" title="${t('Daily de {name}', { name: esc(name) })}">${svg(ICO_DAILY, 15)}</button>
         <button class="icon-btn" data-ai="ask" data-ai-g="${g ? esc(g.folder) : ''}" title="${t('Perguntar sobre {name}', { name: esc(name) })}">${svg(ICO_ASK, 15)}</button>
@@ -230,6 +232,8 @@ $('#today').addEventListener('click', async e => {
   }
   const more = e.target.closest('[data-more]');
   if (more) { const k = more.dataset.more; if (!expanded.delete(k)) expanded.add(k); renderToday(); return; }
+  const bd = e.target.closest('[data-board]');
+  if (bd) { S.boardArea = bd.dataset.board; setView('board'); return; }
   const np = e.target.closest('[data-piece-new]');
   if (np) { newPieceDialog(S.areas.find(a => a.folder === np.dataset.pieceNew)); return; }
   if (e.target.closest('.stage-sel')) return;

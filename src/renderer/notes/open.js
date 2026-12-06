@@ -105,8 +105,8 @@ export function gotoLine(line0, query) {
 }
 
 export function updateTitle() {
-  if (S.view === 'calendar' || S.view === 'today' || S.view === 'office' || S.view === 'agents' || S.view === 'skills') {
-    const label = S.view === 'today' ? t('Hoje') : S.view === 'office' ? t('Escritório') : S.view === 'agents' ? t('Sessões dos agentes') : S.view === 'skills' ? t('Fábrica de skills') : t('Calendário');
+  if (S.view === 'calendar' || S.view === 'today' || S.view === 'office' || S.view === 'agents' || S.view === 'skills' || S.view === 'board') {
+    const label = S.view === 'today' ? t('Hoje') : S.view === 'office' ? t('Escritório') : S.view === 'agents' ? t('Sessões dos agentes') : S.view === 'skills' ? t('Fábrica de skills') : S.view === 'board' ? t('Quadro') : t('Calendário');
     $('#crumb').textContent = S.area ? S.area.name + ' / ' : '';
     $('#title').textContent = label;
     document.title = `${label} — Morrow`;

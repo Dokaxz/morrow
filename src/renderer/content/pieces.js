@@ -40,7 +40,7 @@ export async function pieceChange(e) {
   return true;
 }
 
-export function newPieceDialog(area, { date = null } = {}) {
+export function newPieceDialog(area, { date = null, stage = 'idea', open = true } = {}) {
   if (!S.root || !area) return;
   const formats = formatsFor(area);
   let format = formats[0];
@@ -55,11 +55,12 @@ export function newPieceDialog(area, { date = null } = {}) {
       <label>${t('Hora')}<input type="time" class="piece-time"></label>
     </div>
     <p class="where">${t('Vira uma nota na pasta <b>{folder}</b> da área, com um roteiro para preencher. A data aparece no calendário.', { folder: esc(`${area.folder}/${t('Conteúdo')}`) })}</p>
-    <div class="actions"><button class="btn" data-a="no">${t('Cancelar')}</button><button class="btn primary" data-a="ok">${t('Criar e abrir')}</button></div>`;
+    <div class="actions"><button class="btn" data-a="no">${t('Cancelar')}</button><button class="btn primary" data-a="ok">${open ? t('Criar e abrir') : t('Criar')}</button></div>`;
   const $title = box.querySelector('.piece-title');
   const $date = box.querySelector('.piece-date');
   const $time = box.querySelector('.piece-time');
   if (date) $date.value = date;
+  if (STAGES.includes(stage) && stage !== 'published') box.querySelector('.piece-stage').value = stage;
   const paint = () => { for (const b of box.querySelectorAll('[data-f]')) b.classList.toggle('on', b.dataset.f === format); };
   paint();
   box.querySelector('.piece-formats').addEventListener('click', e => {
@@ -74,6 +75,7 @@ export function newPieceDialog(area, { date = null } = {}) {
     try {
       const file = await api.contentCreate({ folder: area.folder, title, format, stage: box.querySelector('.piece-stage').value, date: $date.value || null, time: $time.value || null });
       await loadReminders();
+      if (!open) { toast(t('Peça criada')); return; }
       await openFile(file);
       setView('notes');
     } catch (err) { toast(errMsg(err)); }
