@@ -6,6 +6,24 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.21.0 · December 6, 2026
+
+### New
+- **Sync one block or one account.** On Today, the Production, Issues and Pull requests blocks of each area show when they last synced ("Synced today at 20:33") and have their own ⟳, which syncs only those accounts. In the Issues and PRs and Production windows, each account has its own ⟳ and sync time; the button at the bottom is now **Sync all**. When you come back to the Morrow window and the last sync is more than 3 minutes old, it syncs on its own.
+- **Area types**: when you create or edit an area (area menu › Edit name, type, color and image…) you pick **Company**, **Content**, **Project** or **Personal**. Existing areas stay as Company, with no change.
+  - **Content** is a channel or profile, with its platform (YouTube, Instagram, TikTok, LinkedIn, blog, podcast) shown as a badge on the area's icon.
+  - **Project** has a goal and a deadline; its card on Today shows them with the days left.
+- **Content pieces**: in a Content area, **+** creates a piece (video, short, reels, carousel, post, story, article, episode) as a note in the area's `Content` folder, with a ready outline for that format. The note keeps its stage (idea, script, recording, editing, scheduled, published), format and publish date at the top. Today shows the area's pieces in **Publish**, **In production** and **Ideas**, with the stage in a selector; the Calendar shows each publication on its day.
+- **Production board** (**Board** in the sidebar, below Calendar, when you have a Content area): one column per stage. Drag a card to change its stage, or use Tab and ← → (Enter opens the note); **+** on a column creates a piece already in that stage.
+
+### Novidades
+- **Sincronizar um bloco ou uma conta só.** Na tela Hoje, os blocos Produção, Issues e Pull requests de cada área mostram quando sincronizaram ("Sincronizado hoje às 20:33") e têm o próprio ⟳, que sincroniza só aquelas contas. Nas janelas de Issues e PRs e de Produção, cada conta tem o seu ⟳ e a hora; o botão de baixo virou **Sincronizar tudo**. Quando você volta para a janela do Morrow e a última busca tem mais de 3 minutos, ele sincroniza sozinho.
+- **Tipos de área**: ao criar ou editar uma área (menu da área › Editar nome, tipo, cor e imagem…), você escolhe **Empresa**, **Conteúdo**, **Projeto** ou **Pessoal**. As áreas que já existem continuam como Empresa, sem mudar nada.
+  - **Conteúdo** é um canal ou perfil, com a plataforma (YouTube, Instagram, TikTok, LinkedIn, blog, podcast) num selo no ícone da área.
+  - **Projeto** tem objetivo e prazo; o cartão dele na tela Hoje mostra os dois e quantos dias faltam.
+- **Peças de conteúdo**: numa área de Conteúdo, o **+** cria uma peça (vídeo, short, reels, carrossel, post, story, artigo, episódio) como uma nota na pasta `Conteúdo` da área, com um roteiro pronto para o formato. A nota guarda no topo a etapa (ideia, roteiro, gravação, edição, agendado, publicado), o formato e a data de publicar. A tela Hoje mostra as peças da área em **Publicar**, **Em produção** e **Ideias**, com a etapa num seletor; o Calendário mostra cada publicação no dia.
+- **Quadro de produção** (na barra lateral, abaixo do Calendário, quando existe uma área de Conteúdo): uma coluna por etapa. Arraste o cartão para mudar a etapa, ou use Tab e ← → (Enter abre a nota); o **+** de uma coluna cria a peça já naquela etapa.
+
 ## 0.20.0 · December 4, 2026
 
 ### New
