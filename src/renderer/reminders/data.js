@@ -44,6 +44,7 @@ export async function loadReminders() {
     [S.reminders, S.tasks, S.recent] = await Promise.all([api.reminders(), api.tasks(), api.recent()]);
   } catch { S.reminders = []; S.tasks = []; S.recent = []; }
   try { S.issues = await api.issuesList(); } catch { S.issues = []; }
+  try { S.content = await api.contentList(); } catch { S.content = []; }
   updateCalBadge();
   renderIssuesNav();
   if (S.view === 'calendar') renderCalendar();

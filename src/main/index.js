@@ -29,6 +29,7 @@ require('./files');
 require('./areas');
 require('./claude');
 require('./skills');
+require('./content');
 require('./settings');
 
 setChromiumLocale();

@@ -77,7 +77,7 @@ class Vault {
   // ---------- access ----------
   level(key) { const l = this.access[key]; return l === 'read' || l === 'write' ? l : null; }
   groups() {
-    return [...this.areas.map(a => ({ key: a.folder, name: a.name, dir: path.join(this.root, a.folder) })),
+    return [...this.areas.map(a => ({ key: a.folder, name: a.name, dir: path.join(this.root, a.folder), kind: a.kind || 'client', platform: a.platform })),
       { key: GERAL, name: t('Geral'), dir: this.root }]
       .map(g => ({ ...g, level: this.level(g.key) }));
   }
@@ -138,7 +138,7 @@ class Vault {
   async listAreas() {
     const hidden = this.groups().length - this.shared().length;
     const out = [];
-    for (const g of this.shared()) out.push({ area: g.name, access: g.level === 'write' ? 'read and write' : 'read only', notes: (await this.files(g)).length });
+    for (const g of this.shared()) out.push({ area: g.name, ...(g.kind && g.kind !== 'client' ? { kind: g.kind } : {}), ...(g.platform ? { platform: g.platform } : {}), access: g.level === 'write' ? 'read and write' : 'read only', notes: (await this.files(g)).length });
     return { areas: out, not_shared: hidden, ...(out.length ? {} : { how_to_share: 'In Morrow: Connections > Claude.' }) };
   }
 

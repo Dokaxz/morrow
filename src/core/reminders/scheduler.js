@@ -3,6 +3,7 @@
 const fs = require('fs');
 const fsp = fs.promises;
 const { parseText, parseTasks, nextOccurrence, withDate, ymd } = require('./parse');
+const { parseContent } = require('../content');
 
 const DAY = 24 * 3600 * 1000;
 
@@ -14,6 +15,7 @@ class Reminders {
     this.onChange = onChange;
     this.byFile = new Map();
     this.tasksByFile = new Map();
+    this.contentByFile = new Map(); // content pieces (notes with a stage in the frontmatter)
     this.mtimes = new Map();
     this.advancing = new Set();
     this.timer = null;
@@ -43,6 +45,12 @@ class Reminders {
     return out.sort((a, b) => b.mtime - a.mtime || a.line - b.line);
   }
 
+  content() {
+    const out = [];
+    for (const [k, piece] of this.contentByFile) out.push({ ...piece, mtime: (this.mtimes.get(k) || {}).mtime || 0 });
+    return out;
+  }
+
   recent(sinceMs) {
     const out = [];
     for (const v of this.mtimes.values()) if (v.mtime >= sinceMs) out.push(v);
@@ -52,6 +60,7 @@ class Reminders {
   async scanAll(files) {
     this.byFile.clear();
     this.tasksByFile.clear();
+    this.contentByFile.clear();
     this.mtimes.clear();
     this.advancing.clear();
     for (const f of files) await this.scanFile(f, false);
@@ -78,6 +87,8 @@ class Reminders {
     if (items.length) this.byFile.set(k, items); else this.byFile.delete(k);
     const tasks = text == null ? [] : parseTasks(text, file);
     if (tasks.length) this.tasksByFile.set(k, tasks); else this.tasksByFile.delete(k);
+    const piece = text == null ? null : parseContent(text, file);
+    if (piece) this.contentByFile.set(k, piece); else this.contentByFile.delete(k);
     if (text == null) this.mtimes.delete(k); else this.mtimes.set(k, { file, mtime });
     if (notify) { this.onChange(); this.tick(); }
   }

@@ -10,6 +10,7 @@ const { ctx } = require('./context');
 const { cleanName } = require('./vault');
 const { readAreas, areaOfFile } = require('../core/vault-files');
 const { t } = require('../core/i18n');
+const { KINDS, PLATFORMS } = require('../core/content');
 
 const AREA_COLORS = ['#5b5bd6', '#e5484d', '#30a46c', '#f76b15', '#0090ff', '#d6409f', '#12a594', '#e2a336'];
 const areasPath = () => path.join(ctx.root, '.morrow', 'areas.json');
@@ -44,6 +45,14 @@ ipcMain.handle('areas:set', async (e, list) => {
     if (validIcon(a.image)) item.image = a.image;
     const outfit = cleanOutfit(a.outfit); // how the area's agents dress in the Office
     if (outfit) item.outfit = outfit;
+    // what the area is: a client (the default, also for areas from before), a channel or profile, a project, personal life
+    if (KINDS.includes(a.kind) && a.kind !== 'client') item.kind = a.kind;
+    if (item.kind === 'content' && PLATFORMS.includes(a.platform)) item.platform = a.platform;
+    if (item.kind === 'project') {
+      const goal = String(a.goal || '').trim().slice(0, 200);
+      if (goal) item.goal = goal;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(a.due || '')) item.due = a.due;
+    }
     out.push(item);
   }
   await fsp.mkdir(path.dirname(areasPath()), { recursive: true });

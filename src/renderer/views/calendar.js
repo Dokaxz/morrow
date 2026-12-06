@@ -4,6 +4,7 @@ import { t, locale } from '../../core/i18n/index.js';
 import { areaStyle, inArea } from '../areas/areas.js';
 import { areaByFolder, issueClick, issueInArea, issueRow } from '../connections/issues.js';
 import { reminderDialog } from '../dialogs/reminder.js';
+import { pieceChange, pieceRow } from '../content/pieces.js';
 import { $, esc, toast } from '../lib/dom.js';
 import { icoEdit, icoRepeat, icoTrash, svg } from '../lib/icons.js';
 import { S } from '../lib/state.js';
@@ -51,19 +52,29 @@ export function renderCalendar() {
     if (!issBy.has(i.due)) issBy.set(i.due, []);
     issBy.get(i.due).push(i);
   }
+  // content pieces by publish day
+  const pubBy = new Map();
+  for (const p of S.content) {
+    if (!p.date || !inArea(p.file)) continue;
+    if (!pubBy.has(p.date)) pubBy.set(p.date, []);
+    pubBy.get(p.date).push(p);
+  }
   let cells = '';
   for (let i = 0; i < 42; i++) {
     const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
     const k = core.ymd(d);
     const list = by.get(k) || [];
     const issDay = issBy.get(k) || [];
+    const pubDay = pubBy.get(k) || [];
     const cls = ['cell', d.getMonth() !== m.getMonth() && 'out', k === today && 'today', k === S.cal.selected && 'sel', (d.getDay() === 0 || d.getDay() === 6) && 'weekend'].filter(Boolean).join(' ');
     const chips = list.slice(0, 3).map(o =>
       `<div class="chip${o.done ? ' done' : ''}${!o.done && o.at < now ? ' late' : ''}${o.virtual ? ' virtual' : ''}"${areaStyle(o.file)}>${o.time ? `<b>${o.time}</b> ` : ''}${esc(o.title)}</div>`).join('');
-    const room = Math.max(1, 3 - Math.min(list.length, 3));
+    const pubRoom = Math.max(0, 3 - Math.min(list.length, 3));
+    const pubChips = pubDay.slice(0, pubRoom).map(p => `<div class="chip pub${p.stage === 'published' ? ' done' : ''}${p.stage !== 'published' && p.at < now ? ' late' : ''}"${areaStyle(p.file)}>${p.time ? `<b>${p.time}</b> ` : ''}${esc(p.title)}</div>`).join('');
+    const room = Math.max(1, 3 - Math.min(list.length + Math.min(pubDay.length, pubRoom), 3));
     const issChips = issDay.slice(0, room).map(i => `<div class="chip issue${i.due < today ? ' late' : ''}"${areaByFolder(i.area) ? ` style="--c:${areaByFolder(i.area).color}"` : ''}><b>${esc(i.key)}</b> ${esc(i.title)}</div>`).join('');
-    const extra = Math.max(0, list.length - 3) + Math.max(0, issDay.length - room);
-    cells += `<div class="${cls}" data-day="${k}"><span class="num">${d.getDate()}</span>${chips}${issChips}${extra > 0 ? `<div class="more">+${extra}</div>` : ''}</div>`;
+    const extra = Math.max(0, list.length - 3) + Math.max(0, pubDay.length - pubRoom) + Math.max(0, issDay.length - room);
+    cells += `<div class="${cls}" data-day="${k}"><span class="num">${d.getDate()}</span>${chips}${pubChips}${issChips}${extra > 0 ? `<div class="more">+${extra}</div>` : ''}</div>`;
   }
 
   const sel = parseYmd(S.cal.selected);
@@ -99,7 +110,8 @@ export function renderCalendar() {
       </div>
       ${overdue.length ? `<div class="sec late">${t('Atrasados')}</div>${overdue.map((o, i) => reminderRow(o, i)).join('')}` : ''}
       ${overdue.length && dayList.length ? `<div class="sec">${t('Hoje')}</div>` : ''}
-      ${dayList.map((o, i) => reminderRow(o, i + overdue.length)).join('') || `<p class="none">${t('Nada marcado para este dia.')}<br>${t('Clique duas vezes num dia para criar um lembrete.')}</p>`}
+      ${dayList.map((o, i) => reminderRow(o, i + overdue.length)).join('') || ((pubBy.get(S.cal.selected) || []).length ? '' : `<p class="none">${t('Nada marcado para este dia.')}<br>${t('Clique duas vezes num dia para criar um lembrete.')}</p>`)}
+      ${(pubBy.get(S.cal.selected) || []).length ? `<div class="sec">${t('Publicações')}</div>${pubBy.get(S.cal.selected).map(pieceRow).join('')}` : ''}
       ${(issBy.get(S.cal.selected) || []).length ? `<div class="sec">${t('Prazos de issues')}</div>${issBy.get(S.cal.selected).map(issueRow).join('')}` : ''}
       <p class="tip">${t('Dica: qualquer tarefa com data numa nota vira lembrete, assim:')} <code>- [ ] ${t('Pagar a luz')} (@${esc(S.cal.selected)} 10:00)</code></p>
     </aside>`;
@@ -114,6 +126,9 @@ cal.addEventListener('click', async e => {
     return;
   }
   if (await issueClick(e)) return;
+  const op = e.target.closest('[data-open]');
+  if (op) { await openFile(op.dataset.open); setView('notes'); return; }
+  if (e.target.closest('.stage-sel')) return;
   if (await rowAction(e)) return;
   const act = e.target.closest('[data-act]');
   if (act) {
@@ -137,6 +152,7 @@ cal.addEventListener('click', async e => {
     renderCalendar();
   }
 });
+cal.addEventListener('change', e => { pieceChange(e); });
 cal.addEventListener('dblclick', e => {
   const cell = e.target.closest('.cell');
   if (cell) reminderDialog({ date: cell.dataset.day });

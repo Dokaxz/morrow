@@ -4,6 +4,7 @@ import { areaImgUrl, areaInitials, areaPath, saveAreas, setArea } from '../areas
 import { areaDialog } from '../dialogs/area.js';
 import { $, api, esc } from '../lib/dom.js';
 import { svg } from '../lib/icons.js';
+import { platformIcon } from '../areas/kinds.js';
 import { S } from '../lib/state.js';
 import { dueCount } from '../reminders/data.js';
 
@@ -14,7 +15,7 @@ export function renderRail() {
     const n = dueCount(a);
     const url = areaImgUrl(a);
     const face = url ? `<span class="emb"><img src="${url}" alt=""></span>` : `<span>${esc(areaInitials(a.name))}</span>`;
-    return `<button class="area-btn${url ? ' has-img' : ''}${S.area === a ? ' on' : ''}" data-i="${i}" style="--c:${a.color}" title="${esc(a.name)} (Alt+${i + 1})">${face}${n ? `<i class="cnt">${n > 9 ? '9+' : n}</i>` : ''}</button>`;
+    return `<button class="area-btn${url ? ' has-img' : ''}${S.area === a ? ' on' : ''}" data-i="${i}" style="--c:${a.color}" title="${esc(a.name)} (Alt+${i + 1})">${face}${a.kind === 'content' ? `<i class="plat">${platformIcon(a.platform, 10)}</i>` : ''}${n ? `<i class="cnt">${n > 9 ? '9+' : n}</i>` : ''}</button>`;
   }).join('');
   rail.innerHTML = `<button class="area-btn all${S.area ? '' : ' on'}" data-i="-1" title="${t('Todas as áreas (Alt+0)')}">${svg('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>', 18)}</button>
     <div class="rail-sep"></div>${items}
@@ -33,7 +34,7 @@ rail.addEventListener('contextmenu', async e => {
   if (!b || +b.dataset.i < 0) return;
   const a = S.areas[+b.dataset.i];
   const act = await api.contextMenu([
-    { id: 'edit', label: t('Editar nome, cor e imagem…') },
+    { id: 'edit', label: t('Editar nome, tipo, cor e imagem…') },
     ...(a.image ? [{ id: 'noimg', label: t('Tirar a imagem') }] : []),
     { id: 'reveal', label: t('Mostrar pasta no Explorer') },
     '-',
