@@ -66,7 +66,7 @@ contextBridge.exposeInMainWorld('notas', {
   issuesStatus: () => invoke('issues:status'),
   issuesList: () => invoke('issues:list'),
   issuesConnect: (service, area, opts) => invoke('issues:connect', service, area, opts),
-  issuesSync: () => invoke('issues:sync'),
+  issuesSync: opts => invoke('issues:sync', opts),
   issuesUpdate: (id, patch) => invoke('issues:update', id, patch),
   issuesDisconnect: id => invoke('issues:disconnect', id),
   issuesNote: (id, key) => invoke('issues:note', id, key),

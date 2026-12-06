@@ -87,6 +87,11 @@ function syncIssues(force = true) {
   issuesLast = Date.now();
   ctx.issues.sync().catch(() => {});
 }
+// the window came back to the front: a PR reviewed meanwhile shows up without waiting for the 20 min
+function syncIssuesIfStale() {
+  if (issuesLast && Date.now() - issuesLast < 3 * 60 * 1000) return;
+  syncIssues(true);
+}
 function syncAlerts() {
   if (!ctx.issues || SMOKE || !ctx.root) return;
   ctx.issues.sync({ only: 'alerts' }).catch(() => {});
@@ -111,8 +116,14 @@ ipcMain.handle('issues:list', () => (ctx.issues && ctx.root ? ctx.issues.list() 
 ipcMain.handle('issues:connect', async (e, service, area, opts) => {
   try { return await ctx.issues.connect(service, area, opts || {}); } catch (err) { return { ok: false, error: String(err.message || err) }; }
 });
-ipcMain.handle('issues:sync', async () => {
-  try { issuesLast = Date.now(); const r = await ctx.issues.sync(); return { ok: true, ...r }; } catch (err) { return { ok: false, error: String(err.message || err) }; }
+// opts.ids: only those connections (the refresh button of one account); without it, all of them
+ipcMain.handle('issues:sync', async (e, opts) => {
+  try {
+    const ids = opts && Array.isArray(opts.ids) ? opts.ids.map(String) : null;
+    if (!ids) issuesLast = Date.now();
+    const r = await ctx.issues.sync(ids ? { ids } : {});
+    return { ok: true, ...r };
+  } catch (err) { return { ok: false, error: String(err.message || err) }; }
 });
 ipcMain.handle('issues:update', (e, id, patch) => ctx.issues.update(id, patch || {}));
 ipcMain.handle('issues:disconnect', (e, id) => { ctx.issues.disconnect(id); return true; });
@@ -167,4 +178,4 @@ ipcMain.handle('csessions:note', async (e, id, on) => {
 // the notes folder or its areas changed: read again with the new mapping
 function refreshClaudeSessions() { if (ctx.claudeSessions) ctx.claudeSessions.refresh(); }
 
-module.exports = { refreshClaudeSessions, setupIntegrations, syncGranola, syncIssues, resetIssuesTimer };
+module.exports = { refreshClaudeSessions, setupIntegrations, syncGranola, syncIssues, syncIssuesIfStale, resetIssuesTimer };

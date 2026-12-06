@@ -70,6 +70,8 @@ function createWindow() {
     }
   });
   win.on('closed', () => { if (ctx.win === win) ctx.win = null; });
+  // coming back to the window brings the issues and PRs up to date (at most every 3 minutes)
+  win.on('focus', () => require('./integrations').syncIssuesIfStale());
 
   const wc = win.webContents;
   wc.on('will-navigate', e => e.preventDefault());

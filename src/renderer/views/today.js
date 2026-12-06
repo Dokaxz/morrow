@@ -5,7 +5,7 @@ import { areaMark, areaOf, inArea, setArea } from '../areas/areas.js';
 import { askDialog } from '../assistant/ask.js';
 import { dailyDialog } from '../assistant/daily.js';
 import { agentOf, mixedAgents, pickSessions, sessionClick, sessionRow, sessionsDialog, sessionsFor } from '../connections/sessions.js';
-import { accessNote, alertRow, alertsDialog, areaByFolder, isAlertItem, isPR, issueClick, issueInArea, issueRow, issuesDialog, prRow, sortedIssues } from '../connections/issues.js';
+import { accessNote, alertRow, alertsDialog, areaByFolder, isAlertItem, isPR, issueClick, issueInArea, issueRow, issuesDialog, prRow, sortedIssues, syncButton, syncClick } from '../connections/issues.js';
 import { areaDialog } from '../dialogs/area.js';
 import { overlay } from '../dialogs/overlay.js';
 import { reminderDialog } from '../dialogs/reminder.js';
@@ -94,7 +94,13 @@ export function renderToday() {
     const prs = S.issues.filter(i => isPR(i) && inCard(i));
     const alerts = S.issues.filter(i => isAlertItem(i) && inCard(i));
     // GitHub connections of this card with an organization that hasn't approved Morrow (its PRs are missing)
-    const ghBlocked = (S.issuesStatus.connections || []).filter(c => c.service === 'github' && c.access && (S.area ? c.area === S.area.folder : (g ? c.area === g.folder : !areaByFolder(c.area))));
+    const conns = (S.issuesStatus.connections || []).filter(c => (S.area ? c.area === S.area.folder : (g ? c.area === g.folder : !areaByFolder(c.area))));
+    const ghBlocked = conns.filter(c => c.service === 'github' && c.access);
+    // the accounts behind each block, for its ⟳ button (and to show the block even when it is empty)
+    const prConns = conns.filter(c => c.service === 'github');
+    const issConns = conns.filter(c => c.service !== 'github' && !c.alerts);
+    const alertConns = conns.filter(c => c.alerts);
+    const sec = (title, cs, cls = '') => `<div class="sec sec-sync${cls}"><span>${title}</span>${syncButton(cs)}</div>`;
     // Claude Code and Codex sessions: the card without an area only gets the ones that need you or are running
     const cs = pickSessions(sessionsFor(g), { recent: !!g || !S.areas.length || !!S.area });
     const csWaiting = cs.filter(s => s.status === 'waiting').length;
@@ -120,7 +126,7 @@ export function renderToday() {
       </header>`;
     if (alerts.length) {
       const { shown, more } = slice(alerts, gk + '|alerts', 5);
-      html += `<div class="sec late">${t('Produção')}</div>${shown.map(alertRow).join('')}${more}`;
+      html += `${sec(t('Produção'), alertConns, ' late')}${shown.map(alertRow).join('')}${more}`;
     }
     if (cs.length) {
       const { shown, more } = slice(cs, gk + '|sessions', 5);
@@ -131,13 +137,13 @@ export function renderToday() {
     }
     if (late.length) html += `<div class="sec late">${t('Atrasados')}</div>${late.map(r => reminderRow(r, add(r, 'rem'))).join('')}`;
     if (today.length) html += `<div class="sec">${t('Hoje')}</div>${today.map(o => reminderRow(o, add(o, 'rem'))).join('')}`;
-    if (iss.length) {
+    if (iss.length || (g && issConns.length)) {
       const { shown, more } = slice(iss, gk + '|issues', 6);
-      html += `<div class="sec">${t('Issues')}</div>${shown.map(issueRow).join('')}${more}`;
+      html += `${sec(t('Issues'), issConns)}${shown.map(issueRow).join('') || `<p class="sec-none">${t('Nenhuma issue aberta com você.')}</p>`}${more}`;
     }
-    if (prs.length || ghBlocked.length) {
+    if (prs.length || ghBlocked.length || (g && prConns.length)) {
       const { shown, more } = slice(prs, gk + '|prs', 5);
-      html += `<div class="sec">${t('Pull requests')}</div>${prGroups(shown, prs)}${more}`;
+      html += `${sec(t('Pull requests'), prConns)}${prGroups(shown, prs) || (ghBlocked.length ? '' : `<p class="sec-none">${t('Nenhum PR aberto.')}</p>`)}${more}`;
       html += ghBlocked.map(c => accessNote(c, 'more-line')).join('');
     }
     if (tasks.length) {
@@ -191,6 +197,7 @@ $('#today').addEventListener('click', async e => {
   const more = e.target.closest('[data-more]');
   if (more) { const k = more.dataset.more; if (!expanded.delete(k)) expanded.add(k); renderToday(); return; }
   if (sessionClick(e)) return;
+  if (await syncClick(e)) return;
   if (await issueClick(e)) return;
   if (await rowAction(e)) return;
   const op = e.target.closest('[data-open]');

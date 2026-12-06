@@ -282,8 +282,16 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
   }
 
   // only: 'alerts' sincroniza só os alertas de produção (rodam mais vezes que as issues)
-  async function sync({ only = null } = {}) {
+  // ids: só essas conexões (o botão de atualizar de cada conta), em paralelo; pula a que já está sincronizando
+  async function sync({ only = null, ids = null } = {}) {
     if (!getRoot()) return { added: 0 };
+    if (ids) {
+      const want = new Set(ids.map(String));
+      const recs = loadList().filter(rec => want.has(rec.id) && !(live[rec.id] && live[rec.id].busy));
+      const counts = await Promise.all(recs.map(rec => syncOne(rec).catch(() => 0)));
+      onChanged && onChanged();
+      return { added: counts.reduce((a, b) => a + b, 0) };
+    }
     if (syncing) return syncing;
     syncing = (async () => {
       let added = 0;

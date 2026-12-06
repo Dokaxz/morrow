@@ -1,7 +1,7 @@
 // Issues and PRs, Production alerts: rows, connections dialog
 import { placeholder } from '@codemirror/view';
 import core from '../../core/reminders/parse.js';
-import { t, tn, tv, fmtDate } from '../../core/i18n/index.js';
+import { t, tn, tv, fmtDate, locale } from '../../core/i18n/index.js';
 import { areaMark } from '../areas/areas.js';
 import { navConn } from './meetings.js';
 import { overlay } from '../dialogs/overlay.js';
@@ -10,7 +10,7 @@ import { ICO_ALERT, ICO_ISSUES, icoNote, icoTrash, svg } from '../lib/icons.js';
 import { S } from '../lib/state.js';
 import { openFile } from '../notes/open.js';
 import { loadReminders } from '../reminders/data.js';
-import { ago } from '../views/today.js';
+import { ago, renderToday } from '../views/today.js';
 import { refreshTree } from '../views/tree.js';
 import { setView } from '../views/view.js';
 
@@ -28,6 +28,40 @@ export const ALERT_SOURCES = [
 ];
 export const ALL_SOURCES = () => [...ISSUE_SOURCES, ...ALERT_SOURCES];
 export const isAlertItem = i => i.service === 'sentry' || i.service === 'datadog';
+
+// ---------- atualizar só algumas contas (o ⟳ de cada conta e de cada bloco da tela Hoje) ----------
+export const ICO_SYNC = '<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/>';
+// "hoje às 14:32", "ontem às 09:10", "03/12 às 18:05"
+export function syncedAt(when) {
+  const d = new Date(when);
+  const time = d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === new Date().toDateString()) return t('hoje às {time}', { time });
+  if (d.toDateString() === new Date(Date.now() - 864e5).toDateString()) return t('ontem às {time}', { time });
+  return t('{date} às {time}', { date: d.toLocaleDateString(locale(), { day: '2-digit', month: '2-digit' }), time });
+}
+// o botão ⟳ destas contas e, com label, quando sincronizaram (a mais antiga delas)
+export function syncButton(conns, { label = true } = {}) {
+  const usable = conns.filter(c => c.connected && !c.needsSite && !(c.busy && c.step !== 'sync'));
+  if (!usable.length) return '';
+  const busy = usable.some(c => c.busy);
+  const at = Math.min(...usable.map(c => (c.lastSync ? new Date(c.lastSync).getTime() : 0)));
+  const when = at ? t('Sincronizado {when}', { when: syncedAt(at) }) : t('Ainda não sincronizou');
+  const tip = busy ? t('Sincronizando…') : `${t('Sincronizar agora')} · ${when}`;
+  const text = label ? `<span class="sync-at">${esc(busy ? t('Sincronizando…') : when)}</span>` : '';
+  return `<span class="sync-ctl">${text}<button class="icon-btn sync-btn${busy ? ' busy' : ''}" data-sync="${esc(usable.map(c => c.id).join(','))}" title="${esc(tip)}" aria-label="${esc(tip)}"${busy ? ' disabled' : ''}>${svg(ICO_SYNC, 13)}</button></span>`;
+}
+// clique num [data-sync]: sincroniza só aquelas contas; devolve true se era um
+export async function syncClick(e) {
+  const b = e.target.closest('[data-sync]');
+  if (!b) return false;
+  if (b.disabled) return true;
+  b.disabled = true;
+  b.classList.add('busy');
+  const r = await api.issuesSync({ ids: b.dataset.sync.split(',') });
+  if (r && r.ok === false) toast(r.error);
+  await loadReminders();
+  return true;
+}
 export function alertRow(a) {
   const when = a.when ? ago(new Date(a.when).getTime()) : '';
   const meta = [a.detail && esc(a.detail), a.count ? tn(a.count, '{n} evento', '{n} eventos') : '', a.users ? tn(a.users, '{n} usuário', '{n} usuários') : '', when && esc(when)].filter(Boolean).join(' · ');
@@ -153,7 +187,7 @@ export function connRow(c) {
   const line = !c.connected ? t('O acesso expirou')
     : c.busy ? t('Sincronizando…')
       : c.needsSite ? (c.service === 'sentry' ? t('Escolha a organização do Sentry desta empresa') : t('Escolha o site do Jira desta empresa'))
-        : `${c.alerts ? tn(c.count, '{n} alerta agora', '{n} alertas agora') : c.service === 'github' ? tn(c.count, '{n} PR aberto', '{n} PRs abertos') : tn(c.count, '{n} issue aberta', '{n} issues abertas')} · ${c.lastSync ? ago(new Date(c.lastSync).getTime()) : t('ainda não sincronizou')}`;
+        : `${c.alerts ? tn(c.count, '{n} alerta agora', '{n} alertas agora') : c.service === 'github' ? tn(c.count, '{n} PR aberto', '{n} PRs abertos') : tn(c.count, '{n} issue aberta', '{n} issues abertas')} · ${c.lastSync ? t('sincronizado {when}', { when: syncedAt(c.lastSync) }) : t('ainda não sincronizou')}`;
   const areaSel = S.areas.length
     ? `<label class="conn-field">${t('Área')} <select data-act="area"><option value="">${t('Geral (sem área)')}</option>${S.areas.map(a => `<option value="${esc(a.folder)}"${a.folder === c.area ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>`
     : '';
@@ -174,6 +208,7 @@ export function connRow(c) {
       ${area ? areaMark(area, 'mark conn-mark') : ''}
       <div class="conn-id"><b>${esc(c.label || c.name)}</b><span>${esc(line)}</span></div>
       ${!c.connected ? `<button class="btn small primary" data-act="reconnect">${t('Conectar de novo')}</button>` : ''}
+      ${syncButton([c], { label: false })}
       <button class="icon-btn" data-act="remove" title="${t('Desconectar esta conta')}">${icoTrash}</button>
     </div>
     ${areaSel || site ? `<div class="conn-fields">${areaSel}${site}</div>` : ''}
@@ -243,7 +278,7 @@ export function issuesDialog(cfg = ISSUES_DIALOG) {
     box.innerHTML = `<h2>${svg(cfg.icon, 18)} ${esc(cfg.title)}</h2>
       <p class="g-lead">${esc(cfg.lead)}</p>
       <div class="src-list dialog-body">${cfg.sources().map(issueSourceCard).join('')}</div>
-      <div class="actions"><span class="src-legal">${esc(cfg.legal)}</span>${cs.length ? `<button class="btn" data-act="sync">${t('Sincronizar')}</button>` : ''}<button class="btn" data-act="close">${t('Fechar')}</button></div>`;
+      <div class="actions"><span class="src-legal">${esc(cfg.legal)}</span>${cs.length ? `<button class="btn" data-act="sync">${t('Sincronizar tudo')}</button>` : ''}<button class="btn" data-act="close">${t('Fechar')}</button></div>`;
   };
   paint();
   issuesBox = { paint };
@@ -262,6 +297,7 @@ export function issuesDialog(cfg = ISSUES_DIALOG) {
     loadReminders();
   });
   box.addEventListener('click', async e => {
+    if (await syncClick(e)) return;
     const b = e.target.closest('[data-act]');
     if (!b || b.tagName === 'SELECT' || b.tagName === 'INPUT') return;
     const act = b.dataset.act;
@@ -306,5 +342,6 @@ api.onIssuesStatus(s => {
   S.issuesStatus = s;
   renderIssuesNav();
   if (issuesBox) issuesBox.paint();
+  if (S.view === 'today') renderToday(); // o ⟳ dos blocos da tela Hoje gira e mostra a hora nova
 });
 api.onIssuesChanged(() => loadReminders());
