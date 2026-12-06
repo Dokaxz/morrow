@@ -12,7 +12,7 @@ export const KIND_ICONS = {
   project: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
   personal: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
 };
-export const kindLabel = k => ({ client: t('Cliente ou empresa'), content: t('Conteúdo'), project: t('Projeto'), personal: t('Pessoal') })[k];
+export const kindLabel = k => ({ client: t('Empresa'), content: t('Conteúdo'), project: t('Projeto'), personal: t('Pessoal') })[k];
 export const kindHint = k => ({
   client: t('Notas, tarefas, issues e PRs de uma empresa para quem você trabalha.'),
   content: t('Um canal ou perfil: ideias, roteiros e o que publicar em cada dia.'),

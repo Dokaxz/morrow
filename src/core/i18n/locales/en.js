@@ -888,7 +888,7 @@ module.exports = {
   "Artigo": "Article",
   "Blog": "Blog",
   "Carrossel": "Carousel",
-  "Cliente ou empresa": "Client or company",
+  "Empresa": "Company",
   "Conteúdo": "Content",
   "Convidado": "Guest",
   "Criar e abrir": "Create and open",
