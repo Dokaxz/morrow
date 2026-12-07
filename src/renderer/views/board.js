@@ -1,5 +1,7 @@
-// Production board of a content area: one column per stage (Idea → Published). Drag a piece to
-// another column, or focus it and use ← →, to change its stage in the note.
+// The board. Content areas get the production board: one column per stage (Idea → Published); drag a
+// piece to another column, or focus it and use ← →, to change its stage in the note. Project areas
+// get A fazer, Fazendo, Feito, with the tasks of their notes and the issues of their GitHub repos
+// (board-project.js).
 import { t, tn } from '../../core/i18n/index.js';
 import { formatIcon, formatLabel, kindOf, platformIcon, PLATFORMS, STAGES, stageLabel } from '../areas/kinds.js';
 import { byDate, newPieceDialog, pieceLate } from '../content/pieces.js';
@@ -8,19 +10,25 @@ import { svg } from '../lib/icons.js';
 import { S } from '../lib/state.js';
 import { openFile } from '../notes/open.js';
 import { areaOf } from '../areas/areas.js';
+import { areaDialog } from '../dialogs/area.js';
+import { issuesDialog } from '../connections/issues.js';
 import { loadReminders, whenText } from '../reminders/data.js';
+import { drawProject, loadProject, moveCard, newTaskField, nextCol, openCard, projectData, showAllDone, syncGithub } from './board-project.js';
 import { setView } from './view.js';
 
 export const ICO_BOARD = '<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="11" rx="1.5"/><rect x="16" y="4" width="5" height="7" rx="1.5"/>';
 const PUBLISHED_SHOWN = 8;
 
+export const hasBoard = a => !!a && (kindOf(a) === 'content' || kindOf(a) === 'project');
+export const boardAreas = () => S.areas.filter(hasBoard);
 export const contentAreas = () => S.areas.filter(a => kindOf(a) === 'content');
-// the area on the board: the one picked in the bar when it is a content area, else the last one seen
+// the area on the board: the one picked in the bar when it has a board, else the last one seen
 export function boardArea() {
-  const list = contentAreas();
-  if (S.area && kindOf(S.area) === 'content') return S.area;
+  const list = boardAreas();
+  if (hasBoard(S.area)) return S.area;
   return list.find(a => a.folder === S.boardArea) || list[0] || null;
 }
+const isProject = a => kindOf(a) === 'project';
 let showAllPublished = false;
 
 function card(p) {
@@ -31,16 +39,34 @@ function card(p) {
   </div>`;
 }
 
+function tabsOf(area) {
+  const list = boardAreas();
+  if (S.area || list.length < 2) return '';
+  const face = a => (isProject(a) ? `<i class="tab-dot" style="background:${a.color}"></i>` : platformIcon(a.platform, 13));
+  return `<div class="board-tabs">${list.map(a => `<button class="chip-btn${a === area ? ' on' : ''}" data-board-area="${esc(a.folder)}">${face(a)} ${esc(a.name)}</button>`).join('')}</div>`;
+}
+
+// the project board is drawn at once from what it has, then again once the tasks and issues arrive
+const redrawProject = () => {
+  const el = $('#board');
+  const area = boardArea();
+  if (el && area && isProject(area) && S.view === 'board') drawProject(el, area, tabsOf(area));
+};
+
 export function renderBoard() {
   const el = $('#board');
   if (!el) return;
   const area = boardArea();
   if (!S.root || !area) { el.innerHTML = ''; return; }
   S.boardArea = area.folder;
+  const tabs = tabsOf(area);
+  if (isProject(area)) {
+    if (projectData().folder === area.folder) drawProject(el, area, tabs);
+    else el.innerHTML = `<div class="board-inner project"><header class="today-head"><div><h1>${t('Quadro')}</h1><p><b style="color:${area.color}">${esc(area.name)}</b> · ${t('Carregando…')}</p></div></header>${tabs}</div>`;
+    loadProject(area).then(redrawProject);
+    return;
+  }
   const pieces = S.content.filter(p => areaOf(p.file) === area).sort(byDate);
-  const tabs = !S.area && contentAreas().length > 1
-    ? `<div class="board-tabs">${contentAreas().map(a => `<button class="chip-btn${a === area ? ' on' : ''}" data-board-area="${esc(a.folder)}">${platformIcon(a.platform, 13)} ${esc(a.name)}</button>`).join('')}</div>`
-    : '';
   const cols = STAGES.map(s => {
     let list = pieces.filter(p => p.stage === s);
     let more = '';
@@ -85,15 +111,40 @@ async function moveTo(file, stage) {
   await loadReminders();
 }
 
+// a card's id: the note of a piece, or the task/issue id on the project board
+const cardId = c => c.dataset.card || c.dataset.file;
+function move(id, where) {
+  if (id.startsWith('t|') || id.startsWith('g|')) return moveCard(id, where, redrawProject);
+  return moveTo(id, where);
+}
+
 const board = $('#board');
 board.addEventListener('click', async e => {
   const tab = e.target.closest('[data-board-area]');
   if (tab) { S.boardArea = tab.dataset.boardArea; renderBoard(); return; }
+  const area = boardArea();
   const nw = e.target.closest('[data-new-stage]');
-  if (nw) { newPieceDialog(boardArea(), { stage: nw.dataset.newStage, open: false }); return; }
+  if (nw) { newPieceDialog(area, { stage: nw.dataset.newStage, open: false }); return; }
+  const nt = e.target.closest('[data-new-task]');
+  if (nt) {
+    const col = board.querySelector(`.bcol[data-col="${nt.dataset.newTask}"]`);
+    if (col) newTaskField(col, area, redrawProject);
+    return;
+  }
   if (e.target.closest('[data-more-published]')) { showAllPublished = true; renderBoard(); return; }
+  if (e.target.closest('[data-more-done]')) { showAllDone(); redrawProject(); return; }
+  if (e.target.closest('[data-board-sync]')) { syncGithub(area, redrawProject); return; }
+  if (e.target.closest('[data-edit-area]')) { areaDialog({ edit: area }); return; }
+  if (e.target.closest('[data-open-issues]')) { issuesDialog(); return; }
   const c = e.target.closest('.bcard');
-  if (c) { await openFile(c.dataset.file); setView('notes'); }
+  if (!c) return;
+  if (c.dataset.card) {
+    const task = await openCard(c.dataset.card);
+    if (task) await openFile(task.file, { line: task.line });
+    return;
+  }
+  await openFile(c.dataset.file);
+  setView('notes');
 });
 board.addEventListener('keydown', e => {
   const c = e.target.closest('.bcard');
@@ -101,17 +152,24 @@ board.addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); c.click(); return; }
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
   e.preventDefault();
+  const dir = e.key === 'ArrowRight' ? 1 : -1;
+  if (c.dataset.card) {
+    if (c.dataset.card.startsWith('g|')) { moveCard(c.dataset.card, null, redrawProject); return; }
+    const col = nextCol(c.dataset.card, dir);
+    if (col) moveCard(c.dataset.card, col, redrawProject);
+    return;
+  }
   const p = S.content.find(x => x.file === c.dataset.file);
-  const i = STAGES.indexOf(p && p.stage) + (e.key === 'ArrowRight' ? 1 : -1);
+  const i = STAGES.indexOf(p && p.stage) + dir;
   if (!p || i < 0 || i >= STAGES.length) return;
   moveTo(p.file, STAGES[i]);
 });
-// drag and drop between columns
+// drag and drop between columns (GitHub issues don't drag: they move on GitHub)
 let dragging = null;
 board.addEventListener('dragstart', e => {
   const c = e.target.closest('.bcard');
-  if (!c) return;
-  dragging = c.dataset.file;
+  if (!c || c.getAttribute('draggable') !== 'true') return;
+  dragging = cardId(c);
   e.dataTransfer.effectAllowed = 'move';
   e.dataTransfer.setData('text/plain', dragging);
   requestAnimationFrame(() => c.classList.add('dragging'));
@@ -132,8 +190,8 @@ board.addEventListener('drop', e => {
   const col = dragging && e.target.closest('.bcol');
   if (!col) return;
   e.preventDefault();
-  const file = dragging;
+  const id = dragging;
   dragging = null;
   col.classList.remove('drop');
-  moveTo(file, col.dataset.stage);
+  move(id, col.dataset.col || col.dataset.stage);
 });

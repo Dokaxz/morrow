@@ -1,5 +1,5 @@
 'use strict';
-// Lógica pura do GitHub: lê a resposta do GraphQL (pull requests) e decide o que mostrar.
+// Lógica pura do GitHub: lê a resposta do GraphQL (pull requests e issues) e decide o que mostrar.
 // Sem rede e sem Electron, para dar para testar sozinho.
 const { t, N_ } = require('./i18n/index.js');
 
@@ -30,6 +30,91 @@ const ORGS_QUERY = `query {
 }`;
 
 const CI = { SUCCESS: 'ok', FAILURE: 'fail', ERROR: 'fail', PENDING: 'running', EXPECTED: 'running' };
+
+// ---------- issues ----------
+// Numa chamada à parte dos PRs: se o GitHub recusar algum campo, os PRs vêm do mesmo jeito.
+const ISSUE_FIELDS = `number title url state closedAt updatedAt
+  repository { name nameWithOwner owner { login } }
+  assignees(first: 5) { nodes { login } }
+  labels(first: 6) { nodes { name } }
+  closedByPullRequestsReferences(first: 3, includeClosedPrs: false) { totalCount }`;
+// as issues abertas atribuídas a você (tela Hoje e bloco Issues)
+const ISSUES_QUERY = `query($q: String!) {
+  viewer { login }
+  issues: search(query: $q, type: ISSUE, first: 50) { nodes { ... on Issue { ${ISSUE_FIELDS} } } }
+}`;
+const ISSUES_VARS = { q: 'is:issue is:open assignee:@me archived:false sort:updated-desc' };
+// o quadro de um projeto: as abertas dos repositórios dele e as fechadas mais recentes
+const BOARD_QUERY = `query($open: String!, $closed: String!) {
+  viewer { login }
+  open: search(query: $open, type: ISSUE, first: 100) { issueCount nodes { ... on Issue { ${ISSUE_FIELDS} } } }
+  closed: search(query: $closed, type: ISSUE, first: 20) { nodes { ... on Issue { ${ISSUE_FIELDS} } } }
+}`;
+function boardVars(repos) {
+  const r = repos.map(x => `repo:${x}`).join(' ');
+  return { open: `${r} is:issue is:open sort:updated-desc`, closed: `${r} is:issue is:closed sort:updated-desc` };
+}
+
+// "owner/nome", aceitando o link do repositório; null se não parecer um repositório
+function normRepo(s) {
+  let v = String(s || '').trim().replace(/\.git$/i, '').replace(/\/+$/, '');
+  const m = v.match(/github\.com[/:]([^/\s]+\/[^/\s#?]+)/i);
+  if (m) v = m[1];
+  return /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/.test(v) ? v : null;
+}
+
+// etiqueta que diz que alguém está trabalhando na issue
+const DOING_LABEL = /in[\s_-]?progress|doing|\bwip\b|andamento|fazendo|working/i;
+// fechada: feito; com PR aberto ou etiqueta de andamento: fazendo; o resto: a fazer (estar atribuída
+// a você não quer dizer que já começou)
+function issueStage(n) {
+  if (n.state === 'CLOSED') return 'done';
+  const labels = ((n.labels || {}).nodes || []).map(l => l && l.name).filter(Boolean);
+  const prs = (n.closedByPullRequestsReferences || {}).totalCount || 0;
+  return prs > 0 || labels.some(l => DOING_LABEL.test(l)) ? 'doing' : 'todo';
+}
+// kept in Portuguese as data; the screen shows t(status)
+const ISSUE_STATUS = { todo: N_('aberta'), doing: N_('em andamento'), done: N_('fechada') };
+
+function toIssue(n) {
+  const repo = n.repository || {};
+  const stage = issueStage(n);
+  return {
+    key: `${repo.name || '?'}#${n.number}`,
+    title: n.title || '',
+    url: n.url || '',
+    kind: 'issue',
+    status: ISSUE_STATUS[stage],
+    stage,
+    due: null,
+    repo: repo.nameWithOwner || '',
+    owner: (repo.owner || {}).login || '',
+    updated: n.updatedAt || null,
+    closed: n.closedAt || null,
+    labels: ((n.labels || {}).nodes || []).map(l => l && l.name).filter(Boolean).slice(0, 3),
+    assignees: ((n.assignees || {}).nodes || []).map(a => a && a.login).filter(Boolean),
+    prs: (n.closedByPullRequestsReferences || {}).totalCount || 0,
+  };
+}
+
+// { login, items } de uma ou mais buscas de issues (campos da resposta), sem repetir
+function parseIssues(json, fields = ['issues']) {
+  const data = (json && json.data) || {};
+  const login = (data.viewer || {}).login || null;
+  const seen = new Set();
+  const items = [];
+  for (const f of fields) {
+    for (const n of ((data[f] || {}).nodes || [])) {
+      if (!n || !n.number || !n.repository) continue;
+      const it = toIssue(n);
+      const id = `${it.repo}#${n.number}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      items.push(it);
+    }
+  }
+  return { login, items, total: ((data.open || {}).issueCount) || null };
+}
 
 function toItem(pr, kind) {
   const repo = pr.repository || {};
@@ -190,4 +275,4 @@ function suggestOwners(owners, areaName) {
   return owners.filter(o => { const n = norm(o).replace(/[^a-z0-9]/g, ''); return words.some(w => n.includes(w) || (n.length >= 3 && w.includes(n))); });
 }
 
-module.exports = { PULLS_QUERY, PULLS_VARS, ORGS_QUERY, parsePulls, parseOrgs, statusText, sortPulls, prRank, issueKeyOf, suggestOwners, blockedOwners, oauthRestricted, accessUrl, accessWarning };
+module.exports = { PULLS_QUERY, PULLS_VARS, ORGS_QUERY, ISSUES_QUERY, ISSUES_VARS, BOARD_QUERY, boardVars, normRepo, issueStage, parseIssues, parsePulls, parseOrgs, statusText, sortPulls, prRank, issueKeyOf, suggestOwners, blockedOwners, oauthRestricted, accessUrl, accessWarning };

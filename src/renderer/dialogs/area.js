@@ -3,11 +3,14 @@ import { placeholder } from '@codemirror/view';
 import { t } from '../../core/i18n/index.js';
 import { AREA_COLORS, areaImgUrl, areaInitials, saveAreas } from '../areas/areas.js';
 import { KIND_ICONS, KINDS, kindHint, kindLabel, kindOf, PLATFORMS } from '../areas/kinds.js';
+import ghCore from '../../core/github.js';
 import { svg } from '../lib/icons.js';
 import { overlay } from './overlay.js';
 import { api, errMsg, esc, toast } from '../lib/dom.js';
 import { S } from '../lib/state.js';
 import { setView } from '../views/view.js';
+
+const { normRepo } = ghCore;
 
 export function areaDialog({ edit = null, folder = null } = {}) {
   if (!S.root) return;
@@ -24,7 +27,9 @@ export function areaDialog({ edit = null, folder = null } = {}) {
     <p class="kind-hint"></p>
     <input class="area-name" placeholder="${t('Nome. Ex.: Empresa X, Pessoal')}" spellcheck="false">
     <div class="fields one kind-content"><label>${t('Plataforma')}<select class="area-platform"><option value="">${t('Várias ou nenhuma')}</option>${Object.entries(PLATFORMS).map(([id, p]) => `<option value="${id}">${esc(p.name)}</option>`).join('')}</select></label></div>
-    <div class="fields kind-project"><label>${t('Objetivo')}<input class="area-goal" maxlength="200" placeholder="${t('Ex.: 1.000 inscritos até março')}"></label><label>${t('Prazo')}<input class="area-due" type="date"></label></div>
+    <div class="kind-project"><div class="fields"><label>${t('Objetivo')}<input class="area-goal" maxlength="200" placeholder="${t('Ex.: 1.000 inscritos até março')}"></label><label>${t('Prazo')}<input class="area-due" type="date"></label></div>
+      <div class="fields one"><label>${t('Repositórios do GitHub (opcional)')}<input class="area-repos" placeholder="${t('Ex.: lucasfbb/morrow')}" spellcheck="false"></label></div>
+      <p class="kind-hint">${t('As issues deles entram no quadro do projeto. Separe vários com vírgula.')}</p></div>
     <div class="swatches">${AREA_COLORS.map(c => `<button class="sw" data-c="${c}" style="--c:${c}" title="${c}"></button>`).join('')}</div>
     <div class="emblem-row">
       <div class="emblem-box" title="${t('Arraste uma imagem para cá')}"></div>
@@ -40,14 +45,15 @@ export function areaDialog({ edit = null, folder = null } = {}) {
   const $plat = box.querySelector('.area-platform');
   const $goal = box.querySelector('.area-goal');
   const $due = box.querySelector('.area-due');
-  if (edit) { $plat.value = edit.platform || ''; $goal.value = edit.goal || ''; $due.value = edit.due || ''; }
+  const $repos = box.querySelector('.area-repos');
+  if (edit) { $plat.value = edit.platform || ''; $goal.value = edit.goal || ''; $due.value = edit.due || ''; $repos.value = (edit.repos || []).join(', '); }
   const $f = box.querySelector('.area-folder');
   $n.value = edit ? edit.name : (folder || '');
   if ($f && folder) $f.value = folder;
   const $emb = box.querySelector('.emblem-box');
   const paintKind = () => {
     for (const b of box.querySelectorAll('.kind')) { b.classList.toggle('on', b.dataset.k === kind); b.setAttribute('aria-checked', String(b.dataset.k === kind)); }
-    box.querySelector('.kind-hint').textContent = kindHint(kind);
+    box.querySelector('.kinds + .kind-hint').textContent = kindHint(kind);
     box.querySelector('.kind-content').hidden = kind !== 'content';
     box.querySelector('.kind-project').hidden = kind !== 'project';
     $n.placeholder = kind === 'content' ? t('Nome. Ex.: Meu canal, Instagram da loja') : kind === 'project' ? t('Nome. Ex.: Lançamento do curso') : kind === 'personal' ? t('Nome. Ex.: Pessoal') : t('Nome. Ex.: Empresa X');
@@ -92,8 +98,12 @@ export function areaDialog({ edit = null, folder = null } = {}) {
   const ok = async () => {
     const name = $n.value.trim();
     if (!name) { $n.focus(); return; }
+    const words = kind === 'project' ? $repos.value.split(/[\s,;]+/).filter(Boolean) : [];
+    const bad = words.find(w => !normRepo(w));
+    if (bad) { toast(t('Não entendi o repositório “{name}”. Use dono/nome, como lucasfbb/morrow.', { name: bad })); $repos.focus(); return; }
+    const repos = [...new Set(words.map(normRepo))];
     close();
-    const extra = { kind, platform: kind === 'content' ? $plat.value || null : null, goal: kind === 'project' ? $goal.value.trim() : null, due: kind === 'project' ? $due.value || null : null };
+    const extra = { kind, platform: kind === 'content' ? $plat.value || null : null, goal: kind === 'project' ? $goal.value.trim() : null, due: kind === 'project' ? $due.value || null : null, repos };
     if (edit) {
       await saveAreas(S.areas.map(a => (a === edit ? { ...a, name, color, image, ...extra } : a)));
     } else {

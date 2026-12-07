@@ -151,8 +151,8 @@ class Vault {
     }
     return { reminders: reminders.sort((a, b) => a.at - b.at), tasks };
   }
-  remOut(r) { return { title: r.title, date: r.date, time: r.time, repeats: r.recur, done: r.done, path: this.rel(r.file), line: r.raw }; }
-  taskOut(x) { return { title: x.title, path: this.rel(x.file), line: x.raw }; }
+  remOut(r) { return { title: r.title, date: r.date, time: r.time, repeats: r.recur, done: r.done, ...(r.doing ? { in_progress: true } : {}), path: this.rel(r.file), line: r.raw }; }
+  taskOut(x) { return { title: x.title, ...(x.doing ? { in_progress: true } : {}), path: this.rel(x.file), line: x.raw }; }
   async notesOut(files, limit) {
     const rows = files.map(f => { let m = 0; try { m = fs.statSync(f).mtimeMs; } catch { /* gone */ } return { f, m }; });
     return rows.sort((a, b) => b.m - a.m).slice(0, limit).map(x => ({ path: this.rel(x.f), changed: new Date(x.m).toISOString() }));
@@ -340,7 +340,7 @@ class Vault {
       const it = found[0];
       if (it.recur) fail('This reminder repeats: Morrow moves it to the next date by itself. Only end it if the person asked, with edit_note.');
       const lines = cur.split('\n');
-      lines[it.line] = it.raw.replace('[ ]', '[x]');
+      lines[it.line] = it.raw.replace(/\[[ /]\]/, '[x]');
       return { text: lines.join('\n'), before: it.raw };
     });
   }

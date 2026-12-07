@@ -4,8 +4,8 @@ import { areaImgUrl, areaInitials, areaPath, saveAreas, setArea } from '../areas
 import { areaDialog } from '../dialogs/area.js';
 import { $, api, esc } from '../lib/dom.js';
 import { svg } from '../lib/icons.js';
-import { kindOf, platformIcon } from '../areas/kinds.js';
-import { renderBoard } from './board.js';
+import { platformIcon } from '../areas/kinds.js';
+import { hasBoard, renderBoard } from './board.js';
 import { setView } from './view.js';
 import { S } from '../lib/state.js';
 import { dueCount } from '../reminders/data.js';
@@ -13,9 +13,9 @@ import { dueCount } from '../reminders/data.js';
 export const rail = $('#rail');
 export function renderRail() {
   if (!rail) return;
-  const hasContent = S.areas.some(a => kindOf(a) === 'content');
-  $('#nav-board').hidden = !hasContent;
-  if (S.view === 'board') { if (hasContent) renderBoard(); else setView('today'); }
+  const anyBoard = S.areas.some(hasBoard);
+  $('#nav-board').hidden = !anyBoard;
+  if (S.view === 'board') { if (anyBoard) renderBoard(); else setView('today'); }
   const items = S.areas.map((a, i) => {
     const n = dueCount(a);
     const url = areaImgUrl(a);

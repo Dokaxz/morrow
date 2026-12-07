@@ -4,6 +4,7 @@ import MarkdownIt from 'markdown-it';
 import hljs from 'highlight.js/lib/common';
 import core from '../../core/reminders/parse.js';
 import { highlight } from './editor.js';
+import { t } from '../../core/i18n/index.js';
 import { esc } from '../lib/dom.js';
 import { icoClock, svg } from '../lib/icons.js';
 import { whenText } from '../reminders/data.js';
@@ -51,19 +52,21 @@ md.renderer.rules.wiki_embed = (toks, i) => {
   return `<a class="wikilink" data-wikilink="${esc(target)}">${esc(alias || target)}</a>`;
 };
 
-// - [ ] e - [x] viram caixinhas clicáveis
+// - [ ] e - [x] viram caixinhas clicáveis; - [/] (fazendo) vira uma caixinha meio cheia
 md.core.ruler.after('inline', 'task_lists', state => {
   const toks = state.tokens;
   for (let i = 2; i < toks.length; i++) {
     const inline = toks[i];
     if (inline.type !== 'inline' || toks[i - 1].type !== 'paragraph_open' || toks[i - 2].type !== 'list_item_open') continue;
     const first = inline.children && inline.children[0];
-    const m = first && first.type === 'text' && /^\[([ xX])\](?:\s|$)/.exec(first.content);
+    const m = first && first.type === 'text' && /^\[([ xX/])\](?:\s|$)/.exec(first.content);
     if (!m) continue;
     first.content = first.content.slice(m[0].length);
     const box = new state.Token('html_inline', '', 0);
     const line = toks[i - 2].map ? toks[i - 2].map[0] : -1;
-    box.content = `<input type="checkbox" class="task" data-task-line="${line}"${m[1] === ' ' ? '' : ' checked'}>`;
+    box.content = m[1] === '/'
+      ? `<span class="task doing" role="checkbox" aria-checked="mixed" tabindex="0" data-task-line="${line}" title="${esc(t('Fazendo'))}"></span>`
+      : `<input type="checkbox" class="task" data-task-line="${line}"${m[1] === ' ' ? '' : ' checked'}>`;
     inline.children.unshift(box);
     toks[i - 2].attrJoin('class', 'task-item');
   }

@@ -20,7 +20,7 @@ S.issuesStatus = { connections: [] };
 export const ISSUE_SOURCES = [
   { id: 'jira', name: 'Jira', logo: 'assets/integrations/jira.svg', hint: t('Cada empresa pode ter o próprio Jira: conecte uma conta para cada uma. Para entrar com outra conta, troque de conta na tela da Atlassian. Se as duas empresas estão na mesma conta, conecte de novo e escolha o outro site.') },
   { id: 'linear', name: 'Linear', logo: 'assets/integrations/linear.png', hint: t('Na tela do Linear, escolha o workspace da empresa. Para outro workspace, conecte de novo.') },
-  { id: 'github', name: 'GitHub', logo: 'assets/integrations/github.svg', hint: t('Mostra os seus PRs abertos e os que pedem o seu review. Usa outra conta do GitHub em outra empresa? Conecte de novo e entre com ela. Se uma conta serve a mais de uma empresa, marque as organizações de cada área.') },
+  { id: 'github', name: 'GitHub', logo: 'assets/integrations/github.svg', hint: t('Mostra os seus PRs abertos, os que pedem o seu review e as issues atribuídas a você. Usa outra conta do GitHub em outra empresa? Conecte de novo e entre com ela. Se uma conta serve a mais de uma empresa, marque as organizações de cada área.') },
 ];
 export const ALERT_SOURCES = [
   { id: 'sentry', name: 'Sentry', logo: 'assets/integrations/sentry.svg', hint: t('Mostra os erros sem resolver atribuídos a você e os novos das últimas 24 horas, na organização de cada área. Para outra empresa, conecte de novo. O filtro aceita a busca do Sentry, por exemplo project:api environment:production.') },
@@ -73,7 +73,8 @@ export function alertRow(a) {
     </div>
   </div>`;
 }
-export const isPR = i => i.service === 'github';
+// GitHub also brings issues (kind 'issue'): those go with the other issues, not with the PRs
+export const isPR = i => i.service === 'github' && i.kind !== 'issue';
 // PRs que citam a issue (pela chave no branch ou no título)
 export const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, c => '\\' + c);
 export function prsOfIssue(issue) {
@@ -113,7 +114,7 @@ export function issueRow(i) {
     <img class="iss-logo" src="${issueLogo(i.service)}" alt="" title="${esc(i.serviceName)}">
     <div class="rem-body">
       <div class="rem-title"><a class="iss-key" data-act="iss-open" title="${t('Abrir no {service}', { service: esc(i.serviceName) })}">${esc(i.key)}</a> ${esc(i.title)}</div>
-      <div class="rem-meta"><span class="iss-st ${esc(i.stage)}">${esc(i.status || '—')}</span>${due ? ` · <span class="iss-due">${due}</span>` : ''}${(() => { const ps = prsOfIssue(i); return ps.length ? ` · PR ${esc(ps.map(p => tv(p.status)).join(', '))}` : ''; })()}${i.note ? ` · <a data-act="iss-note">${t('Onde parei')}</a>` : ''}</div>
+      <div class="rem-meta"><span class="iss-st ${esc(i.stage)}">${esc((i.service === 'github' ? tv(i.status) : i.status) || '—')}</span>${due ? ` · <span class="iss-due">${due}</span>` : ''}${(() => { const ps = prsOfIssue(i); return ps.length ? ` · PR ${esc(ps.map(p => tv(p.status)).join(', '))}` : ''; })()}${i.note ? ` · <a data-act="iss-note">${t('Onde parei')}</a>` : ''}</div>
     </div>
     <button class="icon-btn" data-act="iss-note" title="${i.note ? t('Abrir a nota “Onde parei”') : t('Criar a nota “Onde parei” desta issue')}">${icoNote}</button>
   </div>`;
@@ -187,7 +188,7 @@ export function connRow(c) {
   const line = !c.connected ? t('O acesso expirou')
     : c.busy ? t('Sincronizando…')
       : c.needsSite ? (c.service === 'sentry' ? t('Escolha a organização do Sentry desta empresa') : t('Escolha o site do Jira desta empresa'))
-        : `${c.alerts ? tn(c.count, '{n} alerta agora', '{n} alertas agora') : c.service === 'github' ? tn(c.count, '{n} PR aberto', '{n} PRs abertos') : tn(c.count, '{n} issue aberta', '{n} issues abertas')} · ${c.lastSync ? t('sincronizado {when}', { when: syncedAt(c.lastSync) }) : t('ainda não sincronizou')}`;
+        : `${c.alerts ? tn(c.count, '{n} alerta agora', '{n} alertas agora') : c.service === 'github' ? tn(c.count, '{n} PR aberto', '{n} PRs abertos') + (c.issues ? ` · ${tn(c.issues, '{n} issue', '{n} issues')}` : '') : tn(c.count, '{n} issue aberta', '{n} issues abertas')} · ${c.lastSync ? t('sincronizado {when}', { when: syncedAt(c.lastSync) }) : t('ainda não sincronizou')}`;
   const areaSel = S.areas.length
     ? `<label class="conn-field">${t('Área')} <select data-act="area"><option value="">${t('Geral (sem área)')}</option>${S.areas.map(a => `<option value="${esc(a.folder)}"${a.folder === c.area ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>`
     : '';

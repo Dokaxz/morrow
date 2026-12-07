@@ -40,7 +40,7 @@ export async function appendLine(file, text, header) {
 }
 
 export async function toggleReminderDone(it) {
-  const raw = it.raw.replace(/\[( |x|X)\]/, it.done ? '[ ]' : '[x]');
+  const raw = it.raw.replace(/\[( |x|X|\/)\]/, it.done ? '[ ]' : '[x]');
   if (await editLine(it.file, it.line, it.raw, raw)) {
     if (!it.done) api.dismiss(it.key);
     toast(it.done ? t('Lembrete reaberto') : t('Lembrete concluído'));

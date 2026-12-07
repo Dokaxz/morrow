@@ -101,10 +101,10 @@ export function previewTopLine() {
 export function toggleTask(line0) {
   if (line0 < 0 || line0 >= view.state.doc.lines) return;
   const ln = view.state.doc.line(line0 + 1);
-  const m = /^((?:\s*>)*\s*(?:[-*+]|\d+[.)])\s+)\[( |x|X)\]/.exec(ln.text);
+  const m = /^((?:\s*>)*\s*(?:[-*+]|\d+[.)])\s+)\[( |x|X|\/)\]/.exec(ln.text);
   if (!m) return;
   const pos = ln.from + m[1].length + 1;
-  view.dispatch({ changes: { from: pos, to: pos + 1, insert: m[2] === ' ' ? 'x' : ' ' } });
+  view.dispatch({ changes: { from: pos, to: pos + 1, insert: m[2] === ' ' || m[2] === '/' ? 'x' : ' ' } });
   renderPreview();
 }
 
@@ -139,7 +139,7 @@ export async function openWikiLink(target) {
 }
 
 $('#preview').addEventListener('click', e => {
-  const box = e.target.closest('input.task');
+  const box = e.target.closest('.task[data-task-line]');
   if (box) { e.preventDefault(); toggleTask(+box.dataset.taskLine); return; }
   const a = e.target.closest('a');
   if (!a) return;

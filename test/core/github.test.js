@@ -114,3 +114,52 @@ test('oauthRestricted: the REST 403 an organization gives when it has not approv
   assert.equal(gh.oauthRestricted({ status: 200, json: { state: 'active' } }), false);
   assert.equal(gh.oauthRestricted(null), false);
 });
+
+const issue = (over = {}) => ({
+  number: 12, title: 'Board on the Today screen', url: 'https://github.com/acme/api/issues/12', state: 'OPEN',
+  closedAt: null, updatedAt: '2026-12-02T10:00:00Z',
+  repository: { name: 'api', nameWithOwner: 'acme/api', owner: { login: 'acme' } },
+  assignees: { nodes: [] }, labels: { nodes: [] }, closedByPullRequestsReferences: { totalCount: 0 },
+  ...over,
+});
+
+test('normRepo accepts owner/name or the repository link, and refuses the rest', () => {
+  assert.equal(gh.normRepo('lucasfbb/morrow'), 'lucasfbb/morrow');
+  assert.equal(gh.normRepo(' https://github.com/lucasfbb/morrow.git '), 'lucasfbb/morrow');
+  assert.equal(gh.normRepo('https://github.com/lucasfbb/morrow/issues/3'), 'lucasfbb/morrow');
+  assert.equal(gh.normRepo('git@github.com:acme/api.git'), 'acme/api');
+  assert.equal(gh.normRepo('morrow'), null);
+  assert.equal(gh.normRepo('a/b/c'), null);
+  assert.equal(gh.normRepo(''), null);
+});
+
+test('issueStage: closed is done; a linked PR or a doing label is doing; the rest, even if yours, is to do', () => {
+  assert.equal(gh.issueStage(issue({ state: 'CLOSED' }), 'lucas'), 'done');
+  assert.equal(gh.issueStage(issue(), 'lucas'), 'todo');
+  assert.equal(gh.issueStage(issue({ closedByPullRequestsReferences: { totalCount: 1 } }), 'lucas'), 'doing');
+  assert.equal(gh.issueStage(issue({ labels: { nodes: [{ name: 'In Progress' }] } }), 'lucas'), 'doing');
+  assert.equal(gh.issueStage(issue({ labels: { nodes: [{ name: 'bug' }] } }), 'lucas'), 'todo');
+  assert.equal(gh.issueStage(issue({ assignees: { nodes: [{ login: 'Lucas' }] } }), 'lucas'), 'todo');
+  assert.equal(gh.issueStage(issue({ assignees: { nodes: [{ login: 'ana' }] } }), 'lucas'), 'todo');
+});
+
+test('parseIssues joins the searches without repeats and keeps what the board shows', () => {
+  const json = { data: { viewer: { login: 'lucas' },
+    open: { issueCount: 2, nodes: [issue(), issue({ number: 13, labels: { nodes: [{ name: 'wip' }, { name: 'ui' }] } })] },
+    closed: { nodes: [issue({ number: 9, state: 'CLOSED', closedAt: '2026-12-01T09:00:00Z' }), issue()] } } };
+  const r = gh.parseIssues(json, ['open', 'closed']);
+  assert.equal(r.login, 'lucas');
+  assert.deepEqual(r.items.map(i => i.key), ['api#12', 'api#13', 'api#9']);
+  assert.deepEqual(r.items.map(i => i.stage), ['todo', 'doing', 'done']);
+  const i13 = r.items[1];
+  assert.equal(i13.kind, 'issue');
+  assert.equal(i13.repo, 'acme/api');
+  assert.deepEqual(i13.labels, ['wip', 'ui']);
+  assert.equal(r.items[2].status, 'fechada');
+});
+
+test('boardVars searches the open and the closed issues of every repo', () => {
+  const v = gh.boardVars(['acme/api', 'acme/web']);
+  assert.equal(v.open, 'repo:acme/api repo:acme/web is:issue is:open sort:updated-desc');
+  assert.match(v.closed, /is:closed/);
+});

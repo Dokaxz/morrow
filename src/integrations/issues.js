@@ -90,7 +90,8 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
           site: rec.site || null, sites: rec.sites || [], needsSite: (rec.service === 'jira' || rec.service === 'sentry') && !rec.site && (rec.sites || []).length > 1,
           alerts: isAlert(rec.service), region: rec.region || null, filter: rec.filter || '',
           owners: rec.owners || [], ownersSeen: rec.ownersSeen || [], warning: c.warning || null, access: c.access || null,
-          connected: connFor(rec).hasTokens(), lastSync: c.lastSync || null, count: (c.items || []).length, ...(live[rec.id] || {}),
+          connected: connFor(rec).hasTokens(), lastSync: c.lastSync || null, count: (c.items || []).filter(i => i.kind !== 'issue').length,
+          issues: (c.items || []).filter(i => i.kind === 'issue').length, ...(live[rec.id] || {}),
         };
       }),
     };
@@ -207,7 +208,8 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
     return al.sortAlerts(al.mergeAlerts(incs, mons)).slice(0, 40);
   }
 
-  // PRs abertos seus e os que pedem o seu review; filtra pelas organizações escolhidas para a área
+  // PRs abertos seus e os que pedem o seu review, e as issues abertas atribuídas a você;
+  // filtra pelas organizações escolhidas para a área
   async function fetchGithub(rec, conn) {
     const r = gh.parsePulls(await conn.graphql(gh.PULLS_QUERY, gh.PULLS_VARS));
     // organizações do usuário: entram na lista para marcar mesmo sem PR visível (a que bloqueou o
@@ -235,7 +237,11 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
     }
     blocked.sort((a, b) => a.localeCompare(b));
     const access = blocked.length ? { orgs: blocked, text: gh.accessWarning(blocked), url: gh.accessUrl(GITHUB_CLIENT_ID) } : null;
-    return { items: gh.sortPulls(r.items.filter(i => !owners || owners.has(i.owner.toLowerCase()))), warning: r.warning, access };
+    // issues atribuídas a você, numa busca à parte: se ela falhar, os PRs seguem
+    let issues = [];
+    try { issues = gh.parseIssues(await conn.graphql(gh.ISSUES_QUERY, gh.ISSUES_VARS)).items; } catch (e) { if (e && e.needsLogin) throw e; }
+    const mineOwner = i => !owners || owners.has(i.owner.toLowerCase());
+    return { items: [...gh.sortPulls(r.items.filter(mineOwner)), ...issues.filter(mineOwner)], warning: r.warning, access };
   }
 
   async function syncOne(rec) {
@@ -395,5 +401,31 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
     return file;
   }
 
-  return { status, list, sync, connect, update, disconnect, note, services: Object.fromEntries(Object.entries(SERVICES).map(([k, v]) => [k, v.name])) };
+  // ---------- quadro de projeto: issues dos repositórios ligados à área ----------
+  // Usa a conta do GitHub da área ou, se ela não tiver, qualquer conta conectada. Guarda por 3 min.
+  const boards = new Map();
+  async function boardIssues(folder, repos, { force = false } = {}) {
+    const list = [...new Set((repos || []).map(gh.normRepo).filter(Boolean))].slice(0, 10);
+    if (!list.length) return { items: [], at: null, error: null };
+    const key = `${folder}|${list.join(',').toLowerCase()}`;
+    const hit = boards.get(key);
+    if (hit && !force && (hit.pending || Date.now() - hit.t < 3 * 60 * 1000)) return hit.pending || hit.value;
+    const recs = loadList().filter(r => r.service === 'github' && connFor(r).hasTokens());
+    const rec = recs.find(r => r.area === folder) || recs[0];
+    if (!rec) return { items: [], at: null, error: null, needsGithub: true };
+    const pending = (async () => {
+      try {
+        const r = gh.parseIssues(await connFor(rec).graphql(gh.BOARD_QUERY, gh.boardVars(list)), ['open', 'closed']);
+        return { items: r.items, total: r.total, at: new Date().toISOString(), error: null, account: rec.label || null };
+      } catch (e) {
+        return { items: hit ? hit.value.items : [], at: hit ? hit.value.at : null, error: friendly(e, 'GitHub'), account: rec.label || null };
+      }
+    })();
+    boards.set(key, { t: Date.now(), pending, value: hit ? hit.value : null });
+    const value = await pending;
+    boards.set(key, { t: value.error ? 0 : Date.now(), value });
+    return value;
+  }
+
+  return { status, list, sync, connect, update, disconnect, note, boardIssues, services: Object.fromEntries(Object.entries(SERVICES).map(([k, v]) => [k, v.name])) };
 }

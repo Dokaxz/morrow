@@ -37,7 +37,7 @@ export function taskRow(task, i) {
     <input type="checkbox" title="${t('Concluir')}">
     <div class="rem-body">
       <div class="rem-title">${esc(task.title)}</div>
-      <div class="rem-meta"><a data-act="open" title="${t('Abrir a nota')}">${esc(noteName(task.file))}</a></div>
+      <div class="rem-meta">${task.doing ? `<span class="iss-st doing">${t('fazendo')}</span> · ` : ''}<a data-act="open" title="${t('Abrir a nota')}">${esc(noteName(task.file))}</a></div>
     </div>
     <button class="icon-btn" data-act="remind" title="${t('Dar uma data (vira lembrete)')}">${svg('<circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2M5 4 2 7M19 4l3 3"/>', 15)}</button>
   </div>`;
@@ -119,7 +119,7 @@ export function renderToday() {
     const ghBlocked = conns.filter(c => c.service === 'github' && c.access);
     // the accounts behind each block, for its ⟳ button (and to show the block even when it is empty)
     const prConns = conns.filter(c => c.service === 'github');
-    const issConns = conns.filter(c => c.service !== 'github' && !c.alerts);
+    const issConns = conns.filter(c => !c.alerts); // GitHub too: it brings the issues assigned to you
     const alertConns = conns.filter(c => c.alerts);
     const sec = (title, cs, cls = '') => `<div class="sec sec-sync${cls}"><span>${title}</span>${syncButton(cs)}</div>`;
     // Claude Code and Codex sessions: the card without an area only gets the ones that need you or are running
@@ -143,6 +143,7 @@ export function renderToday() {
       <header>${g ? areaMark(g, 'mark card') : '<i class="dot"></i>'}<h3>${esc(name)}</h3>${isContent && g.platform ? `<span class="plat-pill">${platformIcon(g.platform, 12)} ${esc(PLATFORMS[g.platform].name)}</span>` : ''}
         <span class="counts">${[today.length && t('{n} hoje', { n: today.length }), late.length && tn(late.length, '{n} atrasado', '{n} atrasados'), tasks.length && tn(tasks.length, '{n} tarefa', '{n} tarefas'), iss.length && tn(iss.length, '{n} issue', '{n} issues'), prs.length && tn(prs.length, '{n} PR', '{n} PRs'), alerts.length && tn(alerts.length, '{n} alerta', '{n} alertas'), csWaiting && t('{n} esperando você', { n: csWaiting }), publish.length && t('{n} para publicar', { n: publish.length }), making.length && t('{n} em produção', { n: making.length }), ideas.length && tn(ideas.length, '{n} ideia', '{n} ideias')].filter(Boolean).join(' · ') || t('tudo em dia')}</span>
         ${isContent ? `<button class="icon-btn" data-board="${esc(g.folder)}" title="${t('Abrir o quadro de produção')}">${svg(ICO_BOARD, 15)}</button>` : ''}
+        ${g && kindOf(g) === 'project' ? `<button class="icon-btn" data-board="${esc(g.folder)}" title="${t('Abrir o quadro do projeto')}">${svg(ICO_BOARD, 15)}</button>` : ''}
         ${isContent ? `<button class="icon-btn" data-piece-new="${esc(g.folder)}" title="${t('Nova peça (vídeo, post...)')}">${svg('<path d="M12 5v14M5 12h14"/>', 15)}</button>` : ''}
         <button class="icon-btn" data-ai="daily" data-ai-g="${g ? esc(g.folder) : ''}" title="${t('Daily de {name}', { name: esc(name) })}">${svg(ICO_DAILY, 15)}</button>
         <button class="icon-btn" data-ai="ask" data-ai-g="${g ? esc(g.folder) : ''}" title="${t('Perguntar sobre {name}', { name: esc(name) })}">${svg(ICO_ASK, 15)}</button>

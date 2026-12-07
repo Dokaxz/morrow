@@ -70,6 +70,7 @@ contextBridge.exposeInMainWorld('notas', {
   contentList: () => invoke('content:list'),
   contentCreate: opts => invoke('content:create', opts),
   contentSet: (file, patch) => invoke('content:set', file, patch),
+  boardProject: (folder, opts) => invoke('board:project', folder, opts),
   issuesUpdate: (id, patch) => invoke('issues:update', id, patch),
   issuesDisconnect: id => invoke('issues:disconnect', id),
   issuesNote: (id, key) => invoke('issues:note', id, key),

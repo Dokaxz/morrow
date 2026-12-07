@@ -7,7 +7,7 @@
 // new lines are written in the app's current language.
 const { t, N_ } = require('../i18n/index.js');
 
-const LINE_RE = /^(\s*(?:[-*+]|\d+[.)])\s+\[( |x|X)\]\s+)(.*?)\(@(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?\)(.*)$/;
+const LINE_RE = /^(\s*(?:[-*+]|\d+[.)])\s+\[( |x|X|\/)\]\s+)(.*?)\(@(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?\)(.*)$/;
 const RECUR_RE = /🔁\s*([^\n(]*)/u;
 const DEFAULT_HOUR = 9;
 
@@ -57,7 +57,8 @@ function parseLine(raw, file, line) {
   return {
     file, line, raw, title, date, time,
     at: at.getTime(),
-    done: mark !== ' ',
+    done: mark === 'x' || mark === 'X',
+    doing: mark === '/',
     recur,
     key: `${String(file).toLowerCase()}|${title}|${date} ${time || ''}`,
   };
@@ -74,11 +75,12 @@ function parseText(text, file) {
   return out;
 }
 
-// Tarefas abertas sem data: "- [ ] fazer tal coisa". Ignora as que estão dentro de blocos de código.
-const TASK_RE = /^\s*(?:[-*+]|\d+[.)])\s+\[ \]\s+(.*\S.*)$/;
+// Tarefas abertas sem data: "- [ ] fazer tal coisa" ou "- [/] fazendo" (em andamento).
+// Ignora as que estão dentro de blocos de código.
+const TASK_RE = /^\s*(?:[-*+]|\d+[.)])\s+\[( |\/)\]\s+(.*\S.*)$/;
 function parseTasks(text, file) {
   const out = [];
-  if (text.indexOf('[ ]') < 0) return out;
+  if (text.indexOf('[ ]') < 0 && text.indexOf('[/]') < 0) return out;
   const lines = text.split(/\r?\n/);
   let fence = false;
   for (let i = 0; i < lines.length; i++) {
@@ -87,11 +89,40 @@ function parseTasks(text, file) {
     if (fence || l.indexOf('(@') >= 0) continue;
     const m = TASK_RE.exec(l);
     if (!m) continue;
-    const title = cleanTitle(m[1]);
-    if (title) out.push({ file, line: i, raw: l, title });
+    const title = cleanTitle(m[2]);
+    if (title) out.push({ file, line: i, raw: l, title, doing: m[1] === '/' });
   }
   return out;
 }
+
+// Todas as caixinhas de uma nota, com e sem data, para o quadro de projeto:
+// "[ ]" a fazer, "[/]" fazendo, "[x]" feito. Ignora blocos de código.
+const CHECK_RE = /^\s*(?:[-*+]|\d+[.)])\s+\[( |x|X|\/)\]\s+(.*\S.*)$/;
+const STATE_OF = { ' ': 'todo', '/': 'doing', x: 'done', X: 'done' };
+const MARK_OF = { todo: ' ', doing: '/', done: 'x' };
+function parseChecks(text, file) {
+  const out = [];
+  if (!/\[( |x|X|\/)\]/.test(text)) return out;
+  const lines = text.split(/\r?\n/);
+  let fence = false;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^\s*(```|~~~)/.test(l)) { fence = !fence; continue; }
+    if (fence) continue;
+    const m = CHECK_RE.exec(l);
+    if (!m) continue;
+    const state = STATE_OF[m[1]];
+    const rem = l.indexOf('(@') >= 0 ? parseLine(l, file, i) : null;
+    if (rem) out.push({ file, line: i, raw: l, title: rem.title, state, date: rem.date, time: rem.time, recur: rem.recur });
+    else {
+      const title = cleanTitle(m[2]);
+      if (title) out.push({ file, line: i, raw: l, title, state, date: null, time: null, recur: null });
+    }
+  }
+  return out;
+}
+// a mesma linha com a caixinha do estado pedido
+const withState = (raw, state) => raw.replace(/\[( |x|X|\/)\]/, `[${MARK_OF[state] || ' '}]`);
 
 function addMonths(dt, n, day0) {
   const t = new Date(dt.getFullYear(), dt.getMonth() + n, 1, dt.getHours(), dt.getMinutes());
@@ -124,4 +155,4 @@ function buildLine({ text, date, time, recur, done }) {
   return `- [${done ? 'x' : ' '}] ${clean} (@${date}${time ? ' ' + time : ''})${recur ? ' 🔁 ' + recurLabel(recur) : ''}`;
 }
 
-module.exports = { parseLine, parseText, parseTasks,nextOccurrence, withDate, buildLine, recurLabel, RECURS, ymd, hm, pad };
+module.exports = { parseLine, parseText, parseTasks, parseChecks, withState, nextOccurrence, withDate, buildLine, recurLabel, RECURS, ymd, hm, pad };

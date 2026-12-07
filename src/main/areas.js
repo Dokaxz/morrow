@@ -11,6 +11,7 @@ const { cleanName } = require('./vault');
 const { readAreas, areaOfFile } = require('../core/vault-files');
 const { t } = require('../core/i18n');
 const { KINDS, PLATFORMS } = require('../core/content');
+const { normRepo } = require('../core/github');
 
 const AREA_COLORS = ['#5b5bd6', '#e5484d', '#30a46c', '#f76b15', '#0090ff', '#d6409f', '#12a594', '#e2a336'];
 const areasPath = () => path.join(ctx.root, '.morrow', 'areas.json');
@@ -52,6 +53,9 @@ ipcMain.handle('areas:set', async (e, list) => {
       const goal = String(a.goal || '').trim().slice(0, 200);
       if (goal) item.goal = goal;
       if (/^\d{4}-\d{2}-\d{2}$/.test(a.due || '')) item.due = a.due;
+      // GitHub repositories whose issues go on the project board
+      const repos = [...new Set((Array.isArray(a.repos) ? a.repos : []).map(normRepo).filter(Boolean))].slice(0, 10);
+      if (repos.length) item.repos = repos;
     }
     out.push(item);
   }

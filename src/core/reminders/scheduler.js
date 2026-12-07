@@ -2,7 +2,7 @@
 // Índice dos lembretes da pasta de notas e o relógio que dispara os avisos.
 const fs = require('fs');
 const fsp = fs.promises;
-const { parseText, parseTasks, nextOccurrence, withDate, ymd } = require('./parse');
+const { parseText, parseTasks, parseChecks, nextOccurrence, withDate, ymd } = require('./parse');
 const { parseContent } = require('../content');
 
 const DAY = 24 * 3600 * 1000;
@@ -16,6 +16,7 @@ class Reminders {
     this.byFile = new Map();
     this.tasksByFile = new Map();
     this.contentByFile = new Map(); // content pieces (notes with a stage in the frontmatter)
+    this.checksByFile = new Map(); // every checkbox (to do, doing, done), for the project board
     this.mtimes = new Map();
     this.advancing = new Set();
     this.timer = null;
@@ -45,6 +46,18 @@ class Reminders {
     return out.sort((a, b) => b.mtime - a.mtime || a.line - b.line);
   }
 
+  // checkboxes of the notes under a folder (the area's), with the note's mtime
+  checks(dir) {
+    const pre = String(dir || '').toLowerCase().replace(/[\\/]+$/, '');
+    const out = [];
+    for (const [k, items] of this.checksByFile) {
+      if (!k.startsWith(pre + '\\') && !k.startsWith(pre + '/')) continue;
+      const mtime = (this.mtimes.get(k) || {}).mtime || 0;
+      for (const c of items) out.push({ ...c, mtime });
+    }
+    return out;
+  }
+
   content() {
     const out = [];
     for (const [k, piece] of this.contentByFile) out.push({ ...piece, mtime: (this.mtimes.get(k) || {}).mtime || 0 });
@@ -61,6 +74,7 @@ class Reminders {
     this.byFile.clear();
     this.tasksByFile.clear();
     this.contentByFile.clear();
+    this.checksByFile.clear();
     this.mtimes.clear();
     this.advancing.clear();
     for (const f of files) await this.scanFile(f, false);
@@ -89,6 +103,8 @@ class Reminders {
     if (tasks.length) this.tasksByFile.set(k, tasks); else this.tasksByFile.delete(k);
     const piece = text == null ? null : parseContent(text, file);
     if (piece) this.contentByFile.set(k, piece); else this.contentByFile.delete(k);
+    const checks = text == null ? [] : parseChecks(text, file);
+    if (checks.length) this.checksByFile.set(k, checks); else this.checksByFile.delete(k);
     if (text == null) this.mtimes.delete(k); else this.mtimes.set(k, { file, mtime });
     if (notify) { this.onChange(); this.tick(); }
   }

@@ -181,6 +181,6 @@ export async function rowAction(e) {
 }
 
 export async function toggleTaskDone(task) {
-  if (await editLine(task.file, task.line, task.raw, task.raw.replace('[ ]', '[x]'))) toast(t('Tarefa concluída'));
+  if (await editLine(task.file, task.line, task.raw, task.raw.replace(/\[[ /]\]/, '[x]'))) toast(t('Tarefa concluída'));
   loadReminders();
 }
