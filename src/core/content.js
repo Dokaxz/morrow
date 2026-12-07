@@ -5,6 +5,7 @@
 //   etapa: roteiro          (stage: script)
 //   formato: vídeo          (format: video)
 //   publicar: 2026-12-12 18:00   (publish: ...)
+//   vídeo: https://youtu.be/...  (video: the published video, once it is out)
 //   ---
 // Keys and values are written in the app's language and read in either one.
 const { t, getLang } = require('./i18n/index.js');
@@ -24,12 +25,12 @@ const KINDS = ['client', 'content', 'project', 'personal'];
 
 // the words in each language (the English ones are the canonical values)
 const PT = {
-  keys: { stage: 'etapa', format: 'formato', publish: 'publicar' },
+  keys: { stage: 'etapa', format: 'formato', publish: 'publicar', video: 'vídeo' },
   stage: { idea: 'ideia', script: 'roteiro', recording: 'gravação', editing: 'edição', scheduled: 'agendado', published: 'publicado' },
   format: { video: 'vídeo', short: 'short', reels: 'reels', carousel: 'carrossel', post: 'post', story: 'story', article: 'artigo', episode: 'episódio' },
 };
 const fold = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-const KEY_OF = { stage: 'stage', etapa: 'stage', format: 'format', formato: 'format', publish: 'publish', publicar: 'publish' };
+const KEY_OF = { stage: 'stage', etapa: 'stage', format: 'format', formato: 'format', publish: 'publish', publicar: 'publish', video: 'video', 'vídeo': 'video' };
 const valueOf = (kind, raw) => {
   const v = fold(raw);
   if (!v) return null;
@@ -79,14 +80,15 @@ function parseContent(text, file) {
     const [hh, mm] = (time || '09:00').split(':').map(Number);
     at = new Date(y, mo - 1, d, hh, mm).getTime();
   }
-  return { file, title, stage, format: valueOf('format', f.format), date, time, at };
+  const video = /^https?:\/\/\S+$/.test(f.video || '') ? f.video : null;
+  return { file, title, stage, format: valueOf('format', f.format), date, time, at, video };
 }
 
 const isPt = lang => String(lang || getLang()).startsWith('pt');
 const keyName = (k, lang) => (isPt(lang) ? PT.keys[k] : k);
 const word = (kind, v, lang) => (isPt(lang) ? PT[kind][v] : v);
 
-// changes stage / format / publish in the frontmatter, keeping the words the note already uses
+// changes stage / format / publish / video in the frontmatter, keeping the words the note already uses
 function setContent(text, patch, lang) {
   const nl = String(text).includes('\r\n') ? '\r\n' : '\n';
   const lines = String(text).split(/\r?\n/);
@@ -96,10 +98,11 @@ function setContent(text, patch, lang) {
   const head = lines.slice(1, b.end).join('\n');
   const usesPt = /^(etapa|formato|publicar)\s*:/mi.test(head) ? true : /^(stage|format|publish)\s*:/mi.test(head) ? false : isPt(lang);
   const L = usesPt ? 'pt-BR' : 'en';
-  for (const k of ['stage', 'format', 'publish']) {
+  for (const k of ['stage', 'format', 'publish', 'video']) {
     if (!(k in patch)) continue;
     let v = patch[k];
     if (k === 'stage' || k === 'format') v = v ? word(k, valueOf(k, v) || v, L) : '';
+    else if (k === 'video') v = v ? String(v).trim() : '';
     else v = v ? `${v.date}${v.time ? ' ' + v.time : ''}` : '';
     const idx = lines.slice(1, b.end).findIndex(l => KEY_OF[(l.match(/^([\wÀ-ſ-]+)\s*:/) || [])[1]?.toLowerCase()] === k);
     if (idx >= 0) {

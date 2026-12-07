@@ -31,6 +31,7 @@ require('./claude');
 require('./skills');
 require('./content');
 require('./board');
+require('./youtube');
 require('./settings');
 
 setChromiumLocale();

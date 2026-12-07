@@ -72,6 +72,8 @@ contextBridge.exposeInMainWorld('notas', {
   contentSet: (file, patch) => invoke('content:set', file, patch),
   boardProject: (folder, opts) => invoke('board:project', folder, opts),
   boardMoveIssue: (folder, id, to) => invoke('board:move-issue', folder, id, to),
+  youtubeResolve: input => invoke('youtube:resolve', input),
+  youtubeVideos: (folder, opts) => invoke('youtube:videos', folder, opts),
   issuesUpdate: (id, patch) => invoke('issues:update', id, patch),
   issuesDisconnect: id => invoke('issues:disconnect', id),
   issuesNote: (id, key) => invoke('issues:note', id, key),

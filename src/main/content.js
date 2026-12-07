@@ -36,13 +36,14 @@ ipcMain.handle('content:create', async (e, opts = {}) => {
   return p;
 });
 
-// patch: { stage?, format?, publish?: { date, time } | null }
+// patch: { stage?, format?, publish?: { date, time } | null, video?: link | null }
 ipcMain.handle('content:set', async (e, file, patch = {}) => {
   const p = guard(file);
   const clean = {};
   if ('stage' in patch && content.STAGES.includes(patch.stage)) clean.stage = patch.stage;
   if ('format' in patch) clean.format = content.FORMATS.includes(patch.format) ? patch.format : null;
   if ('publish' in patch) clean.publish = patch.publish && okDate(patch.publish.date) ? { date: patch.publish.date, time: okTime(patch.publish.time) } : null;
+  if ('video' in patch) clean.video = /^https:\/\/(www\.)?(youtube\.com|youtu\.be)\/\S+$/.test(patch.video || '') ? patch.video : null;
   const text = await fsp.readFile(p, 'utf8');
   const next = content.setContent(text, clean);
   if (next !== text) await fsp.writeFile(p, next, 'utf8');

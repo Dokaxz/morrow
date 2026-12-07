@@ -14,6 +14,7 @@ import { areaDialog } from '../dialogs/area.js';
 import { issuesDialog } from '../connections/issues.js';
 import { loadReminders, whenText } from '../reminders/data.js';
 import { drawProject, loadProject, moveCard, newTaskField, nextCol, openCard, projectData, showAllDone, syncGithub } from './board-project.js';
+import { loadYoutube, markPublished, matches, pieceVideoBits, syncYoutube, unmatched, videoCard, youtubeLine } from './board-youtube.js';
 import { setView } from './view.js';
 
 export const ICO_BOARD = '<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="11" rx="1.5"/><rect x="16" y="4" width="5" height="7" rx="1.5"/>';
@@ -31,11 +32,11 @@ export function boardArea() {
 const isProject = a => kindOf(a) === 'project';
 let showAllPublished = false;
 
-function card(p) {
+function card(p, video) {
   const meta = [formatLabel(p.format), p.date ? whenText(p.at, p.time) : ''].filter(Boolean).map(esc).join(' · ');
   return `<div class="bcard${pieceLate(p) ? ' late' : ''}" draggable="true" tabindex="0" data-file="${esc(p.file)}" title="${t('Arraste para outra coluna, ou use ← →')}">
     <span class="bcard-ico">${formatIcon(p.format, 14)}</span>
-    <div class="bcard-body"><b>${esc(p.title)}</b>${meta ? `<span>${meta}</span>` : ''}</div>
+    <div class="bcard-body"><b>${esc(p.title)}</b>${meta ? `<span>${meta}</span>` : ''}${pieceVideoBits(p, video)}</div>
   </div>`;
 }
 
@@ -67,20 +68,24 @@ export function renderBoard() {
     return;
   }
   const pieces = S.content.filter(p => areaOf(p.file) === area).sort(byDate);
+  // the channel's videos: views on the pieces that match one, the others in Published
+  const vids = matches(area, pieces);
+  const loose = unmatched(area, vids).map(v => ({ loose: v, at: Date.parse(v.published) || 0 }));
+  const cardOf = x => (x.loose ? videoCard(x.loose) : card(x, vids.get(x.file)));
   const cols = STAGES.map(s => {
     let list = pieces.filter(p => p.stage === s);
     let more = '';
     if (s === 'published') {
-      list = list.sort((a, b) => (b.at ?? b.mtime) - (a.at ?? a.mtime));
+      list = [...list, ...loose].sort((a, b) => (b.at ?? b.mtime) - (a.at ?? a.mtime));
       if (!showAllPublished && list.length > PUBLISHED_SHOWN) {
         more = `<button class="bcol-more" data-more-published>${t('+ {n} publicadas', { n: list.length - PUBLISHED_SHOWN })}</button>`;
         list = list.slice(0, PUBLISHED_SHOWN);
       }
     }
-    const count = pieces.filter(p => p.stage === s).length;
+    const count = pieces.filter(p => p.stage === s).length + (s === 'published' ? loose.length : 0);
     return `<section class="bcol s-${s}" data-stage="${s}">
       <header><span>${esc(stageLabel(s))}</span><em>${count || ''}</em>${s !== 'published' ? `<button class="icon-btn" data-new-stage="${s}" title="${t('Nova peça em {stage}', { stage: esc(stageLabel(s)) })}">${svg('<path d="M12 5v14M5 12h14"/>', 14)}</button>` : ''}</header>
-      <div class="bcol-list">${list.map(card).join('')}${more}</div>
+      <div class="bcol-list">${list.map(cardOf).join('')}${more}</div>
     </section>`;
   }).join('');
   const total = pieces.filter(p => p.stage !== 'published').length;
@@ -94,9 +99,12 @@ export function renderBoard() {
       <button class="btn primary small" data-new-stage="idea">${t('+ Peça')}</button>
     </header>
     ${tabs}
+    ${youtubeLine(area)}
     <div class="board-cols">${cols}</div>
   </div>`;
   if (keep) { const again = [...el.querySelectorAll('.bcard')].find(x => x.dataset.file === keep); if (again) again.focus(); }
+  // the videos come after the first drawing; drawn again only when something new arrived
+  loadYoutube(area).then(changed => { if (changed && S.view === 'board' && boardArea() === area) renderBoard(); });
 }
 
 async function moveTo(file, stage) {
@@ -136,8 +144,16 @@ board.addEventListener('click', async e => {
   if (e.target.closest('[data-board-sync]')) { syncGithub(area, redrawProject); return; }
   if (e.target.closest('[data-edit-area]')) { areaDialog({ edit: area }); return; }
   if (e.target.closest('[data-open-issues]')) { issuesDialog(); return; }
+  if (e.target.closest('[data-yt-sync]')) { syncYoutube(area, renderBoard); return; }
+  const mark = e.target.closest('[data-mark-pub]');
+  if (mark) {
+    const pc = mark.closest('.bcard');
+    try { if (await markPublished(area, pc.dataset.file, mark.dataset.markPub)) await loadReminders(); } catch (err) { toast(errMsg(err)); }
+    return;
+  }
   const c = e.target.closest('.bcard');
   if (!c) return;
+  if (c.dataset.video) { api.openLink(c.dataset.video); return; }
   if (c.dataset.card) {
     const task = await openCard(c.dataset.card);
     if (task) await openFile(task.file, { line: task.line });

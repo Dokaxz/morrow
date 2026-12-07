@@ -11,6 +11,7 @@ const { cleanName } = require('./vault');
 const { readAreas, areaOfFile } = require('../core/vault-files');
 const { t } = require('../core/i18n');
 const { KINDS, PLATFORMS } = require('../core/content');
+const { CHANNEL_ID } = require('../core/youtube');
 const { normRepo } = require('../core/github');
 
 const AREA_COLORS = ['#5b5bd6', '#e5484d', '#30a46c', '#f76b15', '#0090ff', '#d6409f', '#12a594', '#e2a336'];
@@ -49,6 +50,10 @@ ipcMain.handle('areas:set', async (e, list) => {
     // what the area is: a client (the default, also for areas from before), a channel or profile, a project, personal life
     if (KINDS.includes(a.kind) && a.kind !== 'client') item.kind = a.kind;
     if (item.kind === 'content' && PLATFORMS.includes(a.platform)) item.platform = a.platform;
+    // the YouTube channel whose public videos show on the board (read-only, no sign-in)
+    if (item.kind === 'content' && (!item.platform || item.platform === 'youtube') && a.channel && CHANNEL_ID.test(a.channel.id || '')) {
+      item.channel = { id: a.channel.id, name: String(a.channel.name || '').trim().slice(0, 100) || a.channel.id, input: String(a.channel.input || '').trim().slice(0, 200) };
+    }
     if (item.kind === 'project') {
       const goal = String(a.goal || '').trim().slice(0, 200);
       if (goal) item.goal = goal;

@@ -10,6 +10,7 @@ import { areaDialog } from '../dialogs/area.js';
 import { kindOf, platformIcon, PLATFORMS } from '../areas/kinds.js';
 import { byDate, newPieceDialog, pieceChange, pieceLate, pieceRow } from '../content/pieces.js';
 import { ICO_BOARD } from './board.js';
+import { hasChannel, ICO_YT, loadYoutube, viewsText, youtubeData } from './board-youtube.js';
 import { overlay } from '../dialogs/overlay.js';
 import { reminderDialog } from '../dialogs/reminder.js';
 import { $, api, esc } from '../lib/dom.js';
@@ -84,6 +85,16 @@ function projectLine(g, t0) {
   return `<p class="card-goal">${g.goal ? `<b>${esc(g.goal)}</b>` : ''}${g.goal && due ? ' · ' : ''}${due}</p>`;
 }
 
+// the channel's latest public video and its views, under a content area's name
+function channelLine(g) {
+  const v = youtubeData(g);
+  const last = v && v.videos.slice().sort((a, b) => (Date.parse(b.published) || 0) - (Date.parse(a.published) || 0))[0];
+  if (!last) return '';
+  const d = new Date(last.published);
+  const when = isNaN(d) ? '' : d.toLocaleDateString(locale(), { day: '2-digit', month: 'short' });
+  return `<p class="card-goal yt-last"><span class="yt-ico">${svg(ICO_YT, 13)}</span> ${t('Último vídeo')}: <a data-yt-open="${esc(last.url)}" title="${t('Abrir no YouTube')}">${esc(last.title)}</a>${[when, viewsText(last.views)].filter(Boolean).map(x => ' · ' + esc(x)).join('')}</p>`;
+}
+
 export function renderToday() {
   const el = $('#today');
   if (!S.root) { el.innerHTML = ''; return; }
@@ -150,6 +161,7 @@ export function renderToday() {
         ${g && !S.area ? `<button class="icon-btn" data-area="${S.areas.indexOf(g)}" title="${t('Ver só {name}', { name: esc(g.name) })}">${svg('<path d="m9 6 6 6-6 6"/>', 15)}</button>` : ''}
       </header>`;
     if (g && kindOf(g) === 'project' && (g.goal || g.due)) html += projectLine(g, t0);
+    if (isContent && hasChannel(g)) html += channelLine(g);
     if (alerts.length) {
       const { shown, more } = slice(alerts, gk + '|alerts', 5);
       html += `${sec(t('Produção'), alertConns, ' late')}${shown.map(alertRow).join('')}${more}`;
@@ -221,6 +233,8 @@ export function renderToday() {
     ${setup}
     <div class="day-cards${groups.length === 1 ? ' single' : ''}">${cards}</div>
   </div>`;
+  // the channels' videos arrive after the first drawing
+  for (const g of groups) if (g && hasChannel(g)) loadYoutube(g).then(changed => { if (changed && S.view === 'today') renderToday(); });
 }
 
 $('#today').addEventListener('change', e => { pieceChange(e); });
@@ -233,6 +247,8 @@ $('#today').addEventListener('click', async e => {
   }
   const more = e.target.closest('[data-more]');
   if (more) { const k = more.dataset.more; if (!expanded.delete(k)) expanded.add(k); renderToday(); return; }
+  const yt = e.target.closest('[data-yt-open]');
+  if (yt) { api.openLink(yt.dataset.ytOpen); return; }
   const bd = e.target.closest('[data-board]');
   if (bd) { S.boardArea = bd.dataset.board; setView('board'); return; }
   const np = e.target.closest('[data-piece-new]');

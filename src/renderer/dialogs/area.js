@@ -26,7 +26,9 @@ export function areaDialog({ edit = null, folder = null } = {}) {
     <div class="kinds" role="radiogroup" aria-label="${t('Tipo da área')}">${KINDS.map(k => `<button class="kind" data-k="${k}" role="radio">${svg(KIND_ICONS[k], 18)}<b>${esc(kindLabel(k))}</b></button>`).join('')}</div>
     <p class="kind-hint"></p>
     <input class="area-name" placeholder="${t('Nome. Ex.: Empresa X, Pessoal')}" spellcheck="false">
-    <div class="fields one kind-content"><label>${t('Plataforma')}<select class="area-platform"><option value="">${t('Várias ou nenhuma')}</option>${Object.entries(PLATFORMS).map(([id, p]) => `<option value="${id}">${esc(p.name)}</option>`).join('')}</select></label></div>
+    <div class="kind-content"><div class="fields one"><label>${t('Plataforma')}<select class="area-platform"><option value="">${t('Várias ou nenhuma')}</option>${Object.entries(PLATFORMS).map(([id, p]) => `<option value="${id}">${esc(p.name)}</option>`).join('')}</select></label></div>
+      <div class="yt-field"><div class="fields one"><label>${t('Canal do YouTube (opcional)')}<input class="area-channel" placeholder="${t('Ex.: @meucanal ou o link do canal')}" spellcheck="false"></label></div>
+      <p class="kind-hint">${t('O Morrow lê os vídeos públicos mais recentes e as visualizações, sem pedir login. Eles aparecem no quadro.')}</p></div></div>
     <div class="kind-project"><div class="fields"><label>${t('Objetivo')}<input class="area-goal" maxlength="200" placeholder="${t('Ex.: 1.000 inscritos até março')}"></label><label>${t('Prazo')}<input class="area-due" type="date"></label></div>
       <div class="fields one"><label>${t('Repositórios do GitHub (opcional)')}<input class="area-repos" placeholder="${t('Ex.: lucasfbb/morrow')}" spellcheck="false"></label></div>
       <p class="kind-hint">${t('As issues deles entram no quadro do projeto. Separe vários com vírgula.')}</p></div>
@@ -46,7 +48,11 @@ export function areaDialog({ edit = null, folder = null } = {}) {
   const $goal = box.querySelector('.area-goal');
   const $due = box.querySelector('.area-due');
   const $repos = box.querySelector('.area-repos');
-  if (edit) { $plat.value = edit.platform || ''; $goal.value = edit.goal || ''; $due.value = edit.due || ''; $repos.value = (edit.repos || []).join(', '); }
+  const $chan = box.querySelector('.area-channel');
+  if (edit) { $plat.value = edit.platform || ''; $goal.value = edit.goal || ''; $due.value = edit.due || ''; $repos.value = (edit.repos || []).join(', '); $chan.value = edit.channel ? edit.channel.input || edit.channel.name : ''; }
+  const paintPlat = () => { box.querySelector('.yt-field').hidden = !!$plat.value && $plat.value !== 'youtube'; };
+  $plat.addEventListener('change', paintPlat);
+  paintPlat();
   const $f = box.querySelector('.area-folder');
   $n.value = edit ? edit.name : (folder || '');
   if ($f && folder) $f.value = folder;
@@ -102,8 +108,18 @@ export function areaDialog({ edit = null, folder = null } = {}) {
     const bad = words.find(w => !normRepo(w));
     if (bad) { toast(t('Não entendi o repositório “{name}”. Use dono/nome, como lucasfbb/morrow.', { name: bad })); $repos.focus(); return; }
     const repos = [...new Set(words.map(normRepo))];
+    // the channel is looked up on YouTube only when it changed
+    let channel = null;
+    const chanText = kind === 'content' && (!$plat.value || $plat.value === 'youtube') ? $chan.value.trim() : '';
+    if (chanText && edit && edit.channel && chanText === (edit.channel.input || edit.channel.name)) channel = edit.channel;
+    else if (chanText) {
+      const okBtn = box.querySelector('[data-a=ok]');
+      okBtn.disabled = true;
+      okBtn.textContent = t('Procurando o canal…');
+      try { channel = await api.youtubeResolve(chanText); } catch (err) { toast(errMsg(err)); $chan.focus(); okBtn.disabled = false; okBtn.textContent = edit ? t('Salvar') : t('Criar área'); return; }
+    }
     close();
-    const extra = { kind, platform: kind === 'content' ? $plat.value || null : null, goal: kind === 'project' ? $goal.value.trim() : null, due: kind === 'project' ? $due.value || null : null, repos };
+    const extra = { kind, platform: kind === 'content' ? $plat.value || null : null, goal: kind === 'project' ? $goal.value.trim() : null, due: kind === 'project' ? $due.value || null : null, repos, channel };
     if (edit) {
       await saveAreas(S.areas.map(a => (a === edit ? { ...a, name, color, image, ...extra } : a)));
     } else {
