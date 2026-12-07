@@ -42,7 +42,7 @@ export const MEETING_SOURCES = [
     cancel: () => api.granolaCancel(),
     sync: () => api.granolaSync(),
     disconnect: () => api.granolaDisconnect(),
-    planNote: g => (g.plan === 'free' ? t('No plano gratuito do Granola, chegam as reuniões dos últimos 30 dias, sem a transcrição.') : ''),
+    planNote: g => [g.plan === 'free' ? t('No plano gratuito do Granola, chegam as reuniões dos últimos 30 dias.') : '', g.noTranscripts ? t('A transcrição só vem nos planos pagos do Granola: no seu, chegam o resumo e as suas anotações. Se mudar de plano, ela passa a entrar nas notas sozinha.') : ''].filter(Boolean).join(' '),
   },
 ];
 

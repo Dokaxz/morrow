@@ -74,6 +74,46 @@ function parseMeetings(text) {
   return { meetings, hasMore: p.has_more === 'true', cursor: p.next_cursor || null, omitted };
 }
 
+// get_meeting_transcript answers one page of the transcript. Tolerant of the shapes the server may
+// use: JSON ({ transcript, next_offset, transcript_unavailable }, or a list of those per meeting),
+// <transcript …>…</transcript>, or plain text.
+function parseTranscript(text) {
+  const src = String(text || '').trim();
+  const num = v => (v == null || v === '' ? null : Number(v) || null);
+  try {
+    let j = JSON.parse(src);
+    if (Array.isArray(j)) j = j[0] || {};
+    else if (Array.isArray(j.meetings)) j = j.meetings[0] || {};
+    else if (Array.isArray(j.transcripts)) j = j.transcripts[0] || {};
+    const body = typeof j.transcript === 'string' ? j.transcript : (j.transcript && typeof j.transcript.text === 'string' ? j.transcript.text : '');
+    return {
+      text: body,
+      nextOffset: j.truncated === false ? null : num(j.next_offset),
+      unavailable: !body && (j.transcript_unavailable || j.status === 'unavailable') ? String(j.transcript_unavailable || 'no_transcript') : null,
+    };
+  } catch { /* not JSON */ }
+  const x = /<transcript\b([^>]*?)(?:\/>|>([\s\S]*?)<\/transcript>)/.exec(src);
+  if (x) {
+    const a = attrs(x[1]);
+    const body = unescape(x[2] || '').trim();
+    return { text: body, nextOffset: a.truncated === 'false' ? null : num(a.next_offset), unavailable: !body ? (a.transcript_unavailable || a.reason || 'no_transcript') : null };
+  }
+  return { text: src, nextOffset: null, unavailable: src ? null : 'no_transcript' };
+}
+
+// "[10:12:09] Lucas: texto" becomes "**10:12 · Lucas:** texto", one paragraph per turn
+function transcriptToMarkdown(text) {
+  const out = [];
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const m = /^\[(?:[\d-]+[T ])?(\d{1,2}:\d{2})(?::\d{2})?(?:[^\]]*)\]\s*(?:([^:[\]]{1,60}?):\s+)?(.*)$/.exec(line);
+    if (m) out.push(`**${m[1]}${m[2] ? ' · ' + m[2].trim() : ''}:** ${m[3]}`);
+    else out.push(line);
+  }
+  return out.join('\n\n');
+}
+
 const domainOf = email => (email && email.includes('@') ? email.split('@')[1].toLowerCase() : null);
 
 // domínios "de empresa" dos participantes (sem e-mails pessoais e sem o domínio do próprio usuário)
@@ -158,7 +198,7 @@ function safeFileName(s) {
 }
 
 // Nota em Markdown. O cabeçalho (frontmatter) guarda o id do Granola e os domínios para o aprendizado.
-function meetingToNote(meeting, userEmail) {
+function meetingToNote(meeting, userEmail, transcript = '') {
   const when = localParts(meeting.meetingAt);
   const others = meeting.participants.filter(p => !(userEmail && p.email === userEmail.toLowerCase()) && !p.creator);
   const withWho = others.map(p => p.name || p.email).filter(Boolean);
@@ -190,6 +230,8 @@ function meetingToNote(meeting, userEmail) {
   }
   if (summary) out.push(`## ${t('Resumo')}`, '', summary, '');
   if (meeting.privateNotes) out.push(`## ${t('Minhas anotações')}`, '', meeting.privateNotes, '');
+  const said = transcriptToMarkdown(transcript);
+  if (said) out.push(`## ${t('Transcrição')}`, '', said, '');
   return {
     fileName: safeFileName(`${when.date} ${meeting.title}`) + '.md',
     content: out.join('\n'),
@@ -207,4 +249,4 @@ function readFrontmatter(text) {
   return out;
 }
 
-module.exports = { parseMeetings, routeMeeting, meetingToNote, splitNextSteps, companyDomains, readFrontmatter, safeFileName, isPendingNote, PERSONAL_DOMAINS };
+module.exports = { parseTranscript, transcriptToMarkdown, parseMeetings, routeMeeting, meetingToNote, splitNextSteps, companyDomains, readFrontmatter, safeFileName, isPendingNote, PERSONAL_DOMAINS };

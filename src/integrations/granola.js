@@ -39,7 +39,7 @@ export function createGranola({ userData, getRoot, getAreas, safeStorage, openEx
     const st = loadState();
     let inbox = 0;
     try { inbox = fs.readdirSync(path.join(getRoot(), INBOX)).filter(f => f.endsWith('.md')).length; } catch { /* sem pasta */ }
-    return { imported: Object.keys(st.imported).length, inbox, lastSync: st.lastSync || status.lastSync };
+    return { imported: Object.keys(st.imported).length, inbox, lastSync: st.lastSync || status.lastSync, noTranscripts: !!st.transcriptsLocked };
   }
 
   const call = (client, name, args) => conn.call(client, name, args);
@@ -127,6 +127,50 @@ export function createGranola({ userData, getRoot, getAreas, safeStorage, openEx
     return out;
   }
 
+  // ---------- transcript ----------
+  // Only paid Granola plans give the transcript to apps. On the free plan the server says so: Morrow
+  // then writes the note without it and asks again at most once a day, so it starts coming on its
+  // own when the plan changes.
+  const PAID_ONLY = /only available to paid|paid granola (tier|plan)|upgrade your granola plan/i;
+  const transcriptsLocked = st => !!st.transcriptsLocked && Date.now() - new Date(st.transcriptsLocked).getTime() < DAY;
+
+  // the whole transcript, page by page; { text } or { status } ('paid_only', 'transcript_pending', 'no_transcript'…)
+  async function transcriptOf(client, id) {
+    let text = '', offset = 0;
+    for (let page = 0; page < 30; page++) {
+      const args = { meeting_id: id, include_timestamps: true, max_chars: 40000 };
+      if (offset) args.offset = offset;
+      let r;
+      try { r = core.parseTranscript(await call(client, 'get_meeting_transcript', args)); } catch (e) {
+        if (PAID_ONLY.test(e.message)) return { status: 'paid_only' };
+        if (e.needsLogin) throw e;
+        return { status: 'error' };
+      }
+      if (r.unavailable && !text) return { status: r.unavailable };
+      text += (text && r.text ? '\n' : '') + r.text;
+      if (!r.nextOffset || r.nextOffset <= offset) break;
+      offset = r.nextOffset;
+    }
+    return text.trim() ? { text: text.trim() } : { status: 'no_transcript' };
+  }
+
+  // transcripts for the meetings about to be written; updates the state's lock
+  async function transcriptsFor(client, st, meetings) {
+    const out = new Map();
+    if (!meetings.length || transcriptsLocked(st)) return out;
+    const tools = (await client.listTools()).tools.map(x => x.name);
+    if (!tools.includes('get_meeting_transcript')) return out;
+    for (const m of meetings) {
+      const r = await transcriptOf(client, m.id);
+      if (r.status === 'paid_only') { st.transcriptsLocked = new Date().toISOString(); break; }
+      delete st.transcriptsLocked;
+      out.set(m.id, r);
+    }
+    return out;
+  }
+  // 'yes' it is in the note; 'none' Granola has none (stop asking); missing: ask again next time
+  const transcriptFlag = r => (r && r.text ? 'yes' : r && /no_transcript|transcript_deleted/.test(r.status || '') ? 'none' : undefined);
+
   function uniquePath(dir, file) {
     let p = path.join(dir, file);
     const ext = path.extname(file), base = file.slice(0, -ext.length);
@@ -147,15 +191,17 @@ export function createGranola({ userData, getRoot, getAreas, safeStorage, openEx
   // stuck "No summary yet" ones count as untouched
   const untouched = (rec, text) => text != null && (rec.hash ? hash(text) === rec.hash : core.isPendingNote(text));
 
-  function needsRefresh(root, rec, listedMeeting) {
+  function needsRefresh(root, rec, listedMeeting, wantTranscript = false) {
     const file = rec.file && path.join(root, rec.file);
     const text = file ? readText(file) : null;
     if (text == null) return false; // apagada pela pessoa: não volta
     const changed = !!listedMeeting.updatedAt && rec.updatedAt !== listedMeeting.updatedAt;
     const folderMoved = !!listedMeeting.folders && listedMeeting.folders !== (rec.folders || '');
     if (!rec.hash && core.isPendingNote(text)) return true;
-    if (inInbox(rec.file)) return changed || folderMoved;
-    return changed && untouched(rec, text);
+    // still no transcript in a note nobody touched: try to fill it in (when the plan allows)
+    const missing = wantTranscript && !rec.transcript && untouched(rec, text);
+    if (inInbox(rec.file)) return changed || folderMoved || missing;
+    return (changed || missing) && untouched(rec, text);
   }
 
   function refresh(root, rec, m, note, route) {
@@ -203,18 +249,23 @@ export function createGranola({ userData, getRoot, getAreas, safeStorage, openEx
       const fromDate = since.toISOString().slice(0, 10);
       const listed = await listIds(client, fromDate);
       const fresh = listed.filter(m => !st.imported[m.id]).map(m => m.id);
-      const again = listed.filter(m => st.imported[m.id] && needsRefresh(root, st.imported[m.id], m)).map(m => m.id);
+      const again = listed.filter(m => st.imported[m.id] && needsRefresh(root, st.imported[m.id], m, !transcriptsLocked(st))).map(m => m.id);
       const meetings = fresh.length || again.length ? await details(client, [...fresh, ...again]) : [];
+      const transcripts = await transcriptsFor(client, st, meetings.filter(m => m.id && m.summary));
       const areas = getAreas();
       const rel = file => path.relative(root, file).replace(/\\/g, '/');
       let added = 0, toInbox = 0, updated = 0;
       for (const m of meetings) {
         if (!m.id || !m.summary) continue; // reunião ainda sem resumo (ou ainda gravando): tenta na próxima vez
-        const note = core.meetingToNote(m, conn.auth.email);
+        const said = transcripts.get(m.id);
+        const note = core.meetingToNote(m, conn.auth.email, said && said.text);
         const route = areas.length ? core.routeMeeting(m, areas, st.domains, conn.auth.email) : { area: null };
         const rec = st.imported[m.id];
         if (rec) {
+          const before = rec.hash;
           if (refresh(root, rec, m, note, route)) updated++;
+          // the transcript counts as in only if the note was rewritten with it
+          if (rec.hash !== before || !said || !said.text) { const flag = transcriptFlag(said); if (flag) rec.transcript = flag; }
           continue;
         }
         const dir = route.area ? path.join(root, route.area, 'Reuniões') : path.join(root, areas.length ? INBOX : NO_AREAS);
@@ -222,13 +273,15 @@ export function createGranola({ userData, getRoot, getAreas, safeStorage, openEx
         const file = uniquePath(dir, note.fileName);
         fs.writeFileSync(file, note.content, 'utf8');
         st.imported[m.id] = { file: rel(file), at: new Date().toISOString(), updatedAt: m.updatedAt || null, folders: foldersKey(m.folders), hash: hash(note.content) };
+        const flag = transcriptFlag(said);
+        if (flag) st.imported[m.id].transcript = flag;
         added++;
         if (!route.area && areas.length) toInbox++;
       }
       dropEmptyInbox(root);
       st.lastSync = new Date().toISOString();
       saveState(st);
-      emit({ busy: false, step: null, lastSync: st.lastSync, lastNew: added, lastInbox: toInbox, lastUpdated: updated });
+      emit({ busy: false, step: null, lastSync: st.lastSync, lastNew: added, lastInbox: toInbox, lastUpdated: updated, noTranscripts: !!st.transcriptsLocked });
       return { added, toInbox, updated };
     } finally {
       await client.close().catch(() => {});

@@ -17,6 +17,9 @@ const PENDING = 'No summary yet. This meeting is still being recorded, or its tr
 const FOLDERS = { fol_bolt: 'Bolt Energy' };
 // what the fake Granola holds; tests change it between syncs
 const meetings = new Map();
+// transcripts: plan 'free' answers like Granola does on the free plan; 'paid' gives them, 900 chars a page
+const fake = { plan: 'free', calls: 0 };
+const transcripts = new Map();
 const put = (id, m) => meetings.set(id, { id, title: 'New note', at: '2026-12-07T10:12:09-03:00', updated: '2026-12-07T10:20:00-03:00', folder: null, summary: PENDING, ...m });
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -51,6 +54,15 @@ function server() {
   const text = x => ({ content: [{ type: 'text', text: x }] });
   s.registerTool('get_account_info', {}, async () => text(JSON.stringify({ email: 'lucas@exemplo.dev' })));
   s.registerTool('search_meetings', { inputSchema: { from_date: z.string().optional(), limit: z.number().optional(), max_participants: z.number().optional(), cursor: z.string().optional() } }, async () => text(listXml()));
+  s.registerTool('get_meeting_transcript', { inputSchema: { meeting_id: z.string(), include_timestamps: z.boolean().optional(), max_chars: z.number().optional(), offset: z.number().optional() } }, async ({ meeting_id, offset = 0 }) => {
+    fake.calls++;
+    if (fake.plan === 'free') return { ...text('Transcripts are only available to paid Granola tiers. This is expected on this plan. Upgrade your Granola plan: https://notes.granola.ai/upgrade'), isError: true };
+    const full = transcripts.get(meeting_id);
+    if (full == null) return text(JSON.stringify({ meeting_id, transcript: null, transcript_unavailable: 'transcript_pending' }));
+    const page = full.slice(offset, offset + 900);
+    const end = offset + page.length;
+    return text(JSON.stringify({ meeting_id, transcript: page, total_chars: full.length, truncated: end < full.length, next_offset: end < full.length ? end : null }));
+  });
   s.registerTool('get_meetings', { inputSchema: { meeting_ids: z.array(z.string()), attachments: z.string().optional() } }, async ({ meeting_ids }) => text(detailXml(meeting_ids)));
   return s;
 }
@@ -148,4 +160,54 @@ test('a note you deleted does not come back', async () => {
   const r = await granola.sync();
   assert.equal(r.added + r.updated, 0);
   assert.equal(fs.existsSync(path.join(root, rel)), false);
+});
+
+test('on the free plan the note comes without the transcript, and Morrow stops asking for a day', async () => {
+  put('not_free', { title: 'Planning da VendePay', updated: '2026-12-07T16:00:00-03:00', folder: 'fol_bolt', summary: '### Escopo\n\n- checkout' });
+  fake.calls = 0;
+  let r = await granola.sync();
+  assert.equal(r.added, 1);
+  const rel = state().imported.not_free.file;
+  assert.doesNotMatch(read(rel), /## Transcrição/);
+  assert.ok(state().transcriptsLocked);
+  assert.equal(granola.status().noTranscripts, true);
+  const calls = fake.calls;
+  r = await granola.sync();
+  assert.equal(fake.calls, calls, 'no new transcript calls while locked');
+});
+
+test('with a paid plan the whole transcript comes in, page by page, also into notes made before', async () => {
+  fake.plan = 'paid';
+  // a day later
+  const st = state(); st.transcriptsLocked = new Date(Date.now() - 25 * 3600 * 1000).toISOString();
+  fs.writeFileSync(path.join(root, '.morrow', 'granola.json'), JSON.stringify(st));
+  const turns = [];
+  for (let i = 0; i < 40; i++) turns.push(`[16:${String(i).padStart(2, '0')}:05] ${i % 2 ? 'Ana' : 'Lucas'}: fala número ${i} sobre o checkout`);
+  transcripts.set('not_free', turns.join('\n'));
+  fake.calls = 0;
+  const r = await granola.sync();
+  assert.equal(r.updated, 1);
+  assert.ok(fake.calls > 1, 'read in pages');
+  const note = read(state().imported.not_free.file);
+  assert.match(note, /## Transcrição/);
+  assert.match(note, /\*\*16:00 · Lucas:\*\* fala número 0 sobre o checkout/);
+  assert.match(note, /\*\*16:39 · Ana:\*\* fala número 39 sobre o checkout/);
+  assert.equal(state().imported.not_free.transcript, 'yes');
+  assert.equal(state().transcriptsLocked, undefined);
+  assert.equal(granola.status().noTranscripts, false);
+
+  // a meeting whose transcript is still being processed comes now and gets it on a later sync
+  put('not_new', { title: 'Daily', updated: '2026-12-07T17:00:00-03:00', folder: 'fol_bolt', summary: '### Daily\n\n- ok' });
+  await granola.sync();
+  const daily = state().imported.not_new;
+  assert.equal(daily.transcript, undefined);
+  assert.doesNotMatch(read(daily.file), /## Transcrição/);
+  transcripts.set('not_new', '[17:01:00] Lucas: bom dia');
+  await granola.sync();
+  assert.match(read(daily.file), /\*\*17:01 · Lucas:\*\* bom dia/);
+  assert.equal(state().imported.not_new.transcript, 'yes');
+  // and once it is in, nothing asks again
+  fake.calls = 0;
+  await granola.sync();
+  assert.equal(fake.calls, 0);
 });

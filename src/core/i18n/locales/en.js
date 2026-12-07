@@ -378,7 +378,9 @@ module.exports = {
   // ---------- connections: meetings (Granola) ----------
   'Uma conexão precisa de atenção': 'A connection needs attention',
   'Conectar': 'Connect',
-  'No plano gratuito do Granola, chegam as reuniões dos últimos 30 dias, sem a transcrição.': 'On Granola’s free plan, you get meetings from the last 30 days, without the transcript.',
+  'No plano gratuito do Granola, chegam as reuniões dos últimos 30 dias.': 'On Granola’s free plan, you get meetings from the last 30 days.',
+  'A transcrição só vem nos planos pagos do Granola: no seu, chegam o resumo e as suas anotações. Se mudar de plano, ela passa a entrar nas notas sozinha.': 'Only paid Granola plans include the transcript: on yours, you get the summary and your notes. If you change plans, it starts coming into your notes on its own.',
+  'Transcrição': 'Transcript',
   'Esperando o login no navegador…': 'Waiting for the sign-in in your browser…',
   'Abrimos o {service} no seu navegador. Entre na sua conta e autorize o Morrow; depois é só voltar para cá.': 'We opened {service} in your browser. Sign in to your account and authorize Morrow, then come back here.',
   'Não conectado': 'Not connected',
