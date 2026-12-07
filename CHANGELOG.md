@@ -6,6 +6,18 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.26.0 · December 7, 2026
+
+### New
+- **The whole meeting transcript in the note.** Meetings from Granola now come with a "Transcrição" section after the summary: one paragraph per turn, with the time and who spoke. Long meetings come in full.
+  - Only paid Granola plans hand the transcript to apps. On the free plan the note still comes with the summary and your notes, and the Granola card in Connections says so. If you change plans, the transcript starts coming in on its own, also into recent notes you haven't edited.
+  - A transcript still being processed comes in on a later sync. A note you edited is never rewritten.
+
+### Novidades
+- **A transcrição inteira da reunião na nota.** As reuniões do Granola agora vêm com uma seção "Transcrição" depois do resumo: um parágrafo por fala, com a hora e quem falou. Reuniões longas vêm inteiras.
+  - Só os planos pagos do Granola entregam a transcrição para outros apps. No plano gratuito a nota continua vindo com o resumo e as suas anotações, e o cartão do Granola em Conexões avisa. Se você mudar de plano, a transcrição passa a entrar sozinha, também nas notas recentes que você não editou.
+  - Transcrição ainda em processamento entra numa sincronização seguinte. Nota que você editou nunca é reescrita.
+
 ## 0.25.2 · December 7, 2026
 
 ### New
