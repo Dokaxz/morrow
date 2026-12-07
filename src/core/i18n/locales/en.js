@@ -1067,4 +1067,6 @@ module.exports = {
   "Esconder as conexões": "Hide the connections",
   "{n} item pede você": "{n} item needs you",
   "{n} itens pedem você": "{n} items need you",
+  "Mover para cima": "Move up",
+  "Mover para baixo": "Move down",
 };
