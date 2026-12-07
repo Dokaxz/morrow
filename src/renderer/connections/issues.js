@@ -203,6 +203,9 @@ export function connRow(c) {
       ? `<div class="conn-owners"><span>${t('Organizações desta área')}</span>${c.ownersSeen.map(o => `<label class="own"><input type="checkbox" data-act="owner" value="${esc(o)}"${c.owners.includes(o) ? ' checked' : ''}>${esc(o)}</label>`).join('')}<em>${c.owners.length ? '' : t('Nenhuma marcada: mostra os PRs de todas.')}</em></div>`
       : `<div class="conn-owners"><em>${t('As organizações aparecem aqui depois da primeira sincronização.')}</em></div>`)
     : '';
+  const write = c.service === 'github' && c.connected
+    ? `<label class="conn-write"><input type="checkbox" data-act="write"${c.write ? ' checked' : ''}><span><b>${t('Mover issues no quadro')}</b>${t('Arrastar uma issue no quadro de projeto fecha, reabre ou põe a etiqueta “in progress” nela no GitHub, com esta conta. Desligado, o Morrow só lê.')}</span></label>`
+    : '';
   const area = areaByFolder(c.area);
   return `<div class="conn${c.error || c.needsSite || !c.connected ? ' warn' : ''}" data-id="${c.id}">
     <div class="conn-main">
@@ -215,6 +218,7 @@ export function connRow(c) {
     ${areaSel || site ? `<div class="conn-fields">${areaSel}${site}</div>` : ''}
     ${filter ? `<div class="conn-fields">${filter}</div>` : ''}
     ${owners}
+    ${write}
     ${c.warning ? `<p class="g-note">${esc(c.warning)}</p>` : ''}
     ${accessNote(c)}
     ${c.error ? `<p class="g-error">${esc(c.error)}</p>` : ''}
@@ -259,7 +263,7 @@ export async function connectIssues(service, area, opts) {
 export const ISSUES_DIALOG = {
   cls: 'issues-dialog', icon: ICO_ISSUES, title: t('Issues e PRs'), sources: () => ISSUE_SOURCES,
   lead: t('Veja no Morrow as issues atribuídas a você e os seus pull requests, separados por empresa. Aparecem na tela Hoje e, quando têm prazo, no calendário. Cada issue pode ganhar uma nota “Onde parei”.'),
-  legal: t('Só leitura: o Morrow nunca muda nada no Jira, no Linear ou no GitHub. Os nomes e logos identificam as integrações; o Morrow não tem vínculo com esses apps.'),
+  legal: t('O Morrow só lê o Jira, o Linear e o GitHub. A exceção é a opção “Mover issues no quadro” de uma conta do GitHub, desligada até você ligar. Os nomes e logos identificam as integrações; o Morrow não tem vínculo com esses apps.'),
 };
 export const ALERTS_DIALOG = {
   cls: 'alerts-dialog', icon: ICO_ALERT, title: t('Produção'), sources: () => ALERT_SOURCES,
@@ -294,6 +298,10 @@ export function issuesDialog(cfg = ISSUES_DIALOG) {
     else if (sel.matches('[data-act=site]') && sel.value) S.issuesStatus = await api.issuesUpdate(id, { site: sel.value });
     else if (sel.matches('[data-act=owner]')) S.issuesStatus = await api.issuesUpdate(id, { owners: [...row.querySelectorAll('[data-act=owner]:checked')].map(x => x.value) });
     else if (sel.matches('[data-act=filter]')) S.issuesStatus = await api.issuesUpdate(id, { filter: sel.value.trim() });
+    else if (sel.matches('[data-act=write]')) {
+      S.issuesStatus = await api.issuesUpdate(id, { write: sel.checked });
+      toast(sel.checked ? t('Pronto: arrastar uma issue no quadro muda ela no GitHub') : t('O Morrow voltou a só ler o GitHub desta conta'));
+    }
     paint();
     loadReminders();
   });

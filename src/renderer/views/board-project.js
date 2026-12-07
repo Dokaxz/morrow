@@ -39,12 +39,15 @@ function ghCard(i) {
   const bits = [i.repo.split('/').pop() + '#' + i.key.slice(i.key.lastIndexOf('#') + 1)];
   if (i.prs && i.stage !== 'done') bits.push(t('PR aberto'));
   if (i.assignees && i.assignees.length) bits.push(i.assignees.map(a => '@' + a).join(', '));
-  const labels = (i.labels || []).map(l => `<i class="blabel">${esc(l)}</i>`).join('');
-  return `<div class="bcard gh" tabindex="0" data-card="${esc(ghId(i))}" title="${t('Abrir no GitHub. A coluna segue a issue: mude por lá.')}">
+  const labels = (i.labels || []).slice(0, 3).map(l => `<i class="blabel">${esc(l)}</i>`).join('');
+  const write = canWrite();
+  return `<div class="bcard gh${i.moving ? ' moving' : ''}"${write ? ' draggable="true"' : ''} tabindex="0" data-card="${esc(ghId(i))}" title="${write ? t('Arraste para mudar a issue no GitHub, ou use ← →. O clique abre no GitHub.') : t('Abrir no GitHub. A coluna segue a issue: mude por lá.')}">
     <img class="bcard-logo" src="${issueLogo('github')}" alt="" title="GitHub">
     <div class="bcard-body"><b>${esc(i.title)}</b><span>${bits.map(esc).join(' · ')}</span>${labels ? `<span class="blabels">${labels}</span>` : ''}</div>
   </div>`;
 }
+
+const canWrite = () => !!(data.github && data.github.write);
 
 const stamp = c => (c.kind === 'gh' ? Date.parse(c.item.closed || c.item.updated || 0) || 0 : c.item.mtime || 0);
 
@@ -62,7 +65,8 @@ function githubLine(area) {
   if (g.needsGithub) return `<p class="board-gh"><img src="${issueLogo('github')}" alt=""> ${repos} · ${t('Conecte uma conta do GitHub para ver as issues.')} <a data-open-issues>${t('Conectar')}</a></p>`;
   const when = syncing ? t('Sincronizando…') : g.at ? t('Sincronizado {when}', { when: syncedAt(g.at) }) : '';
   const err = g.error ? ` · <span class="board-err">${esc(g.error)}</span>` : '';
-  return `<p class="board-gh"><img src="${issueLogo('github')}" alt=""> ${repos} · ${tn((g.items || []).filter(i => i.stage !== 'done').length, '{n} issue aberta', '{n} issues abertas')}${err}
+  const mode = g.write ? ` · <span class="board-rw" title="${t('Arrastar uma issue fecha, reabre ou etiqueta ela no GitHub.')}">${t('move no GitHub')}</span>` : ` · ${t('só leitura')} <a data-open-issues title="${t('Ligue “Mover issues no quadro” na conta do GitHub')}">${t('Deixar mover')}</a>`;
+  return `<p class="board-gh"><img src="${issueLogo('github')}" alt=""> ${repos} · ${tn((g.items || []).filter(i => i.stage !== 'done').length, '{n} issue aberta', '{n} issues abertas')}${mode}${err}
     <span class="sync-ctl"><span class="sync-at">${esc(when)}</span><button class="icon-btn sync-btn${syncing ? ' busy' : ''}" data-board-sync title="${t('Sincronizar agora')}">${svg(ICO_SYNC, 13)}</button></span></p>`;
 }
 
@@ -135,9 +139,39 @@ export const showAllDone = () => { allDone = true; };
 function findTask(id) { return data.tasks.find(c => taskId(c) === id) || null; }
 function findGh(id) { return ((data.github && data.github.items) || []).find(i => ghId(i) === id) || null; }
 
-// moves a card; returns false when it can't move (a GitHub issue)
+// moves a GitHub issue on GitHub (when the account allows it); the card moves at once and goes back
+// if GitHub says no
+async function moveIssue(id, col, redraw) {
+  if (!canWrite()) { toast(t('Essa issue muda no GitHub. Para mover por aqui, ligue “Mover issues no quadro” na conta do GitHub (Issues e PRs).')); return false; }
+  const items = data.github.items;
+  const at = items.findIndex(i => ghId(i) === id);
+  const before = items[at];
+  if (!before || !col || before.stage === col || before.moving) return true;
+  const folder = data.folder;
+  items[at] = { ...before, stage: col, moving: true };
+  redraw();
+  const key = before.key;
+  try {
+    const r = await api.boardMoveIssue(folder, id.slice(2), col);
+    if (data.folder !== folder) return true;
+    const i = data.github.items.findIndex(x => ghId(x) === id);
+    if (i >= 0) data.github.items[i] = r.item;
+    if (r.stuck) toast(t('{key} tem PR aberto: continua em Fazendo.', { key }));
+    else if (col === 'done') toast(t('{key} fechada no GitHub', { key }));
+    else if (before.stage === 'done') toast(t('{key} reaberta no GitHub', { key }));
+    else toast(col === 'doing' ? t('{key} marcada em andamento no GitHub', { key }) : t('{key} voltou para A fazer no GitHub', { key }));
+  } catch (err) {
+    const i = data.github.items.findIndex(x => ghId(x) === id);
+    if (i >= 0 && data.folder === folder) data.github.items[i] = before;
+    toast(errMsg(err));
+  }
+  redraw();
+  return true;
+}
+
+// moves a card: a task rewrites its checkbox; an issue changes on GitHub when the account allows it
 export async function moveCard(id, col, redraw) {
-  if (id.startsWith('g|')) { toast(t('Essa issue muda no GitHub: o Morrow só lê.')); return false; }
+  if (id.startsWith('g|')) return moveIssue(id, col, redraw);
   const c = findTask(id);
   if (!c || c.state === col) return true;
   const raw = core.withState(c.raw, col);

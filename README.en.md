@@ -119,7 +119,7 @@ And **GitHub** pull requests, also per client:
 
 <p align="center"><img src="docs/conexoes.png" alt="Issues and PRs box: two Jira accounts, each in an area, and one Linear account" width="100%"></p>
 
-Read-only: Morrow never changes anything in Jira, Linear or GitHub. It uses the official connectors (MCP) from Atlassian and Linear and GitHub's sign-in by code, always on their sites, and the access is stored encrypted by Windows. Morrow is not affiliated with Atlassian, Linear or GitHub.
+Morrow only reads Jira, Linear and GitHub. The exception is the **Move issues on the board** option of a GitHub account, off until you turn it on: with it, dragging an issue on the project board closes it, reopens it or adds the "in progress" label. It uses the official connectors (MCP) from Atlassian and Linear and GitHub's sign-in by code, always on their sites, and the access is stored encrypted by Windows. Morrow is not affiliated with Atlassian, Linear or GitHub.
 
 ### 🚨 Production alerts, per client
 
@@ -450,7 +450,7 @@ npm run dist       # builds the installer in release/
 | :--- | :--- |
 | `src/main/` | Electron main process, one module per topic: notes folder, files, areas, reminders, integrations, updates, window, tray and menus. |
 | `src/core/` | Pure logic, no Electron and no network: reminders, languages, reading the integrations' answers. Tested in `test/core/`. |
-| `src/integrations/` | Network and sign-in: Granola, Jira, Linear, GitHub, Sentry, Datadog and ChatGPT. Read-only. |
+| `src/integrations/` | Network and sign-in: Granola, Jira, Linear, GitHub, Sentry, Datadog and ChatGPT. Read-only, except moving GitHub issues when the account allows it. |
 | `src/renderer/` | The window: editor (CodeMirror 6), reading view (markdown-it + DOMPurify), Today, calendar, areas and dialogs, as modules. Styles are in `src/renderer/styles/`. |
 | `scripts/` | Build (esbuild), checks (`npm run check`), release notes, brand assets (`npm run icon`) and fonts (`npm run fonts`). |
 

@@ -163,3 +163,35 @@ test('boardVars searches the open and the closed issues of every repo', () => {
   assert.equal(v.open, 'repo:acme/api repo:acme/web is:issue is:open sort:updated-desc');
   assert.match(v.closed, /is:closed/);
 });
+
+test('issueMoves: what to do on GitHub to put an issue in each column', () => {
+  const it = (stage, labels = []) => ({ stage, labels });
+  assert.deepEqual(gh.issueMoves(it('todo'), 'done'), [{ op: 'close' }]);
+  assert.deepEqual(gh.issueMoves(it('done'), 'done'), []);
+  assert.deepEqual(gh.issueMoves(it('todo'), 'doing'), [{ op: 'label' }]);
+  assert.deepEqual(gh.issueMoves(it('doing', ['bug', 'In Progress']), 'doing'), []);
+  assert.deepEqual(gh.issueMoves(it('doing', ['bug', 'In Progress', 'wip']), 'todo'), [{ op: 'unlabel', name: 'In Progress' }, { op: 'unlabel', name: 'wip' }]);
+  assert.deepEqual(gh.issueMoves(it('done', ['wip']), 'todo'), [{ op: 'reopen' }, { op: 'unlabel', name: 'wip' }]);
+  assert.deepEqual(gh.issueMoves(it('done'), 'doing'), [{ op: 'reopen' }, { op: 'label' }]);
+});
+
+test('doingLabelOf reuses the repo label for work in progress, if there is one', () => {
+  assert.equal(gh.doingLabelOf(['bug', 'Status: In Progress', 'docs']), 'Status: In Progress');
+  assert.equal(gh.doingLabelOf(['bug', 'docs']), null);
+  assert.equal(gh.DOING_LABEL_NEW, 'in progress');
+});
+
+test('movedIssue: the card after the move; an open PR keeps it in Doing', () => {
+  const base = { key: 'api#3', stage: 'doing', labels: ['bug', 'wip'], prs: 0, closed: null };
+  const done = gh.movedIssue(base, 'done');
+  assert.equal(done.stage, 'done');
+  assert.equal(done.status, 'fechada');
+  assert.ok(done.closed);
+  assert.deepEqual(gh.movedIssue(base, 'todo').labels, ['bug']);
+  assert.equal(gh.movedIssue(base, 'todo').stage, 'todo');
+  assert.equal(gh.movedIssue({ ...base, prs: 1 }, 'todo').stage, 'doing');
+  const doing = gh.movedIssue({ ...base, stage: 'todo', labels: ['bug'] }, 'doing', 'in progress');
+  assert.deepEqual(doing.labels, ['bug', 'in progress']);
+  assert.equal(doing.stage, 'doing');
+  assert.equal(doing.closed, null);
+});

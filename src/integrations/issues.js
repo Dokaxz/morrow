@@ -89,7 +89,7 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
           id: rec.id, service: rec.service, name: SERVICES[rec.service].name, label: rec.label || '', area: rec.area || null, areaName: area ? area.name : null,
           site: rec.site || null, sites: rec.sites || [], needsSite: (rec.service === 'jira' || rec.service === 'sentry') && !rec.site && (rec.sites || []).length > 1,
           alerts: isAlert(rec.service), region: rec.region || null, filter: rec.filter || '',
-          owners: rec.owners || [], ownersSeen: rec.ownersSeen || [], warning: c.warning || null, access: c.access || null,
+          owners: rec.owners || [], ownersSeen: rec.ownersSeen || [], write: !!rec.write, warning: c.warning || null, access: c.access || null,
           connected: connFor(rec).hasTokens(), lastSync: c.lastSync || null, count: (c.items || []).filter(i => i.kind !== 'issue').length,
           issues: (c.items || []).filter(i => i.kind === 'issue').length, ...(live[rec.id] || {}),
         };
@@ -356,6 +356,7 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
     if ('site' in patch) rec.site = (rec.sites || []).find(s => s.id === patch.site) || null;
     if ('owners' in patch) rec.owners = Array.isArray(patch.owners) ? patch.owners : [];
     if ('filter' in patch) rec.filter = String(patch.filter || '').slice(0, 300);
+    if ('write' in patch && rec.service === 'github') { if (patch.write) rec.write = true; else delete rec.write; }
     updateRec(rec);
     if ('site' in patch || 'owners' in patch || 'filter' in patch) { await syncOne(rec).catch(() => {}); onChanged && onChanged(); }
     emit();
@@ -407,18 +408,17 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
   async function boardIssues(folder, repos, { force = false } = {}) {
     const list = [...new Set((repos || []).map(gh.normRepo).filter(Boolean))].slice(0, 10);
     if (!list.length) return { items: [], at: null, error: null };
-    const key = `${folder}|${list.join(',').toLowerCase()}`;
+    const key = boardKey(folder, list);
     const hit = boards.get(key);
     if (hit && !force && (hit.pending || Date.now() - hit.t < 3 * 60 * 1000)) return hit.pending || hit.value;
-    const recs = loadList().filter(r => r.service === 'github' && connFor(r).hasTokens());
-    const rec = recs.find(r => r.area === folder) || recs[0];
+    const rec = boardRec(folder);
     if (!rec) return { items: [], at: null, error: null, needsGithub: true };
     const pending = (async () => {
       try {
         const r = gh.parseIssues(await connFor(rec).graphql(gh.BOARD_QUERY, gh.boardVars(list)), ['open', 'closed']);
-        return { items: r.items, total: r.total, at: new Date().toISOString(), error: null, account: rec.label || null };
+        return { items: r.items, total: r.total, at: new Date().toISOString(), error: null, account: rec.label || null, write: !!rec.write };
       } catch (e) {
-        return { items: hit ? hit.value.items : [], at: hit ? hit.value.at : null, error: friendly(e, 'GitHub'), account: rec.label || null };
+        return { items: hit ? hit.value.items : [], at: hit ? hit.value.at : null, error: friendly(e, 'GitHub'), account: rec.label || null, write: !!rec.write };
       }
     })();
     boards.set(key, { t: Date.now(), pending, value: hit ? hit.value : null });
@@ -427,5 +427,59 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
     return value;
   }
 
-  return { status, list, sync, connect, update, disconnect, note, boardIssues, services: Object.fromEntries(Object.entries(SERVICES).map(([k, v]) => [k, v.name])) };
+  const boardKey = (folder, list) => `${folder}|${list.join(',').toLowerCase()}`;
+  // a conta do GitHub do quadro: a da área ou, se ela não tiver, qualquer conta conectada
+  function boardRec(folder) {
+    const recs = loadList().filter(r => r.service === 'github' && connFor(r).hasTokens());
+    return recs.find(r => r.area === folder) || recs[0] || null;
+  }
+
+  // Move uma issue do quadro no GitHub (fecha, reabre, põe ou tira a etiqueta de andamento). Só com
+  // "Mover issues no quadro" ligado na conta. id = "dono/repo#número", como está no quadro.
+  async function moveIssue(folder, repos, id, to) {
+    if (!['todo', 'doing', 'done'].includes(to)) throw new Error('coluna?');
+    const list = [...new Set((repos || []).map(gh.normRepo).filter(Boolean))].slice(0, 10);
+    const rec = boardRec(folder);
+    if (!rec) throw new Error(t('Conecte uma conta do GitHub para ver as issues.'));
+    if (!rec.write) throw Object.assign(new Error(t('Para mover issues por aqui, ligue “Mover issues no quadro” na conta do GitHub (Issues e PRs).')), { readOnly: true });
+    const key = boardKey(folder, list);
+    const hit = boards.get(key);
+    const items = (hit && hit.value && hit.value.items) || [];
+    const at = items.findIndex(i => `${i.repo}#${i.key.slice(i.key.lastIndexOf('#') + 1)}` === id);
+    if (at < 0) throw new Error(t('Essa issue não está mais no quadro. Sincronize e tente de novo.'));
+    const item = items[at];
+    const num = item.key.slice(item.key.lastIndexOf('#') + 1);
+    const conn = connFor(rec);
+    const base = `/repos/${item.repo}/issues/${num}`;
+    const call = async (method, p, body, okStatus = []) => {
+      const r = await conn.rest(p, { method, body });
+      if (r.status >= 200 && r.status < 300) return r.json;
+      if (okStatus.includes(r.status)) return null;
+      if (r.status === 401) throw new Error(t('O acesso ao GitHub foi revogado ou expirou. Conecte de novo.'));
+      if (r.status === 403 || r.status === 404) throw new Error(t('O GitHub não deixou mudar {key}: a sua conta precisa poder escrever no repositório {repo}.', { key: item.key, repo: item.repo }));
+      throw new Error((r.json && r.json.message) || t('O GitHub respondeu {status}', { status: r.status }));
+    };
+    let label = null;
+    for (const o of gh.issueMoves(item, to)) {
+      if (o.op === 'close') await call('PATCH', base, { state: 'closed', state_reason: 'completed' });
+      else if (o.op === 'reopen') await call('PATCH', base, { state: 'open' });
+      else if (o.op === 'unlabel') await call('DELETE', `${base}/labels/${encodeURIComponent(o.name)}`, null, [404]);
+      else if (o.op === 'label') {
+        const names = ((await call('GET', `/repos/${item.repo}/labels?per_page=100`)) || []).map(l => l && l.name);
+        label = gh.doingLabelOf(names);
+        if (!label) {
+          label = gh.DOING_LABEL_NEW;
+          await call('POST', `/repos/${item.repo}/labels`, { name: label, color: 'fbca04', description: 'Someone is working on it' }, [422]);
+        }
+        await call('POST', `${base}/labels`, { labels: [label] });
+      }
+    }
+    // a busca do GitHub demora uns segundos para ver a mudança: o quadro guarda a issue já movida
+    const moved = gh.movedIssue(item, to, label);
+    items[at] = moved;
+    boards.set(key, { t: Date.now(), value: { ...hit.value, items } });
+    return { item: moved, stuck: to === 'todo' && moved.stage === 'doing' };
+  }
+
+  return { status, list, sync, connect, update, disconnect, note, boardIssues, moveIssue, services: Object.fromEntries(Object.entries(SERVICES).map(([k, v]) => [k, v.name])) };
 }

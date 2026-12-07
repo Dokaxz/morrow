@@ -91,10 +91,34 @@ function toIssue(n) {
     owner: (repo.owner || {}).login || '',
     updated: n.updatedAt || null,
     closed: n.closedAt || null,
-    labels: ((n.labels || {}).nodes || []).map(l => l && l.name).filter(Boolean).slice(0, 3),
+    labels: ((n.labels || {}).nodes || []).map(l => l && l.name).filter(Boolean),
     assignees: ((n.assignees || {}).nodes || []).map(a => a && a.login).filter(Boolean),
     prs: (n.closedByPullRequestsReferences || {}).totalCount || 0,
   };
+}
+
+// o que fazer no GitHub para a issue ir para a coluna "to" do quadro: fechar, reabrir, pôr a etiqueta
+// de andamento ou tirar as que ela tem. Fechar não mexe nas etiquetas.
+function issueMoves(item, to) {
+  const ops = [];
+  const closed = item.stage === 'done';
+  const doing = (item.labels || []).filter(l => DOING_LABEL.test(l));
+  if (to === 'done') { if (!closed) ops.push({ op: 'close' }); return ops; }
+  if (closed) ops.push({ op: 'reopen' });
+  if (to === 'doing' && !doing.length) ops.push({ op: 'label' });
+  if (to === 'todo') for (const name of doing) ops.push({ op: 'unlabel', name });
+  return ops;
+}
+// a etiqueta de andamento que o repositório já tem; null se não tiver (o Morrow cria "in progress")
+const doingLabelOf = names => (names || []).find(n => DOING_LABEL.test(n)) || null;
+const DOING_LABEL_NEW = 'in progress';
+// a issue depois de mudar: com PR aberto ela continua em Fazendo mesmo sem a etiqueta
+function movedIssue(item, to, label) {
+  let labels = (item.labels || []).slice();
+  if (to === 'doing' && label && !labels.some(l => DOING_LABEL.test(l))) labels.push(label);
+  if (to === 'todo') labels = labels.filter(l => !DOING_LABEL.test(l));
+  const stage = to === 'done' ? 'done' : to === 'doing' || item.prs > 0 || labels.some(l => DOING_LABEL.test(l)) ? 'doing' : 'todo';
+  return { ...item, labels, stage, status: ISSUE_STATUS[stage], closed: stage === 'done' ? item.closed || new Date().toISOString() : null };
 }
 
 // { login, items } de uma ou mais buscas de issues (campos da resposta), sem repetir
@@ -275,4 +299,4 @@ function suggestOwners(owners, areaName) {
   return owners.filter(o => { const n = norm(o).replace(/[^a-z0-9]/g, ''); return words.some(w => n.includes(w) || (n.length >= 3 && w.includes(n))); });
 }
 
-module.exports = { PULLS_QUERY, PULLS_VARS, ORGS_QUERY, ISSUES_QUERY, ISSUES_VARS, BOARD_QUERY, boardVars, normRepo, issueStage, parseIssues, parsePulls, parseOrgs, statusText, sortPulls, prRank, issueKeyOf, suggestOwners, blockedOwners, oauthRestricted, accessUrl, accessWarning };
+module.exports = { PULLS_QUERY, PULLS_VARS, ORGS_QUERY, ISSUES_QUERY, ISSUES_VARS, BOARD_QUERY, boardVars, normRepo, issueStage, issueMoves, doingLabelOf, DOING_LABEL_NEW, movedIssue, parseIssues, parsePulls, parseOrgs, statusText, sortPulls, prRank, issueKeyOf, suggestOwners, blockedOwners, oauthRestricted, accessUrl, accessWarning };

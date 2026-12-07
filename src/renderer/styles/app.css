@@ -1159,6 +1159,13 @@ body.view-board #board { display: block; }
 .board-gh .board-err { color: var(--overdue); }
 .board-tip { margin: 14px 2px 0; font-size: var(--fs-2xs); color: var(--faint); }
 .tab-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.bcard.gh[draggable="true"] { cursor: grab; }
+.bcard.gh.moving { opacity: .55; }
+.board-gh .board-rw { color: var(--success, var(--muted)); }
+.conn-write { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: var(--fs-sm); color: var(--muted); cursor: pointer; line-height: 1.45; }
+.conn-write input { accent-color: var(--accent-solid); margin: 3px 0 0; flex: none; width: auto; padding: 0; border: 0; }
+.conn-write span { flex: 1; min-width: 0; }
+.conn-write b { display: block; color: var(--text); font-weight: var(--fw-medium); }
 .sk-inner { max-width: 1320px; margin: 0 auto; padding: var(--sp-6) var(--sp-6) var(--sp-8); }
 .sk-head p { max-width: 760px; line-height: 1.5; }
 .sk-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--sp-5); align-items: start; }

@@ -17,3 +17,10 @@ ipcMain.handle('board:project', async (e, folder, opts = {}) => {
   if (repos.length && ctx.issues) github = await ctx.issues.boardIssues(area.folder, repos, { force: !!opts.force });
   return { tasks, github, repos };
 });
+
+// moves a GitHub issue of the board (only when the account allows it): { item, stuck }
+ipcMain.handle('board:move-issue', async (e, folder, id, to) => {
+  const area = (ctx.areas || []).find(a => a.folder === folder);
+  if (!area || !ctx.issues) throw new Error('área?');
+  return ctx.issues.moveIssue(area.folder, area.repos || [], id, to);
+});

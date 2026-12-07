@@ -13,7 +13,8 @@ const API = process.env.MORROW_GITHUB_API || 'https://api.github.com';
 const MORROW_CLIENT_ID = 'Ov23lio2wPqExblivbF3';
 export const GITHUB_CLIENT_ID = process.env.MORROW_GITHUB_CLIENT_ID || MORROW_CLIENT_ID;
 // "repo" é o único jeito de ler PRs de repositórios privados num app OAuth (o GitHub não tem
-// permissão só de leitura para eles). O Morrow só lê.
+// permissão só de leitura para eles). O Morrow só lê, a não ser que você ligue "Mover issues no
+// quadro" na conta: aí ele fecha, reabre e etiqueta as issues que você arrasta no quadro de projeto.
 const SCOPE = 'repo';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -76,10 +77,11 @@ export function createGithubConnection({ store, openExternal, version = '0' }) {
     return json; // pode vir com "errors" parciais (organização com SSO)
   }
 
-  // GET na API REST: { status, json }, sem lançar erro por status (quem chama decide)
-  async function rest(p) {
+  // a API REST: { status, json }, sem lançar erro por status (quem chama decide). GET, a não ser
+  // que method diga outro (só para mover issues no quadro, quando a conta deixa)
+  async function rest(p, { method = 'GET', body } = {}) {
     if (!auth.token) throw Object.assign(new Error(t('Conecte o GitHub primeiro')), { needsLogin: true });
-    const res = await fetch(`${API}${p}`, { headers: headers({ Authorization: `Bearer ${auth.token}`, Accept: 'application/vnd.github+json' }) });
+    const res = await fetch(`${API}${p}`, { method, headers: headers({ Authorization: `Bearer ${auth.token}`, Accept: 'application/vnd.github+json' }), ...(body ? { body: JSON.stringify(body) } : {}) });
     return { status: res.status, json: await res.json().catch(() => null) };
   }
 

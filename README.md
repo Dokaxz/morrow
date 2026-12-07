@@ -117,7 +117,7 @@ E os pull requests do **GitHub**, também por cliente:
 
 <p align="center"><img src="docs/conexoes.png" alt="Caixa Issues e PRs: duas contas do Jira, cada uma numa área, e uma do Linear" width="100%"></p>
 
-Só leitura: o Morrow nunca muda nada no Jira, no Linear ou no GitHub. Usa os conectores oficiais (MCP) da Atlassian e do Linear e o login por código do GitHub, sempre no site deles, e o acesso fica guardado criptografado pelo Windows. Morrow não tem vínculo com a Atlassian, o Linear nem o GitHub.
+O Morrow só lê o Jira, o Linear e o GitHub. A exceção é a opção **Mover issues no quadro** de uma conta do GitHub, desligada até você ligar: com ela, arrastar uma issue no quadro de projeto fecha, reabre ou põe a etiqueta "in progress" nela. Usa os conectores oficiais (MCP) da Atlassian e do Linear e o login por código do GitHub, sempre no site deles, e o acesso fica guardado criptografado pelo Windows. Morrow não tem vínculo com a Atlassian, o Linear nem o GitHub.
 
 ### 🚨 Alertas de produção, por cliente
 
@@ -448,7 +448,7 @@ npm run dist       # gera o instalador em release/
 | :--- | :--- |
 | `src/main/` | Processo principal do Electron, um módulo por assunto: pasta de notas, arquivos, áreas, lembretes, integrações, atualização, janela, bandeja e menus. |
 | `src/core/` | Lógica pura, sem Electron e sem rede: lembretes, idiomas, leitura das respostas das integrações. Tem testes em `test/core/`. |
-| `src/integrations/` | Rede e login: Granola, Jira, Linear, GitHub, Sentry, Datadog e ChatGPT. Só leitura. |
+| `src/integrations/` | Rede e login: Granola, Jira, Linear, GitHub, Sentry, Datadog e ChatGPT. Só leitura, menos mover issues do GitHub quando a conta deixa. |
 | `src/renderer/` | A janela: editor (CodeMirror 6), leitura (markdown-it + DOMPurify), Hoje, calendário, áreas e diálogos, em módulos. Os estilos ficam em `src/renderer/styles/`. |
 | `scripts/` | Build (esbuild), checagens (`npm run check`), notas de release, assets da marca (`npm run icon`) e fontes (`npm run fonts`). |
 

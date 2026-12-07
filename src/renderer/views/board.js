@@ -154,7 +154,6 @@ board.addEventListener('keydown', e => {
   e.preventDefault();
   const dir = e.key === 'ArrowRight' ? 1 : -1;
   if (c.dataset.card) {
-    if (c.dataset.card.startsWith('g|')) { moveCard(c.dataset.card, null, redrawProject); return; }
     const col = nextCol(c.dataset.card, dir);
     if (col) moveCard(c.dataset.card, col, redrawProject);
     return;
@@ -164,7 +163,7 @@ board.addEventListener('keydown', e => {
   if (!p || i < 0 || i >= STAGES.length) return;
   moveTo(p.file, STAGES[i]);
 });
-// drag and drop between columns (GitHub issues don't drag: they move on GitHub)
+// drag and drop between columns (GitHub issues drag only when the account lets Morrow change them)
 let dragging = null;
 board.addEventListener('dragstart', e => {
   const c = e.target.closest('.bcard');
