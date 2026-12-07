@@ -6,6 +6,18 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.25.1 · December 7, 2026
+
+### New
+- **A tidier sidebar.**
+  - **Connections folds away**: click the "Connections" title to hide Meetings, Issues and PRs, Production and Claude; click again to show them. Morrow remembers it. Folded, the title still shows a "!" when a connection needs attention and, in red, how many items need you.
+  - **Skills factory** and **Agent sessions** now sit in the top group, under Office.
+
+### Novidades
+- **Barra lateral mais enxuta.**
+  - **Conexões recolhe**: clique no título "Conexões" para esconder Reuniões, Issues e PRs, Produção e Claude; clique de novo para mostrar. O Morrow lembra da escolha. Recolhido, o título continua mostrando um "!" quando uma conexão precisa de atenção e, em vermelho, quantos itens pedem você.
+  - **Fábrica de skills** e **Sessões dos agentes** agora ficam no grupo de cima, abaixo do Escritório.
+
 ## 0.25.0 · December 7, 2026
 
 ### New
