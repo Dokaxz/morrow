@@ -6,6 +6,20 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.22.0 · December 6, 2026
+
+### New
+- **Project board**: Project areas now have the **Board** too, with **To do**, **Doing** and **Done**. The cards are the checkboxes in the area's notes. Drag a card, or use Tab and ← →, and Morrow rewrites its checkbox in the note; Enter or a click opens the note on that line. **+** on a column (or **+ Task**) adds the task to the area's `Tasks` note. Done shows the latest 8, with **+ N done** for the rest.
+- **`- [/]` marks a task as in progress.** It shows half filled in the note, as "doing" on Today, and in the Doing column of the board. Clicking it marks it done.
+- **GitHub issues on the project board**: in Edit area, a Project area takes **GitHub repositories** (`owner/name` or the link, several separated by commas). Their issues come in read-only: closed ones in Done, the ones with an open PR or an in-progress label in Doing, the rest in To do. A click opens the issue on GitHub; it changes column when it changes on GitHub. ⟳ syncs it now.
+- **Issues assigned to you** on GitHub now show on Today and in Issues and PRs, next to your PRs.
+
+### Novidades
+- **Quadro de projeto**: as áreas de Projeto também ganham o **Quadro**, com **A fazer**, **Fazendo** e **Feito**. Os cartões são as caixinhas das notas da área. Arraste o cartão, ou use Tab e ← →, e o Morrow reescreve a caixinha na nota; Enter ou o clique abre a nota naquela linha. O **+** de uma coluna (ou **+ Tarefa**) anota a tarefa na nota `Tarefas` da área. Feito mostra as 8 mais recentes, com **+ N feitas** para o resto.
+- **`- [/]` marca a tarefa como em andamento.** Ela aparece meio preenchida na nota, como "fazendo" na tela Hoje e na coluna Fazendo do quadro. Clicar nela marca como feita.
+- **Issues do GitHub no quadro do projeto**: em Editar área, uma área de Projeto aceita **Repositórios do GitHub** (`dono/nome` ou o link, vários separados por vírgula). As issues deles entram só para leitura: fechadas em Feito, com PR aberto ou etiqueta de andamento em Fazendo, o resto em A fazer. O clique abre a issue no GitHub; ela muda de coluna quando muda lá. O ⟳ sincroniza na hora.
+- **Issues atribuídas a você** no GitHub agora aparecem na tela Hoje e em Issues e PRs, junto dos seus PRs.
+
 ## 0.21.0 · December 6, 2026
 
 ### New
