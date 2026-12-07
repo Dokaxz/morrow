@@ -21,11 +21,20 @@ const attrs = s => {
 };
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+// While a meeting is still being recorded, or its summary is still being made, Granola puts a
+// notice where the summary goes ("No summary yet. This meeting is still being recorded…").
+// That is not a summary: importing it left the note stuck with the notice for good.
+const PENDING = /^(no summary yet|this meeting is still being (recorded|processed)|(the )?summary is (still )?being (processed|generated))\b/i;
+const isPendingNote = text => /\bNo summary yet\. This meeting is still being recorded\b/.test(String(text || ''));
+
 // <pagination has_more="true" next_cursor="..."/> e <meeting ...>...</meeting>
 function parseMeetings(text) {
   const src = String(text || '');
   const pag = /<pagination\b([^>]*)\/?>/.exec(src);
   const p = pag ? attrs(pag[1]) : {};
+  // search_meetings lists the folders once, on top, and each meeting only says folder_ids="…"
+  const folderTitle = new Map();
+  for (const f of src.matchAll(/<folder\b([^>]*)\/?>/g)) { const fa = attrs(f[1]); if (fa.id && (fa.title || fa.name)) folderTitle.set(fa.id, fa.title || fa.name); }
   const meetings = [];
   for (const m of src.matchAll(/<meeting\b([^>]*?)(\/>|>([\s\S]*?)<\/meeting>)/g)) {
     const a = attrs(m[1]);
@@ -39,7 +48,13 @@ function parseMeetings(text) {
     const folders = [];
     const fb = /<folders\b[^>]*>([\s\S]*?)<\/folders>/.exec(body);
     if (fb) for (const f of fb[1].matchAll(/<folder\b([^>]*)\/?>/g)) { const fa = attrs(f[1]); if (fa.title || fa.name) folders.push(fa.title || fa.name); }
-    const summary = /<summary\b[^>]*>([\s\S]*?)<\/summary>/.exec(body);
+    for (const id of String(a.folder_ids || '').split(/[\s,]+/).filter(Boolean)) {
+      const ti = folderTitle.get(id);
+      if (ti && !folders.includes(ti)) folders.push(ti);
+    }
+    const sm = /<summary\b([^>]*?)(?:\/>|>([\s\S]*?)<\/summary>)/.exec(body);
+    const summaryText = sm ? unescape(sm[2] || '').trim() : '';
+    const pending = !!sm && (/pending|processing|recording|generating/i.test(attrs(sm[1]).status || '') || PENDING.test(summaryText));
     const priv = /<private_notes\b[^>]*>([\s\S]*?)<\/private_notes>/.exec(body);
     meetings.push({
       id: a.id,
@@ -49,7 +64,8 @@ function parseMeetings(text) {
       url: (a.url || '').replace(/[?&]utm_source=mcp$/, '') || (a.id ? `https://notes.granola.ai/d/${a.id}` : ''),
       participants,
       folders,
-      summary: summary ? unescape(summary[1]).trim() : '',
+      summary: pending ? '' : summaryText,
+      pending,
       privateNotes: priv ? unescape(priv[1]).trim() : '',
     });
   }
@@ -191,4 +207,4 @@ function readFrontmatter(text) {
   return out;
 }
 
-module.exports = { parseMeetings, routeMeeting, meetingToNote, splitNextSteps, companyDomains, readFrontmatter, safeFileName, PERSONAL_DOMAINS };
+module.exports = { parseMeetings, routeMeeting, meetingToNote, splitNextSteps, companyDomains, readFrontmatter, safeFileName, isPendingNote, PERSONAL_DOMAINS };

@@ -1,6 +1,7 @@
 // Integração com o Granola pelo servidor MCP oficial (https://mcp.granola.ai/mcp).
 // Login por OAuth no navegador (o Morrow nunca vê a senha). As credenciais ficam
 // criptografadas pelo Windows (safeStorage) na pasta do app. Empacotado por build.mjs em dist/granola.js.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import core from '../core/granola.js';
@@ -13,6 +14,9 @@ const SERVER = new URL(process.env.MORROW_GRANOLA_MCP || 'https://mcp.granola.ai
 const INBOX = 'Reuniões a classificar';
 const NO_AREAS = 'Reuniões';
 const DAY = 24 * 3600 * 1000;
+const hash = text => crypto.createHash('sha1').update(String(text)).digest('hex');
+const foldersKey = list => (list || []).map(f => String(f)).sort().join('|');
+const samePath = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
 
 export function createGranola({ userData, getRoot, getAreas, safeStorage, openExternal, onStatus, version = '0', testAuth = null }) {
   const conn = createMcpConnection({ service: 'Granola', servers: [SERVER.toString()], store: secretStore(path.join(userData, 'granola-auth.bin'), safeStorage), openExternal, version, testAuth });
@@ -102,7 +106,7 @@ export function createGranola({ userData, getRoot, getAreas, safeStorage, openEx
       const args = { from_date: fromDate, limit: 50, max_participants: 0 };
       if (cursor) args.cursor = cursor;
       const r = core.parseMeetings(await call(client, 'search_meetings', args));
-      for (const m of r.meetings) if (m.id) ids.push({ id: m.id, updatedAt: m.updatedAt });
+      for (const m of r.meetings) if (m.id) ids.push({ id: m.id, updatedAt: m.updatedAt, folders: foldersKey(m.folders) });
       if (!r.cursor) break;
       cursor = r.cursor;
     }
@@ -130,6 +134,62 @@ export function createGranola({ userData, getRoot, getAreas, safeStorage, openEx
     return p;
   }
 
+  // ---------- a meeting that changed in Granola after it came in ----------
+  // A meeting can come in before it is final: a sync that runs during the meeting used to bring
+  // "New note" with no summary, and the title, summary and folder you set afterwards never came.
+  // Now an imported meeting is read again when it changes in Granola (updated_at or its folders):
+  //   - the note is rewritten only if you haven't touched it (same text Morrow wrote);
+  //   - if it is still in "Reuniões a classificar" and now has an area, it moves there (edited or not);
+  //   - if you deleted or moved it elsewhere, Morrow leaves it alone (beyond rewriting it in place).
+  const readText = file => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
+  const inInbox = relFile => { const top = String(relFile || '').split('/')[0]; return top === INBOX || top === NO_AREAS; };
+  // what Morrow wrote and nobody changed since; notes from before 0.25 have no hash: then only the
+  // stuck "No summary yet" ones count as untouched
+  const untouched = (rec, text) => text != null && (rec.hash ? hash(text) === rec.hash : core.isPendingNote(text));
+
+  function needsRefresh(root, rec, listedMeeting) {
+    const file = rec.file && path.join(root, rec.file);
+    const text = file ? readText(file) : null;
+    if (text == null) return false; // apagada pela pessoa: não volta
+    const changed = !!listedMeeting.updatedAt && rec.updatedAt !== listedMeeting.updatedAt;
+    const folderMoved = !!listedMeeting.folders && listedMeeting.folders !== (rec.folders || '');
+    if (!rec.hash && core.isPendingNote(text)) return true;
+    if (inInbox(rec.file)) return changed || folderMoved;
+    return changed && untouched(rec, text);
+  }
+
+  function refresh(root, rec, m, note, route) {
+    const oldPath = path.join(root, rec.file);
+    const text = readText(oldPath);
+    rec.updatedAt = m.updatedAt || rec.updatedAt || null;
+    rec.folders = foldersKey(m.folders);
+    if (text == null) return false;
+    const mine = untouched(rec, text);
+    const dir = inInbox(rec.file) && route.area ? path.join(root, route.area, 'Reuniões') : path.dirname(oldPath);
+    const moving = !samePath(dir, path.dirname(oldPath));
+    if (!mine && !moving) return false;
+    fs.mkdirSync(dir, { recursive: true });
+    let target;
+    if (mine) {
+      const wanted = path.join(dir, note.fileName);
+      target = samePath(wanted, oldPath) ? oldPath : uniquePath(dir, note.fileName);
+      if (text !== note.content || target !== oldPath) fs.writeFileSync(target, note.content, 'utf8');
+      if (!samePath(target, oldPath)) fs.unlinkSync(oldPath);
+      rec.hash = hash(note.content);
+    } else {
+      target = uniquePath(dir, path.basename(oldPath));
+      fs.renameSync(oldPath, target);
+    }
+    const changed = !samePath(target, oldPath) || (mine && text !== note.content);
+    rec.file = path.relative(root, target).replace(/\\/g, '/');
+    return changed;
+  }
+
+  // a pasta "a classificar" some quando fica vazia
+  function dropEmptyInbox(root) {
+    try { const inbox = path.join(root, INBOX); if (!fs.readdirSync(inbox).length) fs.rmdirSync(inbox); } catch { /* não existe ou tem arquivos */ }
+  }
+
   async function doSync() {
     const root = getRoot();
     if (!root) return { added: 0 };
@@ -143,25 +203,33 @@ export function createGranola({ userData, getRoot, getAreas, safeStorage, openEx
       const fromDate = since.toISOString().slice(0, 10);
       const listed = await listIds(client, fromDate);
       const fresh = listed.filter(m => !st.imported[m.id]).map(m => m.id);
-      const meetings = fresh.length ? await details(client, fresh) : [];
+      const again = listed.filter(m => st.imported[m.id] && needsRefresh(root, st.imported[m.id], m)).map(m => m.id);
+      const meetings = fresh.length || again.length ? await details(client, [...fresh, ...again]) : [];
       const areas = getAreas();
-      let added = 0, toInbox = 0;
+      const rel = file => path.relative(root, file).replace(/\\/g, '/');
+      let added = 0, toInbox = 0, updated = 0;
       for (const m of meetings) {
-        if (!m.id || !m.summary) continue; // reunião ainda sem resumo: tenta na próxima vez
+        if (!m.id || !m.summary) continue; // reunião ainda sem resumo (ou ainda gravando): tenta na próxima vez
         const note = core.meetingToNote(m, conn.auth.email);
         const route = areas.length ? core.routeMeeting(m, areas, st.domains, conn.auth.email) : { area: null };
+        const rec = st.imported[m.id];
+        if (rec) {
+          if (refresh(root, rec, m, note, route)) updated++;
+          continue;
+        }
         const dir = route.area ? path.join(root, route.area, 'Reuniões') : path.join(root, areas.length ? INBOX : NO_AREAS);
         fs.mkdirSync(dir, { recursive: true });
         const file = uniquePath(dir, note.fileName);
         fs.writeFileSync(file, note.content, 'utf8');
-        st.imported[m.id] = { file: path.relative(root, file).replace(/\\/g, '/'), at: new Date().toISOString() };
+        st.imported[m.id] = { file: rel(file), at: new Date().toISOString(), updatedAt: m.updatedAt || null, folders: foldersKey(m.folders), hash: hash(note.content) };
         added++;
         if (!route.area && areas.length) toInbox++;
       }
+      dropEmptyInbox(root);
       st.lastSync = new Date().toISOString();
       saveState(st);
-      emit({ busy: false, step: null, lastSync: st.lastSync, lastNew: added, lastInbox: toInbox });
-      return { added, toInbox };
+      emit({ busy: false, step: null, lastSync: st.lastSync, lastNew: added, lastInbox: toInbox, lastUpdated: updated });
+      return { added, toInbox, updated };
     } finally {
       await client.close().catch(() => {});
     }
