@@ -6,6 +6,14 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.25.2 · December 7, 2026
+
+### New
+- **Reorder your areas by dragging.** In the left bar, drag a client, project or channel up or down: the others slide out of the way and it drops into place. The new order is kept, and Alt+1, Alt+2… follow it. Right-clicking an area also offers Move up and Move down.
+
+### Novidades
+- **Reordene as áreas arrastando.** Na barra da esquerda, arraste um cliente, projeto ou canal para cima ou para baixo: as outras abrem espaço e ela entra no lugar. A ordem nova fica salva, e Alt+1, Alt+2… acompanham. O botão direito numa área também tem Mover para cima e Mover para baixo.
+
 ## 0.25.1 · December 7, 2026
 
 ### New
