@@ -6,6 +6,24 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.24.0 · December 6, 2026
+
+### New
+- **YouTube on content areas.** In Edit area, a Content area on YouTube takes the **YouTube channel** (`@handle` or the link). Morrow reads the channel's public feed, with no sign-in or key, and keeps it for 30 minutes; ⟳ reads it now.
+  - On the **Board**, a piece that matches a video shows its views. It matches by the video link in the piece or, without one, by a similar title.
+  - A piece that is already on YouTube but not in Published gets **Mark published**: it moves to Published with the video's date and link (`video:` in the note).
+  - Channel videos with no piece show in Published; a click opens them on YouTube.
+  - **Today** shows the channel's latest video, with its date and views.
+- The feed brings only the latest 15 videos, so older pieces show no views. Likes and comments aren't in it.
+
+### Novidades
+- **YouTube nas áreas de conteúdo.** Em Editar área, uma área de Conteúdo no YouTube aceita o **Canal do YouTube** (`@handle` ou o link). O Morrow lê o feed público do canal, sem login e sem chave, e guarda por 30 minutos; o ⟳ lê na hora.
+  - No **Quadro**, a peça que bate com um vídeo mostra as visualizações. Ela bate pelo link do vídeo na peça ou, sem link, pelo título parecido.
+  - A peça que já saiu no YouTube mas não está em Publicado ganha **Marcar publicado**: vai para Publicado com a data e o link do vídeo (`vídeo:` na nota).
+  - Vídeos do canal sem peça aparecem em Publicado; o clique abre no YouTube.
+  - A tela **Hoje** mostra o último vídeo do canal, com a data e as visualizações.
+- O feed traz só os últimos 15 vídeos, então peças mais antigas ficam sem visualizações. Curtidas e comentários não vêm nele.
+
 ## 0.23.0 · December 6, 2026
 
 ### New
