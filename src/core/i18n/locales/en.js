@@ -1060,4 +1060,7 @@ module.exports = {
   "Título 1": "Heading 1",
   "Título 2": "Heading 2",
   "Título 3": "Heading 3",
+  "{done} de {n} subtarefa feita": "{done} of {n} subtask done",
+  "{done} de {n} subtarefas feitas": "{done} of {n} subtasks done",
+  "não está com você": "not assigned to you",
 };

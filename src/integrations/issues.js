@@ -154,13 +154,30 @@ export function createIssues({ userData, getRoot, getAreas, safeStorage, openExt
         cloudId: rec.site.id,
         jql: 'assignee = currentUser() AND statusCategory != Done ORDER BY updated DESC',
         maxResults: 50,
-        fields: ['summary', 'status', 'duedate', 'priority', 'updated', 'project'],
+        fields: ['summary', 'status', 'duedate', 'priority', 'updated', 'project', 'issuetype', 'parent', 'subtasks'],
       };
       if (token) args.nextPageToken = token;
       const r = core.parseJira(await conn.call(client, 'searchJiraIssuesUsingJql', args), rec.site);
       items.push(...r.items);
       if (!r.next || !r.items.length) break;
       token = r.next;
+    }
+    // a subtask of yours whose story isn't yours: one more search brings the story's subtasks,
+    // so the list can show how far along it is. Without it the subtask still shows, with less detail.
+    const mine = new Set(items.map(i => i.key));
+    const parents = [...new Set(items.filter(i => i.subtask && i.parent && !mine.has(i.parent.key)).map(i => i.parent.key))]
+      .filter(k => /^[A-Z][A-Z0-9_]*-\d+$/.test(k)).slice(0, 50);
+    if (parents.length) {
+      try {
+        const r = core.parseJira(await conn.call(client, 'searchJiraIssuesUsingJql', {
+          cloudId: rec.site.id, jql: `key in (${parents.join(',')})`, maxResults: 50, fields: ['summary', 'status', 'issuetype', 'subtasks'],
+        }), rec.site);
+        const byKey = new Map(r.items.map(p => [p.key, p]));
+        for (const i of items) {
+          const p = i.parent && byKey.get(i.parent.key);
+          if (p) i.parent = { ...i.parent, title: p.title || i.parent.title, type: p.type || i.parent.type, status: p.status, stage: p.stage, subtasks: p.subtasks };
+        }
+      } catch { /* the list works without the parents' details */ }
     }
     return items;
   }

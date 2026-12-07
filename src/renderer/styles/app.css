@@ -641,6 +641,20 @@ img.mark.card { width: 22px; height: 22px; border-radius: 6px; margin-right: 8px
 .rem.issue .rem-meta { color: var(--faint); }
 .more-line a { cursor: pointer; color: var(--accent); }
 .chip.issue b { font-family: var(--mono); font-size: 10.5px; }
+/* Jira: type chip, subtasks under their story, progress */
+.iss-type { display: inline-block; margin-right: 6px; padding: 0 5px; border-radius: var(--r-xs); background: var(--hover); color: var(--muted); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); line-height: 16px; vertical-align: 1px; }
+.iss-type.story { background: color-mix(in srgb, #36b37e 18%, transparent); color: #36b37e; }
+.iss-type.bug { background: color-mix(in srgb, #e5493a 18%, transparent); color: #ef6a5c; }
+.iss-type.task { background: color-mix(in srgb, #4c9aff 18%, transparent); color: #6aa9ff; }
+.iss-type.epic { background: color-mix(in srgb, #a77bf3 20%, transparent); color: #b08cf5; }
+.iss-type.sub { background: color-mix(in srgb, #4c9aff 12%, transparent); color: #7fb3ff; }
+.iss-prog { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.iss-bar { width: 52px; height: 5px; border-radius: 3px; background: var(--hover); overflow: hidden; }
+.iss-bar i { display: block; height: 100%; border-radius: 3px; background: var(--success); }
+.iss-subs { margin: -2px 0 6px 18px; padding-left: 10px; border-left: 2px solid var(--divider); }
+.rem.issue.sub { padding-top: 6px; padding-bottom: 6px; }
+.rem.issue.sub .iss-logo { width: 14px; height: 14px; opacity: .7; }
+.iss-parent .rem-title { color: var(--muted); }
 
 /* ---------- GitHub (PRs) ---------- */
 .gh-code { display: flex; flex-direction: column; gap: 10px; padding: 2px 0; }

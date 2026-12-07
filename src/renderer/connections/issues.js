@@ -1,6 +1,7 @@
 // Issues and PRs, Production alerts: rows, connections dialog
 import { placeholder } from '@codemirror/view';
 import core from '../../core/reminders/parse.js';
+import groupsCore from '../../core/issue-groups.js';
 import { t, tn, tv, fmtDate, locale } from '../../core/i18n/index.js';
 import { areaMark } from '../areas/areas.js';
 import { navConn } from './meetings.js';
@@ -106,22 +107,54 @@ export function sortedIssues(list) {
   return list.slice().sort((a, b) => rank(a) - rank(b) || String(a.due || '9').localeCompare(String(b.due || '9')) || String(b.updated || '').localeCompare(String(a.updated || '')));
 }
 
-export function issueRow(i) {
+// Jira's issue type as a small colored chip (Story, Bug, Task, Epic, Subtask), in whatever language the site uses
+const TYPE_TONE = [[/sub/i, 'sub'], [/bug|defeito|erro/i, 'bug'], [/story|hist[oó]ria/i, 'story'], [/epic|[ée]pico/i, 'epic'], [/task|tarefa/i, 'task']];
+const typeChip = n => (n ? `<span class="iss-type ${(TYPE_TONE.find(([re]) => re.test(n)) || [0, 'other'])[1]}">${esc(n)}</span>` : '');
+// "3/5" with a bar: how many of the story's subtasks are done
+function progress(done, total) {
+  if (!total) return '';
+  const tip = tn(total, '{done} de {n} subtarefa feita', '{done} de {n} subtarefas feitas', { done, n: total });
+  return `<span class="iss-prog" title="${esc(tip)}"><span class="iss-bar"><i style="width:${Math.round((done / total) * 100)}%"></i></span>${done}/${total}</span>`;
+}
+
+// opts: { sub } a subtask shown under its story; { prog } the story's progress. Callers that use
+// .map(issueRow) pass the index here, so anything that isn't an object means no options.
+export function issueRow(i, opts) {
+  const o = opts && typeof opts === 'object' ? opts : {};
   const today = core.ymd(new Date());
   const due = i.due ? (i.due < today ? t('venceu {date}', { date: fmtDue(i.due) }) : i.due === today ? t('vence hoje') : t('prazo {date}', { date: fmtDue(i.due) })) : '';
   const late = i.due && i.due <= today;
-  return `<div class="rem issue${late ? ' late' : ''}" data-issue="${esc(i.conn)}|${esc(i.key)}">
+  return `<div class="rem issue${late ? ' late' : ''}${o.sub ? ' sub' : ''}" data-issue="${esc(i.conn)}|${esc(i.key)}">
     <img class="iss-logo" src="${issueLogo(i.service)}" alt="" title="${esc(i.serviceName)}">
     <div class="rem-body">
-      <div class="rem-title"><a class="iss-key" data-act="iss-open" title="${t('Abrir no {service}', { service: esc(i.serviceName) })}">${esc(i.key)}</a> ${esc(i.title)}</div>
-      <div class="rem-meta"><span class="iss-st ${esc(i.stage)}">${esc((i.service === 'github' ? tv(i.status) : i.status) || '—')}</span>${due ? ` · <span class="iss-due">${due}</span>` : ''}${(() => { const ps = prsOfIssue(i); return ps.length ? ` · PR ${esc(ps.map(p => tv(p.status)).join(', '))}` : ''; })()}${i.note ? ` · <a data-act="iss-note">${t('Onde parei')}</a>` : ''}</div>
+      <div class="rem-title">${o.sub ? '' : typeChip(i.type)}<a class="iss-key" data-act="iss-open" title="${t('Abrir no {service}', { service: esc(i.serviceName) })}">${esc(i.key)}</a> ${esc(i.title)}</div>
+      <div class="rem-meta"><span class="iss-st ${esc(i.stage)}">${esc((i.service === 'github' ? tv(i.status) : i.status) || '—')}</span>${o.prog ? ` · ${o.prog}` : ''}${due ? ` · <span class="iss-due">${due}</span>` : ''}${(() => { const ps = prsOfIssue(i); return ps.length ? ` · PR ${esc(ps.map(p => tv(p.status)).join(', '))}` : ''; })()}${i.note ? ` · <a data-act="iss-note">${t('Onde parei')}</a>` : ''}</div>
     </div>
     <button class="icon-btn" data-act="iss-note" title="${i.note ? t('Abrir a nota “Onde parei”') : t('Criar a nota “Onde parei” desta issue')}">${icoNote}</button>
   </div>`;
 }
 
+// the list grouped: Jira subtasks under their story/task (see core/issue-groups.js)
+export const issueGroups = list => groupsCore.groupIssues(list);
+export function issueGroupRow(g) {
+  const prog = progress(g.done, g.total);
+  if (!g.children.length) return issueRow(g.head, { prog });
+  const p = g.parent || {};
+  const top = g.head ? issueRow(g.head, { prog })
+    : `<div class="rem issue iss-parent" data-iss-url="${esc(p.url || '')}">
+    <img class="iss-logo" src="${issueLogo(g.children[0].service)}" alt="">
+    <div class="rem-body">
+      <div class="rem-title">${typeChip(p.type)}<a class="iss-key" data-act="iss-parent-open" title="${t('Abrir no {service}', { service: esc(g.children[0].serviceName) })}">${esc(p.key || g.key)}</a> ${esc(p.title || '')}</div>
+      <div class="rem-meta">${p.status ? `<span class="iss-st ${esc(p.stage)}">${esc(p.status)}</span> · ` : ''}${prog ? `${prog} · ` : ''}${t('não está com você')}</div>
+    </div>
+  </div>`;
+  return `<div class="iss-group">${top}<div class="iss-subs">${g.children.map(c => issueRow(c, { sub: true })).join('')}</div></div>`;
+}
+
 // clique numa linha de issue (tela Hoje e calendário)
 export async function issueClick(e) {
+  const po = e.target.closest('[data-act=iss-parent-open]');
+  if (po) { const u = po.closest('[data-iss-url]')?.dataset.issUrl; if (u) api.openLink(u); return true; }
   const row = e.target.closest('[data-issue]');
   if (!row) return false;
   const [conn, key] = row.dataset.issue.split('|');

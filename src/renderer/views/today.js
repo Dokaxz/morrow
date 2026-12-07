@@ -5,7 +5,7 @@ import { areaMark, areaOf, inArea, setArea } from '../areas/areas.js';
 import { askDialog } from '../assistant/ask.js';
 import { dailyDialog } from '../assistant/daily.js';
 import { agentOf, mixedAgents, pickSessions, sessionClick, sessionRow, sessionsDialog, sessionsFor } from '../connections/sessions.js';
-import { accessNote, alertRow, alertsDialog, areaByFolder, isAlertItem, isPR, issueClick, issueInArea, issueRow, issuesDialog, prRow, sortedIssues, syncButton, syncClick } from '../connections/issues.js';
+import { accessNote, alertRow, alertsDialog, areaByFolder, isAlertItem, isPR, issueClick, issueGroupRow, issueGroups, issueInArea, issuesDialog, prRow, sortedIssues, syncButton, syncClick } from '../connections/issues.js';
 import { areaDialog } from '../dialogs/area.js';
 import { kindOf, platformIcon, PLATFORMS } from '../areas/kinds.js';
 import { byDate, newPieceDialog, pieceChange, pieceLate, pieceRow } from '../content/pieces.js';
@@ -185,8 +185,8 @@ export function renderToday() {
       html += `<div class="sec">${t('Ideias')}</div>${shown.map(pieceRow).join('') || (isContent ? `<p class="sec-none"><a data-piece-new="${esc(g.folder)}">${t('+ Anotar a primeira ideia')}</a></p>` : '')}${more}`;
     }
     if (iss.length || (g && issConns.length)) {
-      const { shown, more } = slice(iss, gk + '|issues', 6);
-      html += `${sec(t('Issues'), issConns)}${shown.map(issueRow).join('') || `<p class="sec-none">${t('Nenhuma issue aberta com você.')}</p>`}${more}`;
+      const { shown, more } = slice(issueGroups(iss), gk + '|issues', 6);
+      html += `${sec(t('Issues'), issConns)}${shown.map(issueGroupRow).join('') || `<p class="sec-none">${t('Nenhuma issue aberta com você.')}</p>`}${more}`;
     }
     if (prs.length || ghBlocked.length || (g && prConns.length)) {
       const { shown, more } = slice(prs, gk + '|prs', 5);

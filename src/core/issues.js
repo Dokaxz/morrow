@@ -40,6 +40,21 @@ function parseSites(text) {
 
 const JIRA_STAGE = { new: 'todo', undefined: 'todo', indeterminate: 'doing', done: 'done' };
 
+// a parent or subtask as Jira nests it inside an issue: { key, title, type, status, stage, url }
+function jiraRef(r, site) {
+  if (!r || !r.key) return null;
+  const f = r.fields || {};
+  const st = f.status || {};
+  return {
+    key: r.key,
+    title: f.summary || '',
+    type: name(f.issuetype),
+    status: name(st),
+    stage: JIRA_STAGE[(st.statusCategory || {}).key] || 'todo',
+    url: site && site.url ? `${site.url}/browse/${r.key}` : '',
+  };
+}
+
 function parseJira(text, site) {
   const obj = parse(text) || {};
   let list = obj.issues;
@@ -59,6 +74,10 @@ function parseJira(text, site) {
       updated: f.updated || null,
       project: name(f.project),
       url: i.webUrl || (site && site.url ? `${site.url}/browse/${i.key}` : ''),
+      type: name(f.issuetype),
+      subtask: !!(f.issuetype && f.issuetype.subtask),
+      parent: jiraRef(f.parent, site),
+      subtasks: Array.isArray(f.subtasks) ? f.subtasks.map(s => jiraRef(s, site)).filter(Boolean) : [],
     };
   });
   const pi = obj.pageInfo || (obj.issues && obj.issues.pageInfo) || {};
