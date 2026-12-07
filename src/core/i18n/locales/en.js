@@ -1063,4 +1063,8 @@ module.exports = {
   "{done} de {n} subtarefa feita": "{done} of {n} subtask done",
   "{done} de {n} subtarefas feitas": "{done} of {n} subtasks done",
   "não está com você": "not assigned to you",
+  "Mostrar as conexões": "Show the connections",
+  "Esconder as conexões": "Hide the connections",
+  "{n} item pede você": "{n} item needs you",
+  "{n} itens pedem você": "{n} items need you",
 };

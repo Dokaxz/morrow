@@ -26,15 +26,17 @@
       <button class="nav-item" id="nav-cal" title="Ctrl+Shift+C"><span class="ico"></span>Calendário</button>
       <button class="nav-item" id="nav-board" title="Quadro das áreas de conteúdo e de projeto" hidden><span class="ico"></span>Quadro</button>
       <button class="nav-item" id="nav-office" title="Ctrl+Shift+O"><span class="ico"></span>Escritório</button>
+      <button class="nav-item" id="nav-skills" title="Crie skills para o Claude Code e o Codex com o seu plano do ChatGPT"><span class="ico"></span>Fábrica de skills</button>
+      <button class="nav-item" id="nav-csessions" title="O que as sessões do Claude Code e do Codex deste computador estão fazendo, por cliente"><span class="ico"></span>Sessões dos agentes<span class="cnt" id="cnt-csessions"></span></button>
     </div>
     <div class="nav nav-conns">
-      <div class="nav-sec">Conexões</div>
+      <button class="nav-sec nav-sec-toggle" id="conns-toggle" aria-expanded="true" aria-controls="conns-items" title="Esconder as conexões"><span class="nav-sec-chev"></span>Conexões<span class="cnt" id="cnt-conns"></span></button>
+      <div class="nav-conns-items" id="conns-items">
       <button class="nav-item" id="nav-meetings" title="Reuniões de apps como o Granola"><span class="ico"></span>Reuniões<span class="cnt" id="cnt-meetings"></span></button>
       <button class="nav-item" id="nav-issues" title="Issues do Jira e do Linear, PRs do GitHub"><span class="ico"></span>Issues e PRs<span class="cnt" id="cnt-issues"></span></button>
       <button class="nav-item" id="nav-alerts" title="Alertas de produção do Sentry e do Datadog"><span class="ico"></span>Produção<span class="cnt" id="cnt-alerts"></span></button>
       <button class="nav-item" id="nav-claude" title="O Claude consulta e preenche as suas notas"><span class="ico"></span>Claude<span class="cnt" id="cnt-claude"></span></button>
-      <button class="nav-item" id="nav-skills" title="Crie skills para o Claude Code e o Codex com o seu plano do ChatGPT"><span class="ico"></span>Fábrica de skills</button>
-      <button class="nav-item" id="nav-csessions" title="O que as sessões do Claude Code e do Codex deste computador estão fazendo, por cliente"><span class="ico"></span>Sessões dos agentes<span class="cnt" id="cnt-csessions"></span></button>
+      </div>
     </div>
     <nav id="tree" tabindex="-1"></nav>
     <button id="ai-dock" class="ai-dock" title="Assistente com o seu plano do ChatGPT">

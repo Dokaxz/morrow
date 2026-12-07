@@ -43,6 +43,7 @@ import './theme/theme-dialog.js';
 import './shell/layout.js';
 import './shell/shortcuts.js';
 import './shell/toolbar.js';
+import { applyConnsNav } from './shell/conns-nav.js';
 import './shell/tour.js';
 import './dialogs/update.js';
 import { getLang } from '../core/i18n/index.js';
@@ -82,6 +83,7 @@ async function init() {
   applyTheme(S.config.theme || 'system');
   if (S.config.sidebarWidth) document.documentElement.style.setProperty('--side-w', S.config.sidebarWidth + 'px');
   if (S.config.sidebarHidden) document.body.classList.add('no-sidebar');
+  applyConnsNav();
   setMode(S.config.mode || 'edit', false);
   tourSetup(data);
   applyPayload(data);

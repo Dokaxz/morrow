@@ -802,6 +802,16 @@ img.mark.card { width: 22px; height: 22px; border-radius: 6px; margin-right: 8px
 /* ---------- barra lateral: seção Conexões ---------- */
 .nav-conns { padding-top: 2px; }
 .nav-sec { padding: 6px 8px 4px; font-size: var(--fs-2xs); font-weight: var(--fw-bold); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--faint); }
+.nav-sec-toggle { display: flex; align-items: center; gap: 4px; width: 100%; border: 0; background: none; border-radius: var(--r-sm); font-family: inherit; text-align: left; cursor: pointer; }
+.nav-sec-toggle:hover { color: var(--muted); background: var(--hover); }
+.nav-sec-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.nav-sec-chev { display: grid; margin-left: -2px; transition: transform var(--dur-1) var(--ease-out); }
+.nav-conns.collapsed .nav-sec-chev { transform: rotate(-90deg); }
+.nav-conns.collapsed .nav-conns-items { display: none; }
+.nav-conns.collapsed { padding-bottom: 4px; }
+.nav-sec-toggle .cnt { margin-left: auto; letter-spacing: 0; text-transform: none; }
+.nav-sec-toggle .conn-state { display: inline-flex; align-items: center; gap: 4px; }
+.nav-conns-items { display: flex; flex-direction: column; gap: 1px; }
 .nav-item .conn-state { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 0; background: none; font-weight: 600; }
 .cs-logos { display: inline-flex; }
 .cs-logos img { width: 16px; height: 16px; border-radius: 4px; object-fit: cover; box-shadow: 0 0 0 2px var(--side); background: var(--side); }
