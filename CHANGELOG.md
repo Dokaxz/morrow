@@ -6,6 +6,22 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.23.0 · December 6, 2026
+
+### New
+- **Move GitHub issues from the project board.** Each GitHub account in Issues and PRs has a new option, **Move issues on the board**, off until you turn it on. With it, the issues on the project board can be dragged (or moved with ← →), and Morrow changes them on GitHub with that account:
+  - **Done** closes the issue; taking it out of Done reopens it.
+  - **Doing** adds the repository's in-progress label, or creates "in progress" if it has none; **To do** removes it.
+  - An issue with an open PR stays in Doing, and Morrow tells you why. If GitHub refuses (for example, your account can't write to the repository), the card goes back and the reason shows up.
+- With the option off, the board says "read-only", with a link to turn it on.
+
+### Novidades
+- **Mover issues do GitHub pelo quadro de projeto.** Cada conta do GitHub em Issues e PRs tem uma opção nova, **Mover issues no quadro**, desligada até você ligar. Com ela, as issues do quadro de projeto se arrastam (ou andam com ← →), e o Morrow muda elas no GitHub com aquela conta:
+  - **Feito** fecha a issue; tirar de Feito reabre.
+  - **Fazendo** põe a etiqueta de andamento do repositório, ou cria "in progress" se ele não tiver; **A fazer** tira essa etiqueta.
+  - Issue com PR aberto continua em Fazendo, e o Morrow avisa o porquê. Se o GitHub recusar (por exemplo, a sua conta não pode escrever no repositório), o cartão volta e aparece o motivo.
+- Com a opção desligada, o quadro mostra "só leitura", com o atalho para ligar.
+
 ## 0.22.0 · December 6, 2026
 
 ### New
