@@ -6,6 +6,22 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.24.1 · December 7, 2026
+
+### Fixes
+- **Granola: a meeting synced while it was still recording no longer gets stuck.** While a meeting records, Granola puts "No summary yet" where the summary goes. Morrow took that as the summary, made a "New note" in "Reuniões a classificar", and never read that meeting again, so the title, summary and folder you set afterwards never came. Now:
+  - A meeting comes in only once its summary is ready.
+  - A meeting that changes in Granola (summary, title or folder) is read again. If you haven't touched the note, Morrow rewrites it with the new content and name. If it is still in "Reuniões a classificar" and now has a Granola folder, it moves to that area.
+  - A note you edited is never overwritten, and a note you deleted doesn't come back.
+  - Notes left stuck with "No summary yet" are repaired on the first sync after updating.
+
+### Correções
+- **Granola: reunião sincronizada no meio da gravação não fica mais presa.** Enquanto a reunião grava, o Granola põe "No summary yet" no lugar do resumo. O Morrow tomava isso como resumo, criava uma "New note" em "Reuniões a classificar" e nunca mais lia aquela reunião, então o título, o resumo e a pasta que você escolhia depois não chegavam. Agora:
+  - A reunião só entra quando o resumo fica pronto.
+  - Reunião que muda no Granola (resumo, título ou pasta) é lida de novo. Se você não mexeu na nota, o Morrow reescreve com o conteúdo e o nome novos. Se ela ainda está em "Reuniões a classificar" e ganhou pasta no Granola, vai para aquela área.
+  - Nota que você editou nunca é sobrescrita, e nota que você apagou não volta.
+  - Notas que ficaram presas com "No summary yet" são consertadas na primeira sincronização depois de atualizar.
+
 ## 0.24.0 · December 6, 2026
 
 ### New
