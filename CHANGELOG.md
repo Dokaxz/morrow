@@ -6,6 +6,28 @@ dialog shows the part in the app's language, and apps up to 0.14 show everything
 Portuguese heading on. The notes of each GitHub release come from here. Entries up to 0.14.1 are
 only in Portuguese.
 
+## 0.25.0 · December 7, 2026
+
+### New
+- **Easier writing in notes.**
+  - **The "/" menu**: type `/` at the start of a line or after a space and pick what to insert: **Checklist** (`- [ ]`), Heading 1/2/3, List, Numbered list, Quote, Code block, Table, Divider, Bold, Italic, Strikethrough, Code, Link, Link to a note, Reminder and Today's date. What you type after the `/` filters it (`/check`, `/tab`, `/todo`…); Enter inserts, Esc closes. Inside code and the frontmatter, `/` is just text.
+  - **`[[` lists your notes**: pick one and it becomes `[[Note name]]`.
+  - **A bar over the selection**: select text to get bold, italic, strikethrough, code, link, heading (each click goes one level deeper), checklist, list and quote. Checklist, list and quote apply to every selected line; clicking again takes them off. Ctrl+B, Ctrl+I, Ctrl+Shift+X, Ctrl+` and Ctrl+K still work.
+- **Jira stories with their subtasks on Today.**
+  - Each Jira issue shows its type (Story, Bug, Task, Epic, Subtask) in color.
+  - Your subtasks show under their story or task, with a bar of how many of its subtasks are done (e.g. 3/5).
+  - If the story isn't yours, it still shows above your subtask, with its title, status, progress and "not assigned to you"; its key opens it in Jira.
+
+### Novidades
+- **Escrever nas notas ficou mais fácil.**
+  - **Menu "/"**: digite `/` no começo da linha ou depois de um espaço e escolha o que inserir: **Checklist** (`- [ ]`), Título 1/2/3, Lista, Lista numerada, Citação, Bloco de código, Tabela, Divisória, Negrito, Itálico, Riscado, Código, Link, Link para nota, Lembrete e Data de hoje. O que você digita depois da `/` filtra (`/check`, `/tab`, `/tarefa`…); Enter insere, Esc fecha. Dentro de código e do frontmatter, a `/` é só texto.
+  - **`[[` lista as suas notas**: escolha uma e ela vira `[[Nome da nota]]`.
+  - **Barra na seleção**: selecione um texto para ter negrito, itálico, riscado, código, link, título (cada clique desce um nível), checklist, lista e citação. Checklist, lista e citação valem para todas as linhas selecionadas; clicar de novo tira. Ctrl+B, Ctrl+I, Ctrl+Shift+X, Ctrl+` e Ctrl+K continuam valendo.
+- **Stories do Jira com as subtasks no Hoje.**
+  - Cada issue do Jira mostra o tipo (Story, Bug, Task, Epic, Subtarefa) em cor.
+  - As suas subtasks aparecem embaixo da story ou task mãe, com uma barra de quantas subtasks dela estão feitas (por exemplo, 3/5).
+  - Se a story não está com você, ela aparece mesmo assim acima da sua subtask, com título, status, progresso e "não está com você"; a chave abre no Jira.
+
 ## 0.24.1 · December 7, 2026
 
 ### Fixes
