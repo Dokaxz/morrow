@@ -15,6 +15,7 @@ import { svg } from '../lib/icons.js';
 import { isNote } from '../lib/paths.js';
 import { S } from '../lib/state.js';
 import { openAnyFile } from '../notes/open.js';
+import { writing } from './writing.js';
 
 // ---------------------------------------------------------------- editor
 export const External = Annotation.define();
@@ -219,6 +220,7 @@ export const extensions = [
   EditorView.lineWrapping,
   theme,
   placeholder(t('Comece a escrever…')),
+  ...writing(wrapWith, insertLink),
   EditorView.contentAttributes.of({ spellcheck: 'true', autocorrect: 'on', autocapitalize: 'on' }),
   keymap.of([
     { key: 'Mod-b', run: wrapWith('**') },
