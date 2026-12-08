@@ -7,7 +7,7 @@ import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { languages } from '@codemirror/language-data';
 import { syntaxHighlighting, HighlightStyle, indentOnInput, syntaxTree } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
-import { t } from '../../core/i18n/index.js';
+import { t, getLang } from '../../core/i18n/index.js';
 import { editorTopLine, schedulePreview, syncPreviewTo } from './preview.js';
 import { save, scheduleSave, scheduleWords, setStatus } from './save.js';
 import { $, api, errMsg, toast } from '../lib/dom.js';
@@ -205,7 +205,29 @@ export const editorEvents = EditorView.domEventHandlers({
   },
 });
 
+// CodeMirror's own UI (search panel, go to line) is English-only; translate it for pt-BR
+const searchPhrasesPt = {
+  'Find': 'Buscar',
+  'Replace': 'Substituir',
+  'next': 'próximo',
+  'previous': 'anterior',
+  'all': 'todos',
+  'match case': 'diferenciar maiúsculas',
+  'regexp': 'expressão regular',
+  'by word': 'palavra inteira',
+  'replace': 'substituir',
+  'replace all': 'substituir tudo',
+  'close': 'fechar',
+  'Go to line': 'Ir para a linha',
+  'go': 'ir',
+  'on line': 'na linha',
+  'current match': 'resultado atual',
+  'replaced $ matches': '$ ocorrências substituídas',
+  'replaced match on line $': 'ocorrência substituída na linha $',
+};
+
 export const extensions = [
+  ...(getLang() === 'pt-BR' ? [EditorState.phrases.of(searchPhrasesPt)] : []),
   history(),
   drawSelection(),
   dropCursor(),
